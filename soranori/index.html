@@ -228,6 +228,7 @@ function balloonRaw(c,cx,cy,s,ci,rig,o){
   o=o||{};const ch=CHARS[ci];
   c.save();c.translate(cx,cy);c.rotate((o.tilt||0)*Math.PI/180);c.scale(s*(o.sx||1),s*(o.sy||1));c.translate(-50,-49);
   F(c,BP[0],ch.A);F(c,BP[1],ch.B);F(c,BP[2],ch.A);F(c,BP[3],'rgba(31,43,69,0.14)');
+  c.save();c.clip(PP(BP[0]));c.fillStyle='rgba(255,255,255,0.13)';c.beginPath();c.ellipse(27,36,9,22,-.35,0,TAU);c.fill();c.fillStyle='rgba(31,43,69,0.08)';c.fillRect(0,92,100,20);c.restore();
   if(o.flame>0.02){const f=o.flame,fl=1+.12*Math.sin(time*31)+.08*Math.sin(time*47);c.save();c.globalAlpha*=f;
     c.translate(50,111);c.scale(1,fl);
     c.fillStyle='#F29C72';c.beginPath();c.moveTo(0,-20);c.bezierCurveTo(6,-11,8,-3,0,0);c.bezierCurveTo(-8,-3,-6,-11,0,-20);c.fill();
@@ -266,7 +267,7 @@ const HILL=['M0 90C60 30 120 40 180 80C240 118 310 20 390 55V320H0Z',
 const CLOUD='M20 58C4 58 0 36 18 32C18 16 38 8 52 20C60 0 100 0 108 24C126 14 146 26 140 40C164 40 164 58 144 58Z';
 const CEL=[ // 太陽・月(時間帯ごと)
  {type:'sun',x:321,y:279,r:130,col:'#FFF3D9',a:.8},
- {type:'sun',x:300,y:190,r:130,col:'#FFF3D9',a:.55},
+ {type:'sun',x:302,y:150,r:62,col:'#FFF3D9',a:.95},
  {type:'sun',x:195,y:539,r:100,col:'#FFE1AE',a:1},
  {type:'moon',x:317,y:117,r:44,col:'#FBE9C6',a:1}];
 const STARS=[];for(let i=0;i<110;i++)STARS.push({x:Math.random()*790-200,y:Math.random()*520,r:rand(.5,1.7),a:rand(.3,.9),p:rand(2,4),ph:Math.random()*TAU});
@@ -290,31 +291,116 @@ function drawSky(c){
   const g=c.createLinearGradient(0,0,0,H);
   for(let i=0;i<SKYN;i++)g.addColorStop(i/(SKYN-1),rgb(skyCol(i/(SKYN-1))));
   c.fillStyle=g;c.fillRect(-OX-2,0,W+2*OX+4,H);
+  // 地平線近くのやわらかな明るみ
+  const hz=skyCol(1),gl=c.createRadialGradient(195,640+DY,0,195,640+DY,420);
+  gl.addColorStop(0,rgb(mix(hz,[255,255,255],.35),.28*(1-zw(3)*.6)));gl.addColorStop(1,rgb(hz,0));
+  c.fillStyle=gl;c.fillRect(-OX-2,0,W+2*OX+4,H);
 }
+// 光の筋(朝と夕だけ。ごく淡く)
+function drawRays(c,x,y,a){
+  if(a<=0.01)return;c.save();c.translate(x,y);c.rotate(time*0.015);
+  for(let i=0;i<9;i++){const an=i/9*TAU,w=.07+.03*Math.sin(i*2.3);
+    const g=c.createRadialGradient(0,0,0,0,0,620);g.addColorStop(0,`rgba(255,246,226,${a})`);g.addColorStop(1,'rgba(255,246,226,0)');
+    c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,620,an-w,an+w);c.closePath();c.fill();}
+  c.restore();
+}
+const CRATERS=[[-14,-8,7],[6,14,5],[-4,20,3.5],[-20,12,4]];
+let shoot=null;
 function drawCelestial(c,drift,t,mode){
-  for(let z=0;z<4;z++){const w=zw(z);if(w<=0.001)continue;const o=CEL[z];
+  const n=zw(3);
+  if(n>0.01){c.save();for(const s of STARS){const tw=0.55+0.45*Math.sin(TAU*t/s.p+s.ph);c.globalAlpha=n*s.a*tw;E(c,s.x,s.y,s.r,s.r,'#FFF8EF');
+      if(s.r>1.45&&tw>.92){c.globalAlpha=n*.5*(tw-.92)/.08;c.fillStyle='#FFF8EF';c.fillRect(s.x-4,s.y-.4,8,.8);c.fillRect(s.x-.4,s.y-4,.8,8);}}
+    // 流れ星(ときどき)
+    if(!shoot&&Math.random()<dtNow*0.08)shoot={x:rand(-OX,W+OX),y:rand(20,260),t:0,a:rand(.35,.55)};
+    if(shoot){shoot.t+=dtNow;const k=shoot.t/0.9,x=shoot.x-k*220,y=shoot.y+k*90;
+      const g=c.createLinearGradient(x,y,x+70,y-29);g.addColorStop(0,`rgba(255,248,239,${n*(1-k)})`);g.addColorStop(1,'rgba(255,248,239,0)');
+      c.globalAlpha=1;c.strokeStyle=g;c.lineWidth=1.6;c.lineCap='round';c.beginPath();c.moveTo(x,y);c.lineTo(x+70,y-29);c.stroke();if(k>=1)shoot=null;}
+    c.restore();}
+  for(let z=0;z<4;z++){const w=zw(z);if(w<=0.001)continue;const o=CEL[z];if(mode==='low'&&z===2)continue;
     let x=o.x-drift*0.02,y=o.y+(z===2?DY*.6:0);
-    if(mode==='game'&&z===3)y=262;if(mode==='game'&&z===1)y=300;if(mode==='low'&&z===2)y=700+DY;
+    if(mode==='game'&&z===3)y=262;if(mode==='game'&&z===1)y=250;if(mode==='low'&&z===2)y=700+DY;
+    if(o.type==='sun'&&z!==1)drawRays(c,x,y,(z===2?.05:.04)*w);
     c.save();c.globalAlpha=w*o.a;
-    if(o.type==='sun'){E(c,x,y,o.r,o.r,o.col);}
+    if(o.type==='sun'){E(c,x,y,o.r,o.r,o.col);c.globalAlpha=w*o.a*.55;E(c,x-o.r*.06,y-o.r*.06,o.r*.82,o.r*.82,rgb(mix(hex(o.col),[255,255,255],.45)));}
     else{ // 三日月: 空色の円を右上へずらして重ねる
-      c.globalAlpha=w;E(c,x,y,44,44,o.col);E(c,x+17,y-13,38,38,rgb(skyCol((y-13)/H)));
+      c.globalAlpha=w;E(c,x,y,44,44,o.col);
+      c.save();c.beginPath();c.arc(x,y,44,0,TAU);c.clip();c.globalAlpha=w*.35;for(const [dx,dy,r] of CRATERS)E(c,x+dx,y+dy,r,r,'#EBD3A8');c.restore();
+      c.globalAlpha=w;E(c,x+17,y-13,38,38,rgb(skyCol((y-13)/H)));
     }
     c.restore();}
-  const n=zw(3);
-  if(n>0.01){c.save();for(const s of STARS){c.globalAlpha=n*s.a*(0.55+0.45*Math.sin(TAU*t/s.p+s.ph));E(c,s.x,s.y,s.r,s.r,'#FFF8EF');}c.restore();}
 }
-function drawHills(c,top,off){
-  for(let i=0;i<3;i++){
-    const sp=[.15,.25,.4][i];let x=-((off*sp)%780);if(x>0)x-=780;
-    c.fillStyle=rgb(hillCol(i));
-    for(let k=-1;k<3;k++){const bx=x+k*780;
-      c.save();c.translate(bx-1,top);c.scale(392/390,1);c.fill(PP(HILL[i]));c.restore();
-      c.save();c.translate(bx+781,top);c.scale(-392/390,1);c.fill(PP(HILL[i]));c.restore();}
-    c.fillRect(-OX-2,top+319,W+2*OX+4,H);
+// ---- 丘: 稜線を一度だけ調べ、木と家を乗せる ----
+const MOUNT='M0 118C30 96 52 70 78 72C100 74 112 96 136 92C160 88 176 46 210 44C240 42 256 84 284 86C306 88 322 62 346 60C366 58 380 74 390 82V320H0Z';
+const RIDGE=[];
+(function(){const cv2=document.createElement('canvas');cv2.width=390;cv2.height=320;const x=cv2.getContext('2d');
+  for(const d of [MOUNT,...HILL]){x.clearRect(0,0,390,320);x.fillStyle='#000';x.fill(new Path2D(d));const im=x.getImageData(0,0,390,320).data;const r=[];
+    for(let i=0;i<390;i++){let y=0;while(y<319&&im[(y*390+i)*4+3]<128)y++;r.push(y);}RIDGE.push(r);}})();
+function ridgeAt(L,x){const r=RIDGE[L];x=clamp(x,0,389);const a=Math.floor(x),b=Math.min(389,a+1);return lerp(r[a],r[b],x-a);}
+const DECOR=[[],[],[],[]];
+(function(){let sd=7;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
+  // 1: 奥の丘(小さな針葉樹の群れ) 2: 中の丘(丸い木) 3: 手前の丘(大きな木と家)
+  for(let x=6;x<390;x+=R()*16+8)if(R()<.55)DECOR[1].push({t:'pine',x,s:R()*3+5});
+  for(let x=10;x<390;x+=R()*26+14){const q=R();if(q<.45)DECOR[2].push({t:'round',x,s:R()*4+8});else if(q<.7)DECOR[2].push({t:'pine',x,s:R()*4+8});}
+  const houses=[70,250];for(const hx of houses){DECOR[3].push({t:'house',x:hx,s:1});DECOR[3].push({t:'round',x:hx+26,s:13});}
+  for(let x=14;x<390;x+=R()*70+44){if(houses.some(h=>Math.abs(h-x)<44))continue;DECOR[3].push({t:R()<.6?'round':'pine',x,s:R()*6+12});}
+})();
+let DECOR_CLEAR=null;
+function drawDecor(c,L,col,night){
+  const tc=rgb(mix(col,hex(INK),.16)),tc2=rgb(mix(col,hex(INK),.28));
+  for(const d of DECOR[L]){if(DECOR_CLEAR&&L===2&&d.x>DECOR_CLEAR[0]&&d.x<DECOR_CLEAR[1])continue;const y=ridgeAt(L,d.x)+3,s=d.s;
+    if(d.t==='pine'){c.fillStyle=tc;c.beginPath();c.ellipse(d.x,y-s*1.15,s*.5,s*1.3,0,0,TAU);c.fill();}
+    else if(d.t==='round'){c.fillStyle=tc2;c.fillRect(d.x-1.2,y-s*.9,2.4,s*.9+2);c.fillStyle=tc;c.beginPath();c.ellipse(d.x,y-s*1.25,s*.72,s*.85,0,0,TAU);c.fill();}
+    else{ // 家
+      const wall=rgb(mix(hex(CREAM),col,.42)),roof=rgb(mix(hex('#C9584A'),col,.45));
+      c.fillStyle=wall;RR(c,d.x-11,y-15,22,17,2);c.fill();
+      c.fillStyle=roof;c.beginPath();c.moveTo(d.x-14,y-14);c.quadraticCurveTo(d.x,y-29,d.x,y-29);c.lineTo(d.x+14,y-14);c.closePath();c.fill();
+      c.fillStyle=night>0.05?`rgba(244,201,93,${.35+.6*night})`:rgb(mix(col,hex(INK),.2));RR(c,d.x-3,y-10,6,6,1.5);c.fill();}
   }
 }
-function drawCloud(c,x,y,s,col,a){c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.fill(PP(CLOUD));c.restore();}
+function drawHills(c,top,off){
+  const hz=skyCol(.92),night=zw(3)+zw(2)*.35;
+  // 遠い山
+  {const sp=.06;let x=-((off*sp)%780);if(x>0)x-=780;const col=mix(hz,hillCol(0),.42);c.fillStyle=rgb(col);
+    for(let k=-1;k<3;k++){const bx=x+k*780;
+      c.save();c.translate(bx-1,top-58);c.scale(392/390,1);c.fill(PP(MOUNT));c.restore();
+      c.save();c.translate(bx+781,top-58);c.scale(-392/390,1);c.fill(PP(MOUNT));c.restore();}}
+  const haze=[.38,.2,.06];
+  for(let i=0;i<3;i++){
+    const sp=[.15,.25,.4][i];let x=-((off*sp)%780);if(x>0)x-=780;
+    const hc=hillCol(i);const g=c.createLinearGradient(0,top+30+i*50,0,top+200+i*40);
+    g.addColorStop(0,rgb(mix(hc,hz,haze[i])));g.addColorStop(1,rgb(hc));
+    for(let k=-1;k<3;k++){const bx=x+k*780;
+      for(const m of [1,-1]){c.save();if(m>0){c.translate(bx-1,top);c.scale(392/390,1);}else{c.translate(bx+781,top);c.scale(-392/390,1);}
+        c.fillStyle=g;c.fill(PP(HILL[i]));drawDecor(c,i+1,mix(hc,hz,haze[i]*.6),night);c.restore();}}
+    c.fillStyle=rgb(hc);c.fillRect(-OX-2,top+319,W+2*OX+4,H);
+  }
+  drawMotes(c,top);
+}
+// 空中の粒: 昼は光の粒、夜はほたる
+const MOTES=[];for(let i=0;i<34;i++)MOTES.push({x:Math.random()*790-200,y:Math.random(),r:rand(.8,2),sp:rand(6,16),ph:Math.random()*TAU});
+function drawMotes(c,top){
+  const n=zw(3),d=1-n;c.save();
+  for(const m of MOTES){m.x-=dtNow*m.sp*(screen==='game'&&G?1.6:1);if(m.x<-OX-10)m.x=W+OX+10;
+    const y=lerp(120,top+140,m.y)+8*Math.sin(time*.7+m.ph);
+    const tw=.5+.5*Math.sin(time*1.3+m.ph*3);
+    if(d>.02){c.globalAlpha=d*.35*tw;E(c,m.x,y,m.r,m.r,'#FFF8EF');}
+    if(n>.02&&m.y>.45){const ft=Math.max(0,Math.sin(time*.9+m.ph*5));c.globalAlpha=n*.18*ft;E(c,m.x,y,m.r*3.2,m.r*3.2,'#F4C95D');c.globalAlpha=n*.85*ft;E(c,m.x,y,m.r*.9,m.r*.9,'#FBE3A0');}}
+  c.restore();
+}
+// 雲: 上は明るく、下側を少しだけ沈める(2色)
+const CLOUD_TOP='M-5 -5H165V42Q120 52 80 44Q40 36 -5 44Z',CLOUD_BOT='M-5 44Q40 36 80 44Q120 52 165 42V70H-5Z';
+function drawCloud(c,x,y,s,col,a,shade){
+  c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(s,s);c.clip(PP(CLOUD));
+  c.fillStyle=col;c.fill(PP(CLOUD_TOP));c.fillStyle=shade||rgb(mix(hex(col),mix(skyCol(.9),hillCol(0),.5),.32));c.fill(PP(CLOUD_BOT));c.restore();}
+// 画面全体の仕上げ: 紙のような粒子と四隅のわずかな沈み
+let grainPat=null,vigG=null,vigKey='';
+function finishFrame(c){
+  if(!grainPat){const g=document.createElement('canvas');g.width=g.height=160;const x=g.getContext('2d'),im=x.createImageData(160,160);
+    for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255|0;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255;}x.putImageData(im,0,0);grainPat=c.createPattern(g,'repeat');}
+  c.save();c.globalAlpha=.045;c.globalCompositeOperation='overlay';c.fillStyle=grainPat;c.fillRect(-OX-2,0,W+2*OX+4,H);c.restore();
+  const k=W+'_'+H+'_'+OX;if(k!==vigKey){vigKey=k;vigG=c.createRadialGradient(195,H*.45,H*.35,195,H*.45,H*.85);vigG.addColorStop(0,'rgba(31,43,69,0)');vigG.addColorStop(1,'rgba(31,43,69,0.10)');}
+  c.fillStyle=vigG;c.fillRect(-OX-2,0,W+2*OX+4,H);
+}
 function birdV(c,x,y,s,flap,col){
   const f=flap||0;c.strokeStyle=col;c.lineWidth=1.8;c.lineCap='round';c.lineJoin='round';
   c.beginPath();c.moveTo(x-9*s,y-(1-f)*1.5*s);c.quadraticCurveTo(x-4.5*s,y-(4+f*3)*s,x,y);c.quadraticCurveTo(x+4.5*s,y-(4+f*3)*s,x+9*s,y-(1-f)*1.5*s);c.stroke();
@@ -508,7 +594,7 @@ function drawHome(c,dt){
   drawSky(c);drawCelestial(c,0,time);drawFarClouds(c);
   for(const d of homeDeco){d.r.update(dt,0);const p=d.r.pose();balloon(c,d.x,d.y+p.bob,d.s,d.ci,null,{tilt:p.tilt});}
   birdV(c,58,240,1,.2+.2*Math.sin(time*2),INK);birdV(c,97,233,.8,.2+.2*Math.sin(time*2+1),INK);birdV(c,92,256,.9,.2+.2*Math.sin(time*2+2),INK);
-  drawHills(c,524+DY,0);
+  DECOR_CLEAR=[140,250];drawHills(c,524+DY,0);DECOR_CLEAR=null;
   // 主役の気球(倍率2.2)。左右スワイプで切り替え
   homeRig.update(dt,0);homeSlide.t=Math.min(1,homeSlide.t+dt/0.45);
   const hp=homeBalloonPos(),pose=homeRig.pose();
@@ -698,7 +784,13 @@ function drawGame(c,dt){
   const tc=nightness();
   for(const o of g.objs){const sx=80+o.wx-g.px;
     if(o.type==='wind'){c.save();c.strokeStyle='rgba(255,248,239,0.55)';c.lineWidth=3;c.lineCap='round';c.setLineDash([.1,13]);c.lineDashOffset=-time*20;
-      c.beginPath();for(let k=0;k<=60;k++){const wx=o.wx+o.len*k/60;const x=80+wx-g.px,y=windY(o,wx);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();c.restore();}}
+      c.beginPath();for(let k=0;k<=60;k++){const wx=o.wx+o.len*k/60;const x=80+wx-g.px,y=windY(o,wx);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();c.restore();
+      // 風の流れ(渦と木の葉)
+      c.save();c.lineCap='round';
+      for(let q=0;q<3;q++){const u=((time*.22+q/3)%1),wx=o.wx+o.len*u,x=80+wx-g.px,y=windY(o,wx)-14+q*9;const fa=Math.sin(u*Math.PI);
+        c.strokeStyle=`rgba(255,248,239,${.32*fa})`;c.lineWidth=1.8;c.beginPath();c.moveTo(x-34,y+3);c.quadraticCurveTo(x-12,y-4,x,y);c.arc(x,y-5,5,Math.PI/2,-Math.PI*.9,true);c.stroke();
+        const lx=x+18,ly=y+10+4*Math.sin(time*3+q);c.save();c.translate(lx,ly);c.rotate(time*2+q);c.globalAlpha=.8*fa;E(c,0,0,4,1.8,q%2?'#9CC5A1':'#F4C95D');c.restore();}
+      c.restore();}}
   for(const o of g.objs){const sx=80+o.wx-g.px;
     if(o.type==='shard'){let y=o.y+2*Math.sin(time*2.4+o.wx*.05),a=1;if(o.got>=0){const k=clamp((g.t-o.got)/.3,0,1);y-=8*ease(k);a=1-k;}
       const tw=Math.max(0,Math.sin(time*3+o.wx*.11));
@@ -713,7 +805,7 @@ function drawGame(c,dt){
     else if(o.type==='rain'){
       c.save();c.strokeStyle='rgba(107,115,145,0.55)';c.lineWidth=2;c.lineCap='round';
       for(let k=0;k<7;k++){const ph=((time*1.6+k*.37+o.wx*.01)%1),dx=(28+k*17)*o.s,y0=o.y+52*o.s+ph*34;c.globalAlpha=1-ph;c.beginPath();c.moveTo(sx+dx,y0);c.lineTo(sx+dx-2.5,y0+7);c.stroke();}
-      c.restore();drawCloud(c,sx,o.y,o.s,'#6B7391',1);}
+      c.restore();drawCloud(c,sx,o.y,o.s,'#6B7391',1,'#585F7E');}
     else if(o.type==='bird'){const col=rgb(mix(hex(INK),hex(CREAM),zw(3)*.85));birdPts(o).forEach((p,i)=>birdV(c,p.x,p.y,1.15,.5+.5*Math.sin(time*9+o.ph+i*.8),col));}
   }
   // ゴースト(自己記録、不透明度35%)
@@ -1094,12 +1186,12 @@ function drawTransition(c,dt){
 // =========================================================
 //  メインループ
 // =========================================================
-let last=performance.now(),bgT=0,lastBg='';
+let dtNow=0,last=performance.now(),bgT=0,lastBg='';
 const themeMeta=document.querySelector('meta[name=theme-color]');
 function pageBg(){const top=rgb(skyCol(0)),bot=rgb(hillCol(2));const k=top+bot;if(k===lastBg)return;lastBg=k;
   document.documentElement.style.background=`linear-gradient(${top} 50%, ${bot} 50%)`;document.body.style.background='transparent';if(themeMeta)themeMeta.setAttribute('content',top);}
 function frame(now){
-  let dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
+  let dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;dtNow=dt;
   BTN=[];
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   if(screen!=='game')skyUpdate(dt);
@@ -1111,6 +1203,7 @@ function frame(now){
   else if(screen==='settings')drawSettings(ctx,dt);
   else if(screen==='room')drawRoom(ctx,dt);
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
+  finishFrame(ctx);
   drawTransition(ctx,dt);
   if(NET.role)netTick(dt);
   bgT-=dt;if(bgT<=0){bgT=.4;pageBg();}

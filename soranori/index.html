@@ -75,11 +75,12 @@ const TAU=Math.PI*2;
 
 // ---------- 画面とキャンバス ----------
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let W=390,H=844,DY=0,SC=1,DPR=1,SAFE_T=0,SAFE_B=0;
+let W=390,H=844,DY=0,SC=1,DPR=1,SAFE_T=0,SAFE_B=0,OX=0;const AHEAD=390+260;
 function resize(){
   const vw=innerWidth,vh=innerHeight;let cw,ch;
-  if(vw/vh>390/844){ch=vh;cw=vh*390/844;H=844;}else{cw=vw;ch=vh;H=Math.max(844,390*vh/vw);}
-  SC=cw/390;DY=H-844;DPR=Math.min(3,window.devicePixelRatio||1);
+  // 横に広い画面: 高さを合わせ、左右にも空を広げる(UIは中央の390幅)
+  if(vw/vh>390/844){ch=vh;H=844;SC=vh/844;cw=Math.min(vw,(390+400)*SC);OX=(cw/SC-390)/2;}else{cw=vw;ch=vh;H=Math.max(844,390*vh/vw);SC=cw/390;OX=0;}
+  DY=H-844;DPR=Math.min(3,window.devicePixelRatio||1);
   cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=((vw-cw)/2)+'px';cv.style.top=((vh-ch)/2)+'px';
   cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);
   const s=getComputedStyle(document.getElementById('safe'));
@@ -246,7 +247,7 @@ function balloon(c,cx,cy,s,ci,rig,o){
   sctx.setTransform(k,0,0,k,0,0);
   const ox=160,oy=150;balloonRaw(sctx,ox,oy,Math.min(s,2.3),ci,rig,o);
   c.save();c.globalAlpha*=a;c.setTransform(1,0,0,1,0,0);
-  c.drawImage(scratch,Math.round((cx-ox)*k),Math.round((cy-oy)*k));
+  c.drawImage(scratch,Math.round((cx-ox+OX)*k),Math.round((cy-oy)*k));
   c.restore();
 }
 function dashedBalloon(c,cx,cy,s,col){
@@ -268,7 +269,7 @@ const CEL=[ // 太陽・月(時間帯ごと)
  {type:'sun',x:300,y:190,r:130,col:'#FFF3D9',a:.55},
  {type:'sun',x:195,y:539,r:100,col:'#FFE1AE',a:1},
  {type:'moon',x:317,y:117,r:44,col:'#FBE9C6',a:1}];
-const STARS=[];for(let i=0;i<70;i++)STARS.push({x:Math.random()*390,y:Math.random()*520,r:rand(.5,1.7),a:rand(.3,.9),p:rand(2,4),ph:Math.random()*TAU});
+const STARS=[];for(let i=0;i<110;i++)STARS.push({x:Math.random()*790-200,y:Math.random()*520,r:rand(.5,1.7),a:rand(.3,.9),p:rand(2,4),ph:Math.random()*TAU});
 const CLOUD_A={far:[.85,.85,.38,.16],near:[.95,.95,.5,.2]};
 
 // 空の状態: 2つの時間帯を6秒で直線的に混ぜる
@@ -288,14 +289,14 @@ const nightness=()=>zw(2)*.5+zw(3);
 function drawSky(c){
   const g=c.createLinearGradient(0,0,0,H);
   for(let i=0;i<SKYN;i++)g.addColorStop(i/(SKYN-1),rgb(skyCol(i/(SKYN-1))));
-  c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle=g;c.fillRect(-OX-2,0,W+2*OX+4,H);
 }
 function drawCelestial(c,drift,t,mode){
   for(let z=0;z<4;z++){const w=zw(z);if(w<=0.001)continue;const o=CEL[z];
     let x=o.x-drift*0.02,y=o.y+(z===2?DY*.6:0);
     if(mode==='game'&&z===3)y=262;if(mode==='game'&&z===1)y=300;if(mode==='low'&&z===2)y=700+DY;
     c.save();c.globalAlpha=w*o.a;
-    if(o.type==='sun'){const a0=c.globalAlpha;c.globalAlpha=a0*.12;E(c,x,y,o.r*1.18,o.r*1.18,o.col);c.globalAlpha=a0*.08;E(c,x,y,o.r*1.4,o.r*1.4,o.col);c.globalAlpha=a0;E(c,x,y,o.r,o.r,o.col);}
+    if(o.type==='sun'){E(c,x,y,o.r,o.r,o.col);}
     else{ // 三日月: 空色の円を右上へずらして重ねる
       c.globalAlpha=w;E(c,x,y,44,44,o.col);E(c,x+17,y-13,38,38,rgb(skyCol((y-13)/H)));
     }
@@ -307,10 +308,10 @@ function drawHills(c,top,off){
   for(let i=0;i<3;i++){
     const sp=[.15,.25,.4][i];let x=-((off*sp)%780);if(x>0)x-=780;
     c.fillStyle=rgb(hillCol(i));
-    for(let k=0;k<3;k++){const bx=x+k*780;
+    for(let k=-1;k<3;k++){const bx=x+k*780;
       c.save();c.translate(bx-1,top);c.scale(392/390,1);c.fill(PP(HILL[i]));c.restore();
       c.save();c.translate(bx+781,top);c.scale(-392/390,1);c.fill(PP(HILL[i]));c.restore();}
-    c.fillRect(0,top+319,W,H);
+    c.fillRect(-OX-2,top+319,W+2*OX+4,H);
   }
 }
 function drawCloud(c,x,y,s,col,a){c.save();c.globalAlpha*=a;c.translate(x,y);c.scale(s,s);c.fillStyle=col;c.fill(PP(CLOUD));c.restore();}
@@ -321,13 +322,13 @@ function birdV(c,x,y,s,flap,col){
 
 // 流れる雲(ホームと他の画面で共有)
 function mkClouds(){return{
-  far:[{x:-20,y:255,s:1.0},{x:275,y:400,s:.8},{x:180,y:120,s:.6},{x:520,y:330,s:.9}],
+  far:[{x:-20,y:255,s:1.0},{x:275,y:400,s:.8},{x:180,y:330,s:.6},{x:520,y:330,s:.9}],
   near:[{x:300,y:560,s:.9},{x:760,y:470,s:.8}],
   front:[{x:620,y:700,s:2.2}],
 };}
 let CL=mkClouds();
 function moveClouds(dx){
-  const wrap=(o,sp,span)=>{o.x-=dx*sp;if(o.x<-180*o.s-20){o.x+=span+rand(0,200);o.y=o.base!==undefined?o.base:o.y;}};
+  const wrap=(o,sp,span)=>{o.x-=dx*sp;if(o.x<-OX-180*o.s-20){o.x+=span+2*OX+rand(0,200);o.y=o.base!==undefined?o.base:o.y;}};
   for(const o of CL.far)wrap(o,.10,W+520);
   for(const o of CL.near)wrap(o,.70,W+640);
   for(const o of CL.front){wrap(o,1.30,W+900);}
@@ -449,7 +450,7 @@ function glass(c,x,y,w,h,r,a){
 }
 function withScale(c,x,y,w,h,s,f){c.save();c.translate(x+w/2,y+h/2);c.scale(s,s);c.translate(-x-w/2,-y-h/2);f();c.restore();}
 
-function toLogical(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/SC,y:(e.clientY-r.top)/SC};}
+function toLogical(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/SC-OX,y:(e.clientY-r.top)/SC};}
 const ptrs=new Map();
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();audioInit();const p=toLogical(e);ptrs.set(e.pointerId,{x0:p.x,y0:p.y,x:p.x,y:p.y,t0:time});
@@ -587,21 +588,21 @@ function gapOK(wx,y0,y1,tp){
 // コースは前進距離(ワールド座標)と乱数の種だけで決まる。ルームの全員で同じコースになる。
 function spawn(){
   const nx=G.nx,PT=CFG.PT_PER_M;
-  while(G.px>=nx.shard){const ahead=nx.shard+W+60;
+  while(G.px>=nx.shard){const ahead=nx.shard+AHEAD;
     const n=3+(G.rng()*3|0),y=rr(playTop()+30,playBot()-30),sl=rr(-.45,.45);
     for(let i=0;i<n;i++)G.objs.push({type:'shard',wx:ahead+i*42,y:clamp(y-i*42*sl,playTop(),playBot()),got:-1});
     nx.shard+=CFG.SHARD_EVERY*baseSpeedAt(nx.shard);}
-  while(G.room&&G.px>=nx.gift){const ahead=nx.gift+W+60;G.objs.push({type:'gift',wx:ahead,y:rr(playTop()+20,playBot()-20),got:-1});nx.gift+=rr(10,15)*baseSpeedAt(nx.gift);}
-  while(G.px>=nx.wind){const ahead=nx.wind+W+60;
+  while(G.room&&G.px>=nx.gift){const ahead=nx.gift+AHEAD;G.objs.push({type:'gift',wx:ahead,y:rr(playTop()+20,playBot()-20),got:-1});nx.gift+=rr(10,15)*baseSpeedAt(nx.gift);}
+  while(G.px>=nx.wind){const ahead=nx.wind+AHEAD;
     const y0=rr(playTop()+80,playBot()-20),rise=rr(120,220)*(y0>380?1:-1),len=760,ph=G.rng()*TAU;
     G.objs.push({type:'wind',wx:ahead,len,y0,rise,ph});
     for(let i=0;i<3;i++){const wx=ahead+420+i*70;G.objs.push({type:'shard',wx,y:windY({wx:ahead,len,y0,rise,ph},wx)-8,got:-1});}
     nx.wind+=rr(CFG.WIND_MIN,CFG.WIND_MAX)*baseSpeedAt(nx.wind);}
-  while(G.px>=nx.rain){const tp=nx.rain,ahead=tp+W+60;
+  while(G.px>=nx.rain){const tp=nx.rain,ahead=tp+AHEAD;
     for(let k=0;k<8;k++){const sc=rr(.72,.95),y=rr(playTop()-10,playBot()-10);const top=y,bot=y+58*sc;
       if(gapOK(ahead+80,top,bot,tp)){G.objs.push({type:'rain',wx:ahead,y,s:sc,top,bot});break;}}
     nx.rain+=rr(CFG.RAIN_MIN,CFG.RAIN_MAX)*baseSpeedAt(tp);}
-  while(G.px>=nx.bird){const tp=nx.bird,ahead=tp+W+60;
+  while(G.px>=nx.bird){const tp=nx.bird,ahead=tp+AHEAD;
     for(let k=0;k<8;k++){const y=rr(playTop(),playBot());if(gapOK(ahead+40,y-30,y+30,tp)){G.objs.push({type:'bird',wx0:ahead+20,px0:tp,wx:ahead+20,y,top:y-30,bot:y+30,ph:G.rng()*TAU});break;}}
     nx.bird+=rr(5,8)*baseSpeedAt(tp);}
 }
@@ -647,7 +648,7 @@ function updateGame(dt){
     else if(o.type==='rain'){for(const [cx,cy,r] of RAIN_C){const d=Math.hypot(sx+cx*o.s-bx,o.y+cy*o.s-by)-r*o.s-CFG.HIT_R;if(d<0)hit(o);else if(d<60)near=true;}}
     else if(o.type==='bird'){for(const p of birdPts(o)){const d=Math.hypot(p.x-bx,p.y-by)-8-CFG.HIT_R;if(d<0)hit(o);else if(d<60)near=true;}}
   }
-  g.objs=g.objs.filter(o=>{const sx=80+o.wx-g.px;const w=o.type==='wind'?o.len:o.type==='rain'?170:60;return sx+w>-40&&!((o.type==='shard'||o.type==='gift')&&o.got>=0&&g.t-o.got>.3);});
+  g.objs=g.objs.filter(o=>{const sx=80+o.wx-g.px;const w=o.type==='wind'?o.len:o.type==='rain'?170:60;return sx+w>-40-OX&&!((o.type==='shard'||o.type==='gift')&&o.got>=0&&g.t-o.got>.3);});
   if(!g.ending&&near&&!g.rig.tmp&&g.inv<=0)g.rig.base='wow';else if(!g.ending)g.rig.base='normal';
 }
 function hit(o){
@@ -727,8 +728,8 @@ function drawGame(c,dt){
     for(let k=0;k<4;k++){const yy=y-30+k*22+4*Math.sin(time*7+k),len=26+14*((time*3+k*.4)%1);c.beginPath();c.moveTo(24-((time*160+k*40)%30),yy);c.lineTo(24-len-((time*160+k*40)%30),yy);c.stroke();}c.restore();}
   balloon(c,80,y,1,SV.sel,g.rig,{tilt:p.tilt,sx:p.sx,sy:p.sy,alpha:al,flame:g.flame});
   for(const a of g.incoming){const k=1-a.t/1.1,pu=.55+.45*Math.sin(time*10);c.save();c.globalAlpha=pu;
-    drawCloud(c,W-52,a.y+8,.26,'#6B7391',1);c.strokeStyle=CREAM;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';
-    c.beginPath();c.moveTo(W-58,a.y+8);c.lineTo(W-64,a.y+16);c.lineTo(W-58,a.y+24);c.stroke();c.restore();}
+    drawCloud(c,W+OX-52,a.y+8,.26,'#6B7391',1);c.strokeStyle=CREAM;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';
+    c.beginPath();c.moveTo(W+OX-58,a.y+8);c.lineTo(W+OX-64,a.y+16);c.lineTo(W+OX-58,a.y+24);c.stroke();c.restore();}
   for(const sd of g.sent){const k=ease(clamp(sd.t/1.2,0,1));drawCloud(c,lerp(80,W+10,k)-20,lerp(y-40,90,k),.3,'#6B7391',1-k*.8);}
   drawFrontClouds(c,DY*.6);
   // UI
@@ -753,7 +754,7 @@ function drawGame(c,dt){
 }
 function drawPause(c){
   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(blurBuf,0,0);c.restore();
-  c.fillStyle='rgba(31,43,69,0.18)';c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(31,43,69,0.18)';c.fillRect(-OX,0,W+2*OX,H);
   const cy=H/2,x=60;
   T(c,'一時停止',195,cy-70,22,700,'G',CREAM,{align:'center',ls:.06});
   if(G&&G.room)T(c,'ルーム対戦中は時間が止まりません',195,cy-44,12,500,'G',CREAM,{align:'center',alpha:.85});
@@ -957,7 +958,7 @@ function recvAttack(m){
 }
 function attackTick(dt){
   const g=G;
-  for(const a of g.incoming){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;g.objs.push({type:'rain',wx:g.px+W+40,y:a.y,s:.85,top:a.y,bot:a.y+50,mis:true});}}
+  for(const a of g.incoming){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;g.objs.push({type:'rain',wx:g.px+W+OX+40,y:a.y,s:.85,top:a.y,bot:a.y+50,mis:true});}}
   g.incoming=g.incoming.filter(a=>!a.done);
   for(const s of g.sent)s.t+=dt;g.sent=g.sent.filter(s=>s.t<1.2);
   if(g.toast){g.toast.t+=dt;if(g.toast.t>2.2)g.toast=null;}
@@ -966,7 +967,7 @@ function attackTick(dt){
 function drawFriends(c,dt){
   const now=performance.now();const g=G;
   for(const id in NET.PL){const p=NET.PL[id];if(p.f>=0&&!p.e)continue;
-    const sx=80+plX(p,now)-g.px,y=plY(p,now);if(sx<-90||sx>W+90)continue;
+    const sx=80+plX(p,now)-g.px,y=plY(p,now);if(sx<-90-OX||sx>W+OX+90)continue;
     if(!p.rig||p.rig.ci!==p.ci){p.rig=new Rig(p.ci);}p.rig.update(dt,0);if(p.e)p.rig.base='sad';
     const ps=p.rig.pose();
     balloon(c,sx,y+ps.bob,.75,p.ci,p.rig,{tilt:ps.tilt,alpha:.85});
@@ -1079,13 +1080,13 @@ function drawLoading(c,dt){
 function drawTransition(c,dt){
   if(!TR.on)return;TR.t+=dt;const k=clamp(TR.t/0.6,0,1);
   if(k>=.5&&!TR.done){TR.done=true;if(TR.fn)TR.fn();enter(TR.to);BTN=[];}
-  const x=lerp(W+40,-1400,ease(k));
+  const x=lerp(W+OX+40,-1400-OX,ease(k));
   c.save();c.fillStyle=CREAM;
   const rows=Math.ceil(H/150)+1;
-  for(let i=0;i<rows;i++){const yy=-60+i*150,ox=(i%2)*90;
+  for(let i=0;i<rows;i++){const yy=-60+i*150,ox=(i%2)*90+0;
     c.save();c.translate(x+ox,yy);c.scale(5.2,5.2);c.fill(PP(CLOUD));c.restore();
     c.fillRect(x+ox+150*5.2-60,yy+40,1,1);}
-  c.fillRect(x+200,0,560,H);
+  c.fillRect(x+200,0,560+2*OX,H);
   c.restore();
   if(k>=1)TR.on=false;
 }
@@ -1093,11 +1094,14 @@ function drawTransition(c,dt){
 // =========================================================
 //  メインループ
 // =========================================================
-let last=performance.now();
+let last=performance.now(),bgT=0,lastBg='';
+const themeMeta=document.querySelector('meta[name=theme-color]');
+function pageBg(){const top=rgb(skyCol(0)),bot=rgb(hillCol(2));const k=top+bot;if(k===lastBg)return;lastBg=k;
+  document.documentElement.style.background=`linear-gradient(${top} 50%, ${bot} 50%)`;document.body.style.background='transparent';if(themeMeta)themeMeta.setAttribute('content',top);}
 function frame(now){
   let dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
   BTN=[];
-  ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);
+  ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   if(screen!=='game')skyUpdate(dt);
   if(screen!=='game')moveClouds(dt*14);
   if(screen==='loading')drawLoading(ctx,dt);
@@ -1106,9 +1110,10 @@ function frame(now){
   else if(screen==='result')drawResult(ctx,dt);
   else if(screen==='settings')drawSettings(ctx,dt);
   else if(screen==='room')drawRoom(ctx,dt);
-  ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);
+  ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   drawTransition(ctx,dt);
   if(NET.role)netTick(dt);
+  bgT-=dt;if(bgT<=0){bgT=.4;pageBg();}
   musicTick();
   requestAnimationFrame(frame);
 }

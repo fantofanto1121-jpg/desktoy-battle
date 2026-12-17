@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#7FB2D9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ソラノリ">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <title>ソラノリ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -220,6 +227,10 @@ function balloonRaw(c,cx,cy,s,ci,rig,o){
   o=o||{};const ch=CHARS[ci];
   c.save();c.translate(cx,cy);c.rotate((o.tilt||0)*Math.PI/180);c.scale(s*(o.sx||1),s*(o.sy||1));c.translate(-50,-49);
   F(c,BP[0],ch.A);F(c,BP[1],ch.B);F(c,BP[2],ch.A);F(c,BP[3],'rgba(31,43,69,0.14)');
+  if(o.flame>0.02){const f=o.flame,fl=1+.12*Math.sin(time*31)+.08*Math.sin(time*47);c.save();c.globalAlpha*=f;
+    c.translate(50,111);c.scale(1,fl);
+    c.fillStyle='#F29C72';c.beginPath();c.moveTo(0,-20);c.bezierCurveTo(6,-11,8,-3,0,0);c.bezierCurveTo(-8,-3,-6,-11,0,-20);c.fill();
+    c.fillStyle='#FFE1AE';c.beginPath();c.moveTo(0,-13);c.bezierCurveTo(3.5,-7,4.5,-2,0,0);c.bezierCurveTo(-4.5,-2,-3.5,-7,0,-13);c.fill();c.restore();}
   c.strokeStyle=INK;c.lineWidth=1.4;c.lineCap='round';c.beginPath();c.moveTo(42,106);c.lineTo(32,161);c.moveTo(58,106);c.lineTo(68,161);c.stroke();
   if(rig){c.translate(22,113);c.scale(.28,.28);drawChara(c,ch.id,o.mood||rig.mood,rig.state());}
   else{c.fillStyle='#A8674A';RR(c,35,158,30,17,4);c.fill();}
@@ -284,7 +295,7 @@ function drawCelestial(c,drift,t,mode){
     let x=o.x-drift*0.02,y=o.y+(z===2?DY*.6:0);
     if(mode==='game'&&z===3)y=262;if(mode==='game'&&z===1)y=300;if(mode==='low'&&z===2)y=700+DY;
     c.save();c.globalAlpha=w*o.a;
-    if(o.type==='sun'){E(c,x,y,o.r,o.r,o.col);}
+    if(o.type==='sun'){const a0=c.globalAlpha;c.globalAlpha=a0*.12;E(c,x,y,o.r*1.18,o.r*1.18,o.col);c.globalAlpha=a0*.08;E(c,x,y,o.r*1.4,o.r*1.4,o.col);c.globalAlpha=a0;E(c,x,y,o.r,o.r,o.col);}
     else{ // 三日月: 空色の円を右上へずらして重ねる
       c.globalAlpha=w;E(c,x,y,44,44,o.col);E(c,x+17,y-13,38,38,rgb(skyCol((y-13)/H)));
     }
@@ -297,8 +308,8 @@ function drawHills(c,top,off){
     const sp=[.15,.25,.4][i];let x=-((off*sp)%780);if(x>0)x-=780;
     c.fillStyle=rgb(hillCol(i));
     for(let k=0;k<3;k++){const bx=x+k*780;
-      c.save();c.translate(bx,top);c.fill(PP(HILL[i]));c.restore();
-      c.save();c.translate(bx+780,top);c.scale(-1,1);c.fill(PP(HILL[i]));c.restore();}
+      c.save();c.translate(bx-1,top);c.scale(392/390,1);c.fill(PP(HILL[i]));c.restore();
+      c.save();c.translate(bx+781,top);c.scale(-392/390,1);c.fill(PP(HILL[i]));c.restore();}
     c.fillRect(0,top+319,W,H);
   }
 }
@@ -534,13 +545,18 @@ const FLY={t:0};
 // =========================================================
 let G=null;
 const playTop=()=>180,playBot=()=>640+DY-SAFE_B;
-function startGame(){
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rr(a,b){return a+G.rng()*(b-a);}
+function startGame(seed,room){
   skySet(0,true);
+  if(seed===undefined)seed=(Math.random()*2**31)|0;
   G={px:0,y:430+DY*.5,vy:0,dist:0,bonus:0,hp:CFG.HP,inv:0,t:0,hold:false,boost:0,
-     rig:new Rig(SV.sel),objs:[],fx:[],deco:[],
-     nShard:1.2,nWind:rand(6,9),nRain:0,nBird:0,
+     rig:new Rig(SV.sel),objs:[],fx:[],deco:[],rng:mulberry(seed),room:!!room,sendT:0,frig:{},incoming:[],sent:[],toast:null,fin:-1,flame:0,
+     nx:null,
      intro:0,ending:false,endT:0,endY0:0,paused:false,rec:[],recT:0,first:SV.plays<3,
-     ghost:SV.set.ghost&&SV.ghost?SV.ghost:null,lastZone:0,newRec:false,stopped:false};
+     ghost:(!room&&SV.set.ghost&&SV.ghost)?SV.ghost:null,lastZone:0,newRec:false,stopped:false};
+  G.nx={gift:150*CFG.PT_PER_M,shard:108,wind:rr(6,9)*CFG.SPEED,rain:CFG.SAFE_M*CFG.PT_PER_M,bird:CFG.BIRD_FROM*CFG.PT_PER_M};
+  if(room)netGameStart();
   G.rig.ph=0;
   for(let i=0;i<3;i++){const ci=[1,2,3,0].filter(k=>k!==SV.sel)[i];G.deco.push({ci,x:rand(60,700)+i*260,y:rand(230,420),s:rand(.35,.55),r:new Rig(ci)});}
   enterGameUI();
@@ -556,31 +572,38 @@ function holdChanged(){
 function speedNow(){const base=Math.min(CFG.SPEED_MAX,CFG.SPEED*Math.pow(1+CFG.SPEED_STEP,Math.floor(G.dist/200)));return base*(G.boost>0?CFG.WIND_MUL:1);}
 function zoneOf(d){d=d%2400;return d<400?0:d<800?1:d<1600?2:3;}
 // 抜け道(気球の高さ+40pt)が残るかを調べる
-function gapOK(wx,y0,y1){
+function baseSpeedAt(px){return Math.min(CFG.SPEED_MAX,CFG.SPEED*Math.pow(1+CFG.SPEED_STEP,Math.floor(px/CFG.PT_PER_M/200)));}
+function birdWx(o,px){return o.wx0-0.4*(px-o.px0);}
+function gapOK(wx,y0,y1,tp){
   const iv=[[y0,y1]];
   for(const o of G.objs){if(o.type!=='rain'&&o.type!=='bird')continue;
-    const ox=o.type==='bird'?o.wx-(o.wx-G.px)*0+0:o.wx; if(Math.abs(ox-wx)>320)continue;iv.push([o.top,o.bot]);}
+    const ox=o.type==='bird'?birdWx(o,tp):o.wx; if(Math.abs(ox-wx)>320)continue;iv.push([o.top,o.bot]);}
   iv.sort((a,b)=>a[0]-b[0]);
   let cur=playTop()-60,best=0;
   for(const [a,b] of iv){best=Math.max(best,a-cur);cur=Math.max(cur,b);}
   best=Math.max(best,playBot()+110-cur);
   return best>=CFG.GAP;
 }
-function spawn(dt){
-  const ahead=G.px+W+60;
-  G.nShard-=dt;if(G.nShard<=0){G.nShard=CFG.SHARD_EVERY;
-    const n=3+(Math.random()*3|0),y=rand(playTop()+30,playBot()-30),sl=rand(-.45,.45);
-    for(let i=0;i<n;i++)G.objs.push({type:'shard',wx:ahead+i*42,y:clamp(y-i*42*sl,playTop(),playBot()),got:-1});}
-  G.nWind-=dt;if(G.nWind<=0){G.nWind=rand(CFG.WIND_MIN,CFG.WIND_MAX);
-    const y0=rand(playTop()+80,playBot()-20),rise=rand(120,220)*(y0>380?1:-1),len=760;
-    G.objs.push({type:'wind',wx:ahead,len,y0,rise,ph:Math.random()*TAU});
-    for(let i=0;i<3;i++){const wx=ahead+420+i*70;G.objs.push({type:'shard',wx,y:windY({wx:ahead,len,y0,rise},wx)-8,got:-1});}}
-  if(G.dist<CFG.SAFE_M)return;
-  G.nRain-=dt;if(G.nRain<=0){G.nRain=rand(CFG.RAIN_MIN,CFG.RAIN_MAX);
-    for(let k=0;k<8;k++){const s=rand(.72,.95),y=rand(playTop()-10,playBot()-10);const top=y,bot=y+58*s;
-      if(gapOK(ahead+80,top,bot)){G.objs.push({type:'rain',wx:ahead,y,s,top,bot});break;}}}
-  if(G.dist>=CFG.BIRD_FROM){G.nBird-=dt;if(G.nBird<=0){G.nBird=rand(5,8);
-    for(let k=0;k<8;k++){const y=rand(playTop(),playBot());if(gapOK(ahead+40,y-30,y+30)){G.objs.push({type:'bird',wx:ahead+20,y,top:y-30,bot:y+30,ph:Math.random()*TAU});break;}}}}
+// コースは前進距離(ワールド座標)と乱数の種だけで決まる。ルームの全員で同じコースになる。
+function spawn(){
+  const nx=G.nx,PT=CFG.PT_PER_M;
+  while(G.px>=nx.shard){const ahead=nx.shard+W+60;
+    const n=3+(G.rng()*3|0),y=rr(playTop()+30,playBot()-30),sl=rr(-.45,.45);
+    for(let i=0;i<n;i++)G.objs.push({type:'shard',wx:ahead+i*42,y:clamp(y-i*42*sl,playTop(),playBot()),got:-1});
+    nx.shard+=CFG.SHARD_EVERY*baseSpeedAt(nx.shard);}
+  while(G.room&&G.px>=nx.gift){const ahead=nx.gift+W+60;G.objs.push({type:'gift',wx:ahead,y:rr(playTop()+20,playBot()-20),got:-1});nx.gift+=rr(10,15)*baseSpeedAt(nx.gift);}
+  while(G.px>=nx.wind){const ahead=nx.wind+W+60;
+    const y0=rr(playTop()+80,playBot()-20),rise=rr(120,220)*(y0>380?1:-1),len=760,ph=G.rng()*TAU;
+    G.objs.push({type:'wind',wx:ahead,len,y0,rise,ph});
+    for(let i=0;i<3;i++){const wx=ahead+420+i*70;G.objs.push({type:'shard',wx,y:windY({wx:ahead,len,y0,rise,ph},wx)-8,got:-1});}
+    nx.wind+=rr(CFG.WIND_MIN,CFG.WIND_MAX)*baseSpeedAt(nx.wind);}
+  while(G.px>=nx.rain){const tp=nx.rain,ahead=tp+W+60;
+    for(let k=0;k<8;k++){const sc=rr(.72,.95),y=rr(playTop()-10,playBot()-10);const top=y,bot=y+58*sc;
+      if(gapOK(ahead+80,top,bot,tp)){G.objs.push({type:'rain',wx:ahead,y,s:sc,top,bot});break;}}
+    nx.rain+=rr(CFG.RAIN_MIN,CFG.RAIN_MAX)*baseSpeedAt(tp);}
+  while(G.px>=nx.bird){const tp=nx.bird,ahead=tp+W+60;
+    for(let k=0;k<8;k++){const y=rr(playTop(),playBot());if(gapOK(ahead+40,y-30,y+30,tp)){G.objs.push({type:'bird',wx0:ahead+20,px0:tp,wx:ahead+20,y,top:y-30,bot:y+30,ph:G.rng()*TAU});break;}}
+    nx.bird+=rr(5,8)*baseSpeedAt(tp);}
 }
 function windY(o,wx){const k=clamp((wx-o.wx)/o.len,0,1);return o.y0-o.rise*k+10*Math.sin(k*5+(o.ph||0));}
 const BIRD_OFF=[[0,0],[16,-11],[16,11],[32,-22],[32,22]];
@@ -590,14 +613,16 @@ const RAIN_C=[[35,40,18],[80,30,25],[125,42,18]];
 function updateGame(dt){
   const g=G;g.rig.update(dt,g.vy);
   for(const d of g.deco)d.r.update(dt,0);
-  if(g.paused)return;
+  if(g.room)attackTick(dt);
+  g.flame+=((g.hold&&!g.ending&&!g.paused?1:0)-g.flame)*(1-Math.exp(-dt/0.06));
+  if(g.paused&&!g.room)return;
   g.t+=dt;
   // 出発: 気球が下から浮き上がる(0.8秒)
   if(g.intro<1){g.intro=Math.min(1,g.intro+dt/0.8);}
   let spd=g.stopped?0:speedNow();
   if(g.ending){g.endT+=dt;spd*=Math.max(0,1-g.endT/1.5);
     const k=ease(Math.min(1,g.endT/1.5));g.y=lerp(g.endY0,604+DY+42,k);g.vy=0;
-    if(g.endT>2.1&&!TR.on){finishGame();}
+    if(g.endT>2.1&&!TR.on&&!g.done){g.done=true;finishGame();}
   }else if(g.intro>=1){
     const acc=g.hold?-CFG.UP_ACC:CFG.DOWN_ACC;g.vy=clamp(g.vy+acc*dt,-CFG.MAX_UP,CFG.MAX_DOWN);g.y+=g.vy*dt;
     if(g.y<playTop()){g.y=playTop();if(g.vy<0)g.vy=0;}if(g.y>playBot()){g.y=playBot();if(g.vy>0)g.vy=0;}
@@ -608,20 +633,21 @@ function updateGame(dt){
   if(g.boost>0)g.boost-=dt;if(g.inv>0)g.inv-=dt;
   // 時間帯の切り替え(6秒で混ぜる)
   const z=zoneOf(g.dist);if(z!==g.lastZone){g.lastZone=z;skySet(z);}
-  if(!g.ending&&g.intro>=1)spawn(dt);
+  if(g.intro>=1)spawn();
   // ゴースト記録(0.1秒ごと)
   g.recT+=dt;while(g.recT>=0.1){g.recT-=0.1;g.rec.push([Math.round(g.px),Math.round(g.y),Math.round(g.dist)]);}
   // 当たり
   const bx=80,by=g.y;let near=false;
   for(const o of g.objs){
-    if(o.type==='bird')o.wx-=spd*0.4*dt;
+    if(o.type==='bird')o.wx=birdWx(o,g.px);
     const sx=80+o.wx-g.px;
     if(o.type==='shard'){if(o.got<0&&!g.ending&&(Math.hypot(sx-bx,o.y-by)<CFG.HIT_R+12||Math.hypot(sx-bx,o.y-(by+92))<40)){o.got=g.t;g.bonus+=CFG.SHARD_M;g.rig.setMood('happy',.6);sfx('shard');}}
+    else if(o.type==='gift'){if(o.got<0&&!g.ending&&(Math.hypot(sx-bx,o.y-by)<CFG.HIT_R+14||Math.hypot(sx-bx,o.y-(by+92))<42)){o.got=g.t;g.rig.setMood('happy',.6);sfx('shard');sendAttack();}}
     else if(o.type==='wind'){if(!g.ending&&sx<=bx&&sx+o.len>=bx&&Math.abs(windY(o,g.px)-by)<26){if(g.boost<=0)sfx('shard');g.boost=CFG.WIND_T;}}
     else if(o.type==='rain'){for(const [cx,cy,r] of RAIN_C){const d=Math.hypot(sx+cx*o.s-bx,o.y+cy*o.s-by)-r*o.s-CFG.HIT_R;if(d<0)hit(o);else if(d<60)near=true;}}
     else if(o.type==='bird'){for(const p of birdPts(o)){const d=Math.hypot(p.x-bx,p.y-by)-8-CFG.HIT_R;if(d<0)hit(o);else if(d<60)near=true;}}
   }
-  g.objs=g.objs.filter(o=>{const sx=80+o.wx-g.px;const w=o.type==='wind'?o.len:o.type==='rain'?170:60;return sx+w>-40&&!(o.type==='shard'&&o.got>=0&&g.t-o.got>.3);});
+  g.objs=g.objs.filter(o=>{const sx=80+o.wx-g.px;const w=o.type==='wind'?o.len:o.type==='rain'?170:60;return sx+w>-40&&!((o.type==='shard'||o.type==='gift')&&o.got>=0&&g.t-o.got>.3);});
   if(!g.ending&&near&&!g.rig.tmp&&g.inv<=0)g.rig.base='wow';else if(!g.ending)g.rig.base='normal';
 }
 function hit(o){
@@ -632,6 +658,8 @@ function hit(o){
 function finishGame(){
   const g=G;const d=Math.floor(g.dist);
   SV.total+=d;SV.plays++;
+  if(g.room){netFinish(d);save();R={room:true,dist:d,zone:zoneOf(g.dist),newRec:d>SV.best,t:0,ci:SV.sel,rig:new Rig(SV.sel),rigs:{}};if(R.newRec)SV.best=d;save();
+    go('result',()=>{skySet(R.zone,true);});return;}
   const prev=SV.best;g.newRec=d>prev;
   const ghostFinal=SV.ghost?SV.ghost.d:0;
   if(g.newRec){SV.best=d;SV.ghost={ci:SV.sel,d,r:g.rec};}
@@ -643,8 +671,8 @@ function finishGame(){
 }
 function ghostAt(t){const gh=G.ghost;if(!gh)return null;const i=t/0.1;const a=Math.floor(i);if(a>=gh.r.length-1){const e=gh.r[gh.r.length-1];return{x:e[0],y:e[1],d:gh.d,end:true};}
   const p=gh.r[a],q=gh.r[a+1],k=i-a;return{x:lerp(p[0],q[0],k),y:lerp(p[1],q[1],k),d:lerp(p[2],q[2],k)};}
-function rankNow(){if(!G.ghost)return 1;const gp=ghostAt(G.t);return gp&&gp.d>G.dist?2:1;}
-function pauseGame(){if(!G||G.ending)return;G.paused=true;G.hold=false;snapBlur();}
+function rankNow(){if(G.room)return netRank(G.dist);if(!G.ghost)return 1;const gp=ghostAt(G.t);return gp&&gp.d>G.dist?2:1;}
+function pauseGame(){if(!G||G.ending)return;G.paused=true;G.hold=false;G.snapT=0;snapBlur();}
 
 let blurBuf=null;
 function snapBlur(){
@@ -659,7 +687,7 @@ function snapBlur(){
 
 function drawGame(c,dt){
   const g=G;skyUpdate(g.paused?0:dt);
-  if(g.paused&&blurBuf){drawPause(c);return;}
+  if(g.paused&&blurBuf&&!g.room){drawPause(c);return;}
   drawSky(c);drawCelestial(c,g.px%4000,time,'game');drawFarClouds(c);
   // 遠い気球(籠だけ)
   for(const d of g.deco){const p=d.r.pose();balloon(c,d.x,d.y+p.bob,d.s,d.ci,null,{tilt:p.tilt,alpha:.9});}
@@ -672,17 +700,36 @@ function drawGame(c,dt){
       c.beginPath();for(let k=0;k<=60;k++){const wx=o.wx+o.len*k/60;const x=80+wx-g.px,y=windY(o,wx);k?c.lineTo(x,y):c.moveTo(x,y);}c.stroke();c.restore();}}
   for(const o of g.objs){const sx=80+o.wx-g.px;
     if(o.type==='shard'){let y=o.y+2*Math.sin(time*2.4+o.wx*.05),a=1;if(o.got>=0){const k=clamp((g.t-o.got)/.3,0,1);y-=8*ease(k);a=1-k;}
-      c.save();c.globalAlpha=a;c.translate(sx,y);c.fillStyle='#FFF1C9';c.beginPath();c.moveTo(0,-9);c.lineTo(9,0);c.lineTo(0,9);c.lineTo(-9,0);c.closePath();c.fill();c.restore();}
-    else if(o.type==='rain')drawCloud(c,sx,o.y,o.s,'#6B7391',1);
+      const tw=Math.max(0,Math.sin(time*3+o.wx*.11));
+      c.save();c.globalAlpha=a;c.translate(sx,y);E(c,0,0,13,13,`rgba(255,241,201,${0.05+0.07*tw})`);
+      c.fillStyle='#FFF1C9';c.beginPath();c.moveTo(0,-9);c.lineTo(9,0);c.lineTo(0,9);c.lineTo(-9,0);c.closePath();c.fill();
+      if(tw>.85){const k=(tw-.85)/.15*4;c.fillStyle='#FFFFFF';c.fillRect(8-k/2,-9-.6,k,1.2);c.fillRect(8-.6,-9-k/2,1.2,k);}c.restore();}
+    else if(o.type==='gift'){let y=o.y+3*Math.sin(time*2+o.wx*.03),a=1,sc=1;if(o.got>=0){const k=clamp((g.t-o.got)/.3,0,1);y-=8*ease(k);a=1-k;sc=1+.3*k;}
+      c.save();c.globalAlpha=a;c.translate(sx,y);c.rotate(Math.sin(time*1.6+o.wx)*.25);c.scale(sc,sc);
+      E(c,0,0,18,18,'rgba(243,217,201,0.12)');
+      c.fillStyle='#6C5B8E';c.beginPath();c.moveTo(0,-13);c.quadraticCurveTo(2,-2,13,0);c.quadraticCurveTo(2,2,0,13);c.quadraticCurveTo(-2,2,-13,0);c.quadraticCurveTo(-2,-2,0,-13);c.fill();
+      c.fillStyle='#F3D9C9';c.beginPath();c.moveTo(0,-6);c.lineTo(6,0);c.lineTo(0,6);c.lineTo(-6,0);c.closePath();c.fill();c.restore();}
+    else if(o.type==='rain'){
+      c.save();c.strokeStyle='rgba(107,115,145,0.55)';c.lineWidth=2;c.lineCap='round';
+      for(let k=0;k<7;k++){const ph=((time*1.6+k*.37+o.wx*.01)%1),dx=(28+k*17)*o.s,y0=o.y+52*o.s+ph*34;c.globalAlpha=1-ph;c.beginPath();c.moveTo(sx+dx,y0);c.lineTo(sx+dx-2.5,y0+7);c.stroke();}
+      c.restore();drawCloud(c,sx,o.y,o.s,'#6B7391',1);}
     else if(o.type==='bird'){const col=rgb(mix(hex(INK),hex(CREAM),zw(3)*.85));birdPts(o).forEach((p,i)=>birdV(c,p.x,p.y,1.15,.5+.5*Math.sin(time*9+o.ph+i*.8),col));}
   }
   // ゴースト(自己記録、不透明度35%)
   if(g.ghost&&!g.ending){const gp=ghostAt(g.t);if(gp){const sx=80+gp.x-g.px;if(sx>-80&&sx<W+80){if(!g.grig)g.grig=new Rig(g.ghost.ci);g.grig.update(dt,0);balloon(c,sx,gp.y,1,g.ghost.ci,g.grig,{alpha:.35});}}}
+  // 友達(0.75倍・不透明度85%・名前札は頭上)
+  if(g.room)drawFriends(c,dt);
   // 自機
   const p=g.rig.pose();let y=g.y+p.bob;
   if(g.intro<1)y=lerp(H+120,g.y,ease(g.intro));
   let al=1;if(g.inv>0&&!g.ending)al=(Math.floor(g.inv*8)%2)?.45:1;
-  balloon(c,80,y,1,SV.sel,g.rig,{tilt:p.tilt,sx:p.sx,sy:p.sy,alpha:al});
+  if(g.boost>0&&!g.ending){c.save();c.strokeStyle=`rgba(255,248,239,${0.45*Math.min(1,g.boost/0.3)})`;c.lineWidth=2;c.lineCap='round';
+    for(let k=0;k<4;k++){const yy=y-30+k*22+4*Math.sin(time*7+k),len=26+14*((time*3+k*.4)%1);c.beginPath();c.moveTo(24-((time*160+k*40)%30),yy);c.lineTo(24-len-((time*160+k*40)%30),yy);c.stroke();}c.restore();}
+  balloon(c,80,y,1,SV.sel,g.rig,{tilt:p.tilt,sx:p.sx,sy:p.sy,alpha:al,flame:g.flame});
+  for(const a of g.incoming){const k=1-a.t/1.1,pu=.55+.45*Math.sin(time*10);c.save();c.globalAlpha=pu;
+    drawCloud(c,W-52,a.y+8,.26,'#6B7391',1);c.strokeStyle=CREAM;c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';
+    c.beginPath();c.moveTo(W-58,a.y+8);c.lineTo(W-64,a.y+16);c.lineTo(W-58,a.y+24);c.stroke();c.restore();}
+  for(const sd of g.sent){const k=ease(clamp(sd.t/1.2,0,1));drawCloud(c,lerp(80,W+10,k)-20,lerp(y-40,90,k),.3,'#6B7391',1-k*.8);}
   drawFrontClouds(c,DY*.6);
   // UI
   const uiA=g.ending?1-clamp(g.endT/0.6,0,1):ease(g.intro);
@@ -693,6 +740,8 @@ function drawGame(c,dt){
   glass(c,310,56+SAFE_T,56,44,22,ga);T(c,`${rankNow()}位`,338,79+SAFE_T,16,700,'G',col,{align:'center',base:'middle'});
   T(c,fmt(g.dist),195,66+74+SAFE_T,76,300,'O',col,{align:'center'});
   T(c,'METERS',197,158+12+SAFE_T,12,600,'O',col,{align:'center',ls:.5,alpha:.8});
+  if(g.toast){const k=clamp(g.toast.t/.2,0,1)*(1-clamp((g.toast.t-1.8)/.4,0,1));c.save();c.globalAlpha*=k;c.font=`700 13px ${FG}`;const tw=c.measureText(g.toast.s).width+28;
+    glass(c,195-tw/2,186+SAFE_T,tw,30,15,ga+.06);T(c,g.toast.s,195,201+SAFE_T,13,700,'G',col,{align:'center',base:'middle'});c.restore();}
   c.restore();
   // 操作案内(最初の3回だけ)
   if(g.first){const k=clamp(g.t/0.4,0,1)*(1-clamp((g.t-6)/0.6,0,1));if(k>0){const gy=740+DY-SAFE_B;
@@ -700,15 +749,17 @@ function drawGame(c,dt){
     c.fillStyle='rgba(0,0,0,0)';c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.arc(61,gy+34,17,0,TAU);c.stroke();
     c.lineCap='round';c.lineJoin='round';c.lineWidth=2.4;c.beginPath();c.moveTo(54,gy+38);c.lineTo(61,gy+30);c.lineTo(68,gy+38);c.stroke();
     T(c,'長押しで上がる',94,gy+30,16,700,'G',col);T(c,'指を離すと、ゆっくり下がる',94,gy+51,12,500,'G',col,{alpha:.85});c.restore();}}
+  if(g.paused&&g.room){g.snapT=(g.snapT||0)-dt;if(g.snapT<=0||!blurBuf){g.snapT=.2;snapBlur();}drawPause(c);}
 }
 function drawPause(c){
   c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(blurBuf,0,0);c.restore();
   c.fillStyle='rgba(31,43,69,0.18)';c.fillRect(0,0,W,H);
   const cy=H/2,x=60;
   T(c,'一時停止',195,cy-70,22,700,'G',CREAM,{align:'center',ls:.06});
+  if(G&&G.room)T(c,'ルーム対戦中は時間が止まりません',195,cy-44,12,500,'G',CREAM,{align:'center',alpha:.85});
   let s=button('resume',x,cy-28,270,56,28,()=>{G.paused=false;blurBuf=null;holdChanged();});
   withScale(c,x,cy-28,270,56,s,()=>{c.fillStyle=CREAM;RR(c,x,cy-28,270,56,28);c.fill();T(c,'つづける',195,cy,18,700,'G',INK,{align:'center',base:'middle',ls:.12});});
-  s=button('quit',x,cy+40,270,56,28,()=>{go('home',()=>{G=null;blurBuf=null;});});
+  s=button('quit',x,cy+40,270,56,28,()=>{if(G&&G.room)netFinish(Math.floor(G.dist));go('home',()=>{G=null;blurBuf=null;netClose();RM=null;});});
   withScale(c,x,cy+40,270,56,s,()=>{glass(c,x,cy+40,270,56,28,.18);T(c,'やめる',195,cy+68,18,700,'G',CREAM,{align:'center',base:'middle',ls:.12});});
 }
 
@@ -717,6 +768,7 @@ function drawPause(c){
 // =========================================================
 let R=null;
 function drawResult(c,dt){
+  if(R.room)return drawRoomResult(c,dt);
   R.t+=dt;R.rig.update(dt,0);if(R.grig)R.grig.update(dt,0);
   drawSky(c);drawCelestial(c,0,time,'game');drawFarClouds(c);drawHills(c,604+DY,0);drawNearClouds(c,DY*.5);
   const col=textCol();
@@ -784,37 +836,207 @@ function drawSettings(c,dt){
 }
 
 // =========================================================
-//  合言葉ルーム(夕) ※この版では通信なし(画面のみ)
+//  合言葉ルーム(夕) 通信: PeerJS(作った人が中継役)
 // =========================================================
 const KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわ';
+const PEER_PREFIX='soranori-v1-';
+const NET={role:null,peer:null,conns:[],conn:null,me:null,PL:{},seq:0,lost:false};
 let RM=null;
-function roomCreate(){RM={host:true,code:[...Array(4)].map(()=>KANA[Math.random()*KANA.length|0]),members:[{name:SV.set.name,ci:SV.sel,t:0,rig:new Rig(SV.sel)}],msg:''};}
-function roomJoin(){RM={host:false,code:['','','',''],members:[],msg:'札をタップして合言葉を入れてください'};}
+const codeId=code=>PEER_PREFIX+code.map(k=>KANA.indexOf(k).toString(36).padStart(2,'0')).join('');
+function loadPeer(cb){if(window.Peer)return cb(true);const sc=document.createElement('script');sc.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+  let done=false;const fin=ok=>{if(!done){done=true;cb(ok);}};sc.onload=()=>fin(!!window.Peer);sc.onerror=()=>fin(false);setTimeout(()=>fin(!!window.Peer),9000);document.head.appendChild(sc);}
+function mkPeer(id){const o=window.SORANORI_PEER||{};return id?new Peer(id,o):new Peer(o);}
+function netClose(){try{if(NET.conn)NET.conn.close();}catch(e){}for(const c of NET.conns){try{c.close();}catch(e){}}try{if(NET.peer)NET.peer.destroy();}catch(e){}
+  NET.role=null;NET.peer=null;NET.conns=[];NET.conn=null;NET.me=null;NET.PL={};NET.lost=false;}
+function netSend(m){if(NET.role==='host'){for(const c of NET.conns){try{if(c.open)c.send(m);}catch(e){}}}else if(NET.conn){try{if(NET.conn.open)NET.conn.send(m);}catch(e){}}}
+function roomFail(msg){netClose();if(RM){RM.state='fail';RM.msg=msg;RM.members=[];}}
+function member(id,name,ci){return{id,name,ci,t:0,rig:new Rig(ci)};}
+function roomCreate(){
+  RM={host:true,code:['','','',''],members:[],msg:'ルームを作っています',state:'wait'};netClose();
+  loadPeer(ok=>{if(!RM||!RM.host)return;if(!ok)return roomFail('通信の準備ができませんでした。電波のよい所でもう一度試してください');tryHost(0);});
+}
+function tryHost(n){
+  const code=[...Array(4)].map(()=>KANA[Math.random()*KANA.length|0]);const peer=mkPeer(codeId(code));NET.peer=peer;let opened=false;
+  const to=setTimeout(()=>{if(!opened&&RM&&RM.host)roomFail('通信サーバーにつながりませんでした');},12000);
+  peer.on('open',()=>{opened=true;clearTimeout(to);if(!RM||!RM.host||NET.peer!==peer){peer.destroy();return;}
+    NET.role='host';NET.me='h';RM.code=code;RM.state='lobby';RM.msg='';RM.members=[member('h',SV.set.name,SV.sel)];});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&n<4){clearTimeout(to);peer.destroy();tryHost(n+1);return;}if(!opened){clearTimeout(to);roomFail('通信サーバーにつながりませんでした');}});
+  peer.on('connection',c=>hostConn(c));
+  peer.on('disconnected',()=>{try{if(NET.peer===peer)peer.reconnect();}catch(e){}});
+}
+function hostConn(c){
+  c.on('open',()=>{
+    if(!RM||!RM.host||screen==='game'){try{c.send({t:'busy'});}catch(e){}setTimeout(()=>c.close(),400);return;}
+    if(RM.members.length>=4){try{c.send({t:'full'});}catch(e){}setTimeout(()=>c.close(),400);return;}
+    c.pid='p'+(++NET.seq);NET.conns.push(c);});
+  c.on('data',m=>hostRecv(c,m));c.on('close',()=>hostDrop(c));c.on('error',()=>hostDrop(c));
+}
+function sendLobby(){if(!RM)return;for(const c of NET.conns){try{c.send({t:'lobby',code:RM.code,m:RM.members.map(x=>[x.id,x.name,x.ci]),you:c.pid});}catch(e){}}}
+function hostRecv(c,m){if(!m||!RM)return;
+  if(m.t==='hello'){if(!RM.members.find(x=>x.id===c.pid)&&RM.members.length<4){RM.members.push(member(c.pid,String(m.n||'なかま').slice(0,8),clamp(m.ci|0,0,3)));sfx('tap');}sendLobby();}
+  else if(m.t==='p'){plSet(c.pid,m);}
+  else if(m.t==='atk'){if(m.to==='h')recvAttack(m);else{const tc=NET.conns.find(x=>x.pid===m.to);if(tc)try{tc.send(m);}catch(e){}}}
+}
+function hostDrop(c){const i=NET.conns.indexOf(c);if(i<0)return;NET.conns.splice(i,1);
+  if(RM)RM.members=RM.members.filter(x=>x.id!==c.pid);const p=NET.PL[c.pid];if(p&&p.f<0)p.drop=performance.now();sendLobby();}
+function roomJoin(){RM={host:false,code:['','','',''],members:[],msg:'札をタップして合言葉を入れてください',state:'code'};netClose();}
+function joinRoom(code){
+  RM.state='wait';RM.msg='ルームをさがしています';
+  loadPeer(ok=>{if(!RM||RM.host)return;if(!ok)return roomFail('通信の準備ができませんでした');
+    const peer=mkPeer();NET.peer=peer;let done=false;
+    const to=setTimeout(()=>{if(!done&&RM&&!RM.host)roomFail('ルームが見つかりませんでした。合言葉を確かめてください');},12000);
+    peer.on('open',()=>{const c=peer.connect(codeId(code),{reliable:true});NET.conn=c;
+      c.on('open',()=>{done=true;clearTimeout(to);NET.role='client';try{c.send({t:'hello',n:SV.set.name,ci:SV.sel});}catch(e){}});
+      c.on('data',clientRecv);c.on('close',clientLost);c.on('error',clientLost);});
+    peer.on('error',e=>{if(!done){clearTimeout(to);roomFail(e.type==='peer-unavailable'?'ルームが見つかりませんでした。合言葉を確かめてください':'通信サーバーにつながりませんでした');}});
+  });
+}
+function clientLost(){if(NET.role!=='client')return;
+  if(screen==='game'||screen==='result'){NET.lost=true;return;} // 走行中はそのまま続ける(記録は手元で確定)
+  netClose();if(RM){RM.state='fail';RM.members=[];RM.msg='ルームとの通信が切れました';}}
+function clientRecv(m){if(!m||!RM)return;
+  if(m.t==='full')roomFail('ルームが満員でした(最大4人)');
+  else if(m.t==='busy')roomFail('このルームは飛行中です。終わってから入ってください');
+  else if(m.t==='lobby'){NET.me=m.you;RM.code=m.code;RM.state='lobby';RM.msg='';
+    RM.members=m.m.map(([id,n,ci])=>RM.members.find(x=>x.id===id)||member(id,n,ci));
+    if(screen==='result'&&R&&R.room){} }
+  else if(m.t==='start'){beginRoomRace(m.seed,m.ids);}
+  else if(m.t==='ps'){for(const r of m.l){if(r[0]!==NET.me)plSet(r[0],{x:r[1],y:r[2],d:r[3],e:r[4],f:r[5],n:r[6],ci:r[7]});}}
+  else if(m.t==='atk'){if(m.to===NET.me)recvAttack(m);}
+  else if(m.t==='close'){if(screen==='game'||screen==='result'){NET.lost=true;}else{netClose();RM.state='fail';RM.members=[];RM.msg='ルームが閉じられました';}}
+}
+// ---- 位置の同期(毎秒10回送り、0.1秒で補間) ----
+function plSet(id,m){const now=performance.now();let p=NET.PL[id];
+  if(!p){p=NET.PL[id]={x:m.x,y:m.y,px:m.x,py:m.y,t0:now,d:0,e:0,f:-1,n:'',ci:0,rig:null};}
+  p.px=plX(p,now);p.py=plY(p,now);p.x=+m.x||0;p.y=+m.y||0;p.t0=now;p.d=+m.d||0;p.e=m.e|0;if(m.f!==undefined)p.f=m.f;p.last=now;p.drop=0;
+  if(m.n!==undefined)p.n=m.n;if(m.ci!==undefined)p.ci=m.ci|0;
+  if(!p.n&&RM){const mm=RM.members.find(x=>x.id===id);if(mm){p.n=mm.name;p.ci=mm.ci;}}}
+function plK(p,now){return clamp((now-p.t0)/100,0,1);}
+function plX(p,now){return lerp(p.px,p.x,plK(p,now));}
+function plY(p,now){return lerp(p.py,p.y,plK(p,now));}
+function hostStart(){if(!RM||!RM.host||RM.members.length<2)return;const seed=(Math.random()*2**31)|0;
+  netSend({t:'start',seed});beginRoomRace(seed);}
+function beginRoomRace(seed){
+  NET.PL={};if(RM)for(const m of RM.members)if(m.id!==NET.me)NET.PL[m.id]={x:0,y:430+DY*.5,px:0,py:430+DY*.5,t0:performance.now(),d:0,e:0,f:-1,n:m.name,ci:m.ci,last:performance.now(),drop:0};
+  TR.on=false;go('game',()=>{blurBuf=null;startGame(seed,true);});
+}
+function netGameStart(){}
+function myRow(){const g=G;return[NET.me,Math.round(g.px),Math.round(g.y),Math.floor(g.dist),g.ending?1:0,g.fin>=0&&g.fin!==undefined?g.fin:-1,SV.set.name,SV.sel];}
+function netTick(dt){
+  NET.sendT=(NET.sendT||0)-dt;if(NET.sendT>0)return;NET.sendT=0.1;
+  const now=performance.now();
+  // 10秒もどらなければ、その距離で確定
+  for(const id in NET.PL){const p=NET.PL[id];if(p.f<0&&p.last&&now-p.last>10000)p.f=p.d;}
+  if(NET.role==='host'){
+    const l=[];if(G&&screen==='game')l.push(myRow());else if(R&&R.room)l.push([NET.me,0,0,R.dist,1,R.dist,SV.set.name,SV.sel]);
+    for(const id in NET.PL){const p=NET.PL[id];l.push([id,p.x,p.y,p.d,p.e,p.f,p.n,p.ci]);}
+    netSend({t:'ps',l});
+  }else if(NET.role==='client'){
+    if(G&&screen==='game'){const r=myRow();netSend({t:'p',x:r[1],y:r[2],d:r[3],e:r[4],f:r[5]});}
+    else if(R&&R.room)netSend({t:'p',x:0,y:0,d:R.dist,e:1,f:R.dist});
+  }
+}
+function netGameTick(dt){}
+function netFinish(d){if(G)G.fin=d;NET.sendT=0;netTick(0);}
+function netRank(d){let r=1;for(const id in NET.PL){const p=NET.PL[id];if((p.f>=0?p.f:p.d)>d)r++;}return r;}
+
+// ---- 妨害「いたずら雲」: 藤色のかけらを拾うと、すぐ前を飛ぶ友達の進路に雨雲が届く ----
+function sendAttack(){
+  if(!G||!G.room)return;let best=null,bd=1e9;const now=performance.now();
+  for(const id in NET.PL){const p=NET.PL[id];if(p.f>=0||p.e)continue;const dd=p.d-G.dist;const k=dd>=0?dd:1e6-dd;if(k<bd){bd=k;best=id;}}
+  if(!best){G.toast={s:'届ける相手がいません',t:0};return;}
+  netSend({t:'atk',to:best,from:NET.me});
+  const p=NET.PL[best];G.toast={s:`${p.n||'友達'}に いたずら雲`,t:0};
+  G.sent.push({id:best,t:0});
+}
+function recvAttack(m){
+  if(!G||screen!=='game'||G.ending)return;
+  const from=(NET.PL[m.from]&&NET.PL[m.from].n)||'友達';
+  G.incoming.push({t:1.1,y:clamp(G.y-20+rand(-40,40),playTop()-10,playBot()-40),from});
+  G.toast={s:`${from}から いたずら雲`,t:0};
+}
+function attackTick(dt){
+  const g=G;
+  for(const a of g.incoming){a.t-=dt;if(a.t<=0&&!a.done){a.done=true;g.objs.push({type:'rain',wx:g.px+W+40,y:a.y,s:.85,top:a.y,bot:a.y+50,mis:true});}}
+  g.incoming=g.incoming.filter(a=>!a.done);
+  for(const s of g.sent)s.t+=dt;g.sent=g.sent.filter(s=>s.t<1.2);
+  if(g.toast){g.toast.t+=dt;if(g.toast.t>2.2)g.toast=null;}
+}
+
+function drawFriends(c,dt){
+  const now=performance.now();const g=G;
+  for(const id in NET.PL){const p=NET.PL[id];if(p.f>=0&&!p.e)continue;
+    const sx=80+plX(p,now)-g.px,y=plY(p,now);if(sx<-90||sx>W+90)continue;
+    if(!p.rig||p.rig.ci!==p.ci){p.rig=new Rig(p.ci);}p.rig.update(dt,0);if(p.e)p.rig.base='sad';
+    const ps=p.rig.pose();
+    balloon(c,sx,y+ps.bob,.75,p.ci,p.rig,{tilt:ps.tilt,alpha:.85});
+    const nm=p.n||'友達';c.save();c.font=`700 12px ${FG}`;const tw=c.measureText(nm).width+20;c.restore();
+    glass(c,sx-tw/2,y+ps.bob-37*1-30,tw,22,11,.2);T(c,nm,sx,y+ps.bob-37-19,12,700,'G',textCol(),{align:'center',base:'middle'});
+  }
+}
+
+function drawRoomResult(c,dt){
+  R.t+=dt;R.rig.update(dt,0);
+  drawSky(c);drawCelestial(c,0,time,'game');drawFarClouds(c);drawHills(c,604+DY,0);drawNearClouds(c,DY*.5);
+  const col=textCol();const k=ease(clamp(R.t/1.2,0,1));
+  T(c,fmt(R.dist*k),195,120+74+SAFE_T,76,300,'O',col,{align:'center'});
+  T(c,'METERS',197,214+SAFE_T,12,600,'O',col,{align:'center',ls:.5,alpha:.8});
+  const list=[{me:true,id:NET.me,d:R.dist,fin:true,ci:R.ci,rig:R.rig,n:'あなた'}];
+  for(const id in NET.PL){const p=NET.PL[id];if(!R.rigs[id])R.rigs[id]=new Rig(p.ci);R.rigs[id].update(dt,0);
+    list.push({me:false,id,d:p.f>=0?p.f:p.d,fin:p.f>=0,ci:p.ci,rig:R.rigs[id],n:p.n||'友達'});}
+  list.sort((a,b)=>b.d-a.d);
+  const allDone=list.every(o=>o.fin);
+  const myRank=list.findIndex(o=>o.me)+1;
+  R.rig.base=(myRank===1||R.newRec)?'happy':'normal';
+  T(c,allDone?`${myRank}位`:'みんなの着地を待っています',195,250+SAFE_T,allDone?16:12,allDone?700:500,'G',col,{align:'center',alpha:.9});
+  const n=list.length,gap=W/(n+1);
+  list.forEach((o,i)=>{const x=gap*(i+1),baseY=360+i*62+DY*.3;const p=o.rig.pose();
+    const rise=ease(clamp((R.t-.2-i*.12)/.8,0,1));const y=lerp(H+120,baseY,rise)+p.bob;const sc=o.me?.95:.75;
+    if(!o.fin)o.rig.base='normal';
+    balloon(c,x,y,sc,o.ci,o.rig,{tilt:p.tilt,alpha:o.me?1:.9});
+    c.save();c.globalAlpha=rise;
+    T(c,o.fin?`${i+1}位`:'飛行中',x,y-49*sc-12,13,700,'G',col,{align:'center'});
+    c.font=`700 12px ${FG}`;const tw=c.measureText(o.n).width+20;
+    glass(c,x-tw/2,y+132*sc,tw,24,12,.22);T(c,o.n,x,y+132*sc+12,12,700,'G',col,{align:'center',base:'middle'});
+    T(c,fmt(o.d)+'m',x,y+132*sc+42,12,600,'O',col,{align:'center',alpha:.85});c.restore();});
+  if(NET.lost)T(c,'ルームとの通信が切れました',195,672+DY-SAFE_B,12,500,'G',col,{align:'center',alpha:.85});
+  const bt=690+DY-SAFE_B;
+  let s=button('again',24,bt,342,64,32,()=>{if(NET.lost||!NET.role){netClose();go('home',()=>{G=null;RM=null;});return;}go('room',()=>{G=null;if(RM){RM.state='lobby';}if(NET.role==='host')sendLobby();});});
+  withScale(c,24,bt,342,64,s,()=>{c.save();c.shadowColor='rgba(31,43,69,0.3)';c.shadowOffsetY=12*SC*DPR;c.shadowBlur=24*SC*DPR;c.fillStyle=CREAM;RR(c,24,bt,342,64,32);c.fill();c.restore();
+    T(c,'ルームにもどる',195,bt+33,20,700,'G',INK,{ls:.12,align:'center',base:'middle'});});
+  s=button('home',24,766+DY-SAFE_B,342,52,26,()=>{leaveRoom();go('home',()=>{G=null;});});
+  withScale(c,24,766+DY-SAFE_B,342,52,s,()=>{glass(c,24,766+DY-SAFE_B,342,52,26,lerp(.18,.12,zw(3)));T(c,'ホームへ',195,792+DY-SAFE_B,16,700,'G',CREAM,{align:'center',base:'middle'});});
+}
+function leaveRoom(){if(NET.role==='host')netSend({t:'close'});setTimeout(netClose,200);RM=null;}
+
 function drawRoom(c,dt){
   drawSky(c);drawCelestial(c,0,time,'low');drawFarClouds(c);drawHills(c,604+DY,0);
   const T0=SAFE_T;
-  let s=button('back',24,56+T0,44,44,22,()=>go('home'));
+  let s=button('back',24,56+T0,44,44,22,()=>{leaveRoom();go('home');});
   withScale(c,24,56+T0,44,44,s,()=>{glass(c,24,56+T0,44,44,22,.18);c.strokeStyle=CREAM;c.lineWidth=2.6;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(50,69+T0);c.lineTo(42,78+T0);c.lineTo(50,87+T0);c.stroke();});
   T(c,'ルーム',28,126+47+T0,40,700,'G',CREAM,{ls:.06});
   // 合言葉の札
   for(let i=0;i<4;i++){const x=55+i*72,y=200+T0;
-    const f=()=>{if(RM.host)return;const v=prompt('合言葉(ひらがな4文字)',RM.code.join(''));if(v!==null){const a=[...v.replace(/\s/g,'')].slice(0,4);RM.code=[0,1,2,3].map(k=>a[k]||'');
-      RM.msg=a.length===4?'通信対戦はこの版ではまだ使えません':'ひらがな4文字を入れてください';}};
-    s=RM.host?1:button('code'+i,x,y,64,72,16,f);
-    withScale(c,x,y,64,72,s,()=>{c.fillStyle=CREAM;RR(c,x,y,64,72,16);c.fill();if(RM.code[i])T(c,RM.code[i],x+32,y+38,34,700,'G',INK,{align:'center',base:'middle'});});}
+    const f=()=>{if(RM.host||RM.state==='lobby'||RM.state==='wait')return;const v=prompt('合言葉(ひらがな4文字)',RM.code.join(''));if(v!==null){const a=[...v.replace(/\s/g,'')].slice(0,4);RM.code=[0,1,2,3].map(k=>a[k]||'');
+      if(a.length===4&&RM.code.every(k=>KANA.includes(k)))joinRoom(RM.code);else{RM.state='code';RM.msg='ひらがな4文字を入れてください(「わ」まで、濁点なし)';}}};
+    s=(RM.host||RM.state==='lobby')?1:button('code'+i,x,y,64,72,16,f);
+    withScale(c,x,y,64,72,s,()=>{c.fillStyle=CREAM;RR(c,x,y,64,72,16);c.fill();if(RM.code[i])T(c,RM.code[i],x+32,y+38,34,700,'G',INK,{align:'center',base:'middle'});
+      else if(RM.state==='wait'){E(c,x+32+10*Math.sin(time*4+i),y+36,3,3,'rgba(31,43,69,0.35)');}});}
   // 参加者4枠
   for(let i=0;i<4;i++){const x=24+(i%2)*(165+12),y=310+T0+Math.floor(i/2)*(180+12);
     glass(c,x,y,165,180,24,.16);const m=RM.members[i];
     if(m){m.t+=dt;m.rig.update(dt,0);const k=ease(clamp(m.t/0.5,0,1));const p=m.rig.pose();
       c.save();c.beginPath();RR(c,x,y,165,180,24);c.clip();
       balloon(c,x+82.5,y+50+(1-k)*170+p.bob,.75,m.ci,m.rig,{tilt:p.tilt});c.restore();
-      T(c,m.name,x+82.5,y+168,13,700,'G',CREAM,{align:'center',alpha:k});}
+      T(c,m.id===NET.me?m.name+'(あなた)':m.name,x+82.5,y+168,13,700,'G',CREAM,{align:'center',alpha:k});
+      if(m.id==='h'){c.save();c.globalAlpha=k;c.fillStyle='rgba(255,248,239,0.9)';RR(c,x+12,y+12,40,20,10);c.fill();T(c,'親',x+32,y+22.5,11,700,'G',INK,{align:'center',base:'middle'});c.restore();}}
     else dashedBalloon(c,x+82.5,y+66,.62,'rgba(255,248,239,0.5)');
   }
-  if(RM.msg)T(c,RM.msg,195,294+T0,12,500,'G',CREAM,{align:'center',alpha:.85});
-  else if(RM.host)T(c,'友達に合言葉を伝えてください',195,294+T0,12,500,'G',CREAM,{align:'center',alpha:.85});
-  const can=RM.host&&RM.members.length>=2,bt=690+DY-SAFE_B;
-  s=button('depart',24,bt,342,64,32,()=>{},{dis:!can});
+  let msg=RM.msg;
+  if(!msg&&RM.state==='lobby')msg=RM.host?(RM.members.length<2?'友達に合言葉を伝えてください':`${RM.members.length}人そろいました。出発できます`):'作った人の出発を待っています';
+  if(msg)T(c,msg,195,294+T0,12,500,'G',CREAM,{align:'center',alpha:.85});
+  const can=RM.host&&RM.state==='lobby'&&RM.members.length>=2,bt=690+DY-SAFE_B;
+  s=button('depart',24,bt,342,64,32,hostStart,{dis:!can});
   withScale(c,24,bt,342,64,s,()=>{c.save();c.globalAlpha*=can?1:.5;c.fillStyle=CREAM;RR(c,24,bt,342,64,32);c.fill();c.restore();
     T(c,'出発',195,bt+33,20,700,'G',INK,{ls:.12,align:'center',base:'middle',alpha:can?1:.5});});
 }
@@ -886,6 +1108,7 @@ function frame(now){
   else if(screen==='room')drawRoom(ctx,dt);
   ctx.setTransform(SC*DPR,0,0,SC*DPR,0,0);
   drawTransition(ctx,dt);
+  if(NET.role)netTick(dt);
   musicTick();
   requestAnimationFrame(frame);
 }
@@ -894,7 +1117,7 @@ resize();
   const each=fl.map(f=>document.fonts.load(f,'ソラノリ飛びたつ読み込み中0123').catch(()=>{}).then(()=>{n++;loadTarget=Math.max(loadTarget,n/fl.length*0.9);}));
   Promise.race([Promise.all(each),new Promise(r=>setTimeout(r,4000))]).then(()=>{loadTarget=1;});}
 requestAnimationFrame(frame);
-window.SORA={get G(){return G;},SV,go,startGame,enter,get R(){return R;},set R(v){R=v;},skySet,finishGame,get RM(){return RM;},roomCreate,CHARS,drawChara,Rig,ctx};
+window.SORA={balloonRaw,ZONES,HILL,roomJoin,NET,get PL(){return NET.PL;},hostStart,joinRoom,get G(){return G;},SV,go,startGame,enter,get R(){return R;},set R(v){R=v;},skySet,finishGame,get RM(){return RM;},roomCreate,CHARS,drawChara,Rig,ctx};
 </script>
 </body>
 </html>

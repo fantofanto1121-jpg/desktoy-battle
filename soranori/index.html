@@ -1628,9 +1628,10 @@ function drawRoomResult(c,dt){
 function leaveRoom(){if(NET.role==='host')netSend({t:'close'});setTimeout(netClose,200);RM=null;}
 
 function drawRoom(c,dt){
+  if(!RM)return drawSky(c);
   drawSky(c);drawCelestial(c,0,time,'low');drawFarClouds(c);drawLand(c,604+DY,0);
   const T0=SAFE_T;
-  let s=button('back',24,56+T0,44,44,22,()=>{leaveRoom();go('home');});
+  let s=button('back',24,56+T0,44,44,22,()=>{go('home',()=>leaveRoom());});
   withScale(c,24,56+T0,44,44,s,()=>{glass(c,24,56+T0,44,44,22,.18);c.strokeStyle=CREAM;c.lineWidth=2.6;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(50,69+T0);c.lineTo(42,78+T0);c.lineTo(50,87+T0);c.stroke();});
   T(c,'ルーム',28,126+47+T0,40,700,'G',CREAM,{ls:.06});
   // ステージ(作った人が選ぶ)
@@ -1728,6 +1729,7 @@ function frame(now){
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   if(screen!=='game')skyUpdate(dt);
   if(screen!=='game')moveClouds(dt*14);
+  try{
   if(screen==='loading')drawLoading(ctx,dt);
   else if(screen==='home'){drawHome(ctx,dt);if(MIS.open)drawMissions(ctx,dt);else if(DRS.open)drawDress(ctx,dt);else if(STP.open)drawStamps(ctx,dt);}
   else if(screen==='stages')drawStages(ctx,dt);
@@ -1735,6 +1737,7 @@ function frame(now){
   else if(screen==='result')drawResult(ctx,dt);
   else if(screen==='settings')drawSettings(ctx,dt);
   else if(screen==='room')drawRoom(ctx,dt);
+  }catch(e){console.error(e);}
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   finishFrame(ctx);
   drawTransition(ctx,dt);

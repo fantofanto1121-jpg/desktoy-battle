@@ -15,8 +15,8 @@ function drawDev(){let y=8,b='';
  const tg=k=>cy=>toggle(304,cy-16,Dev.s[k],'dev:tg:'+k);
  H('持ちもの');box([['コイン',fmt(P.coins),bt(['coin:0','0にする','navy'],['coin:10000','+10,000'])],['ジェム',fmt(P.gems),bt(['gem:0','0にする','navy'],['gem:1000','+1,000'])],['レベル','Lv.'+P.level,bt(['lv:-1','-1','navy'],['lv:1','+1'],['lv:10','+10'])],['ランク',`${rankName(P.rp)}  ${P.rp}`,bt(['rp:-200','-200','navy'],['rp:200','+200'])]]);
  H('集めるもの');box([['車、演出、台',`${P.cars.length+P.flames.length+P.rings.length} / ${CARS.length+FLAMES.length+RINGS.length}`,bt(['all','すべて出す'])],['パーツ図鑑',`${colN()} / ${COLM}`,bt(['col','すべて埋める'])],['無料ボックスとミッション','受け取る前に戻します',bt(['day','やり直す'])]]);
- H('レース','コンピューターが相手です');b+=panel(16,y,358,166,18);Logic.COURSES.forEach((c,i)=>{const x=30+168*(i%2),cy=y+14+50*(i>>1);b+=sbtn('dev:race:'+i,x,cy,162,38,c.name,'primary',13)});
- b+=R(32,y+116,326,1,0,WH,'opacity=".08"')+T(32,y+140,'自動運転',13.5)+T(32,y+155,'パーツ選びも自動。オンラインでは動きません',10.5,NL,'start',{w:800})+tg('auto')(y+141);y+=184;
+ H('レース','コンピューターが相手です');b+=panel(16,y,358,242,18);Logic.COURSES.forEach((c,i)=>{const x=28+112.5*(i%3),cy=y+13+43*(i/3|0);b+=sbtn('dev:race:'+i,x,cy,108,36,c.name,'primary',12)});
+ b+=R(32,y+190,326,1,0,WH,'opacity=".08"')+T(32,y+214,'自動運転',13.5)+T(32,y+229,'パーツ選びも自動。オンラインでは動きません',10.5,NL,'start',{w:800})+tg('auto')(y+215);y+=260;
  H('表示');box([['動きの速さを出す','画面の上に fps を表示',tg('fps')]]);
  const k=Dev.bak(),d=k&&new Date(k.t);H('データ');box([['開発者モードを開く前',d?`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} のデータ`:'控えがありません',bt([k?'back':'none','元に戻す','primary'])],['はじめから','名前、ID、フレンド、設定は残ります',bt(['reset','最初に戻す','navy'])],['開発者モード','変えたデータはそのまま残ります',bt(['off','閉じる','navy'])]]);
  page('dev','開発者モード','tab:4',-1,104,y,b)}

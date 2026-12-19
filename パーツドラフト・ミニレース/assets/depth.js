@@ -45,17 +45,17 @@ function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o)
 const stageArt=(x,y,rx,ry,n)=>img('ring'+n,x-rx*1.03,y-rx*.50,rx*2.06,rx*1.1);
 
 /* ---------- 数えもの。ミッションと実績は、ここの数字だけを見る ---------- */
-const CNT=['race','win','top2','match','boost','perfect','ta','gp','humble','newpart','drift','trick','smash','win0','win1','win2','win3'];
+const CNT=['race','win','top2','match','boost','perfect','ta','gp','humble','newpart','drift','trick','smash',...Logic.COURSES.map((_,i)=>'win'+i)];
 {const D0={cnt:{},ta:{},taP:null,taC:0,md:null,mw:null,ach:{},title:'',use:{},seen:0};for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
  for(const k of CNT)if(!P.cnt[k])P.cnt[k]={race:P.stat.races,win:P.stat.wins,gp:P.stat.gp}[k]||0;
  for(const b of P.best){if(b.c===undefined)b.c=0;if(b.old===undefined&&!b.v2)b.v2=1}
  // 走り方が新しくなったので、前の走りのタイムは消す(メダルと順位の数は残す)
  if(!P.v3){P.v3=1;P.best=[];for(const k in P.ta){delete P.ta[k].t;delete P.ta[k].p;delete P.ta[k].i}if(P.seen)addMail({ic:'ガレージ',t:'レースが新しくなりました',b:'自分でハンドルを切って走るようになりました。左右になぞって曲がり、カーブでドリフト、ジャンプ台で技を決めてゲージをためます。走り方が変わったので、前のタイムの記録は消えています。メダルはそのまま残っています。',coin:500,gem:20})}
- if(!P.seen){P.seen=1;addMail({ic:'ガレージ',t:'新しい遊びが増えました',b:'コースが4つになりました。走るコースによって、速いパーツが変わります。ホームの「試走」では1人でタイムに挑戦でき、メダルがもらえます。「目標」には毎日のミッションと実績があります。',coin:500,gem:20})}save()}
+ if(!P.seen){P.seen=1;addMail({ic:'ガレージ',t:'新しい遊びが増えました',b:'コースは12あります。走るコースによって、速いパーツが変わります。ホームの「試走」では1人でタイムに挑戦でき、メダルがもらえます。「目標」には毎日のミッションと実績があります。',coin:500,gem:20})}save()}
 const add=(k,n=1)=>P.cnt[k]=(P.cnt[k]||0)+n;
 const MLV=[1,3,6,10,15,21,28,36,45,55],mlv=id=>MLV.filter(n=>(P.use[id]||0)>=n).length;
 const medalN=()=>Object.values(P.ta).reduce((a,v)=>a+(v.m||0),0);
-const winMin=()=>Math.min(...[0,1,2,3].map(i=>P.cnt['win'+i]||0));
+const winK=k=>Logic.COURSES.map((_,i)=>P.cnt['win'+i]||0).sort((a,b)=>b-a)[k-1],winMin=()=>winK(4);   // 多い順に k 番目のコースの1位の数
 const spec=p=>({partId:p[0],rarity:p[1],q:0});
 
 /* ---------- ミッション。日付から決まるので、全員が同じ内容になる ---------- */
@@ -71,10 +71,12 @@ const allRw=w=>w?{coin:3000,gem:40}:{gem:10};
 const ACH=[
  {id:'race',ic:'タイマー',t:'完走した回数',f:()=>P.cnt.race,n:[10,50,200],ti:['走り屋','ベテラン','鉄人']},
  {id:'win',ic:'王冠',t:'1位になった回数',f:()=>P.cnt.win,n:[5,25,100],ti:['期待の新人','エース','伝説のレーサー']},
- {id:'all',ic:'ゴール旗',t:'4つのコースすべてで1位',f:winMin,n:[1,5,20],ti:['旅するレーサー','コース職人','四冠王'],s:'回ずつ'},
+ {id:'all',ic:'ゴール旗',t:'ちがう4つのコースで1位',f:winMin,n:[1,5,20],ti:['旅するレーサー','コース職人','四冠王'],s:'回ずつ'},
+ {id:'all12',ic:'ゴール旗',t:'12のコースすべてで1位',f:()=>winK(12),n:[1,3,10],ti:['日本一周','コースの達人','全制覇'],s:'回ずつ'},
  {id:'perfect',ic:'操作',t:'PERFECTを出した回数',f:()=>P.cnt.perfect,n:[20,150,600],ti:['タイミング上手','精密機械','神の親指'],un:[1,'flame',6]},
  {id:'humble',ic:'チェック',t:'NとRのパーツだけで1位',f:()=>P.cnt.humble,n:[1,5,20],ti:['目利き','隠れた実力者','無印の王'],un:[1,'flame',5]},
  {id:'medal',ic:'ランキング',t:'試走でとったメダル',f:medalN,n:[4,10,16],ti:['挑戦者','タイムハンター','最速の証'],un:[2,'flame',7]},
+ {id:'medal2',ic:'ランキング',t:'12のコースでとったメダル',f:medalN,n:[24,36,48],ti:['メダル集め','スピードマスター','全コース最速']},
  {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,40,96],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
  {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.length,n:[6,10,17],ti:['車好き','目のこえた収集家','伝説のガレージ']},
  {id:'mast',ic:'アカウント',t:'熟練度5以上のパーツ',f:()=>Logic.PARTS.filter(p=>mlv(p.id)>=5).length,n:[1,5,12],ti:['こだわり派','万能工具','整備の達人']},
@@ -97,26 +99,28 @@ const myTitles=()=>ACH.flatMap(a=>a.ti.slice(0,P.ach[a.id]||0).map((t,k)=>[a.id+
 function titleModal(){const l=[['','なし'],...myTitles()],rows=Math.ceil(l.length/2),h=Math.min(640,150+rows*46),y=Math.round((844-h)/2);modal(y,h,T(195,y+40,'称号をえらぶ',19,WH,'middle',{D:1})+l.map(([k,t],i)=>{const x=40+156*(i%2),yy=y+62+(Math.min(46,(h-150)/rows))*(i>>1),on=P.title===k;return`<g class="round" data-act="tSet:${k}">`+R(x,yy,154,Math.min(38,(h-150)/rows-5),12,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(x+77,yy+Math.min(38,(h-150)/rows-5)/2+5,t,13,WH,'middle',{e:sq(t,13,140)})+'</g>'}).join('')+btn('close',44,y+h-68,302,46,'とじる','navy')+closeX(y))}
 
 /* ---------- 試走(タイムアタック)。1周だけ、自分の記録を相手に走る ---------- */
-const MEDT=[[27.5,25,23.2,21.8],[28,25.8,23.8,22.3],[27,24.8,23.4,22.2],[28,25.5,23.2,21.6]],MEDN=['ブロンズ','シルバー','ゴールド','プラチナ'],MEDC=[['#D9925A','#8A4F22'],['#D3DAE6','#76819A'],['#F2C84B','#94690F'],['#BFE9E4','#4F8F8C']],MEDR=[{coin:300},{coin:600},{coin:1000,gem:10},{coin:2000,gem:30}];
+const MEDT=[[27.5,25,23.2,21.8],[28,25.8,23.8,22.3],[27,24.8,23.4,22.2],[28,25.5,23.2,21.6],[27,24.8,23.5,22.6],[27.3,25.1,24,23.2],[27.4,25.2,24,22.4],[26.5,24.3,23.2,22.2],[26.7,24.5,23.1,21.6],[26.8,24.6,23.2,21.7],[27.2,25,23.6,22.3],[27.4,25.2,23.5,22.1]],MEDN=['ブロンズ','シルバー','ゴールド','プラチナ'],MEDC=[['#D9925A','#8A4F22'],['#D3DAE6','#76819A'],['#F2C84B','#94690F'],['#BFE9E4','#4F8F8C']],MEDR=[{coin:300},{coin:600},{coin:1000,gem:10},{coin:2000,gem:30}];
 const medal=(x,y,s,i,on=true)=>G(x,y,s,`<path d="M-11 -22 L-3 -4 L3 -4 L11 -22 L4 -22 L0 -13 L-4 -22 Z" fill="${on?'#B5473F':'#34468A'}" ${st('#0A0F24',1.4)}/>`+C(0,6,13,on?MEDC[i][0]:'#1B2550',st(on?MEDC[i][1]:'#34468A',2.4))+(on?C(0,6,9,'none',st(MEDC[i][1],1.2))+`<path d="M0 0 l1.9 3.8 4.2 .6 -3 3 .7 4.2 -3.8 -2 -3.8 2 .7 -4.2 -3 -3 4.2 -.6 Z" fill="${MEDC[i][1]}"/>`+`<path d="M-8 1 Q-6 -4 -1 -5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`:T(0,11,'?',12,'#4C5FA8','middle')));
 const owned=id=>RARS.filter((q,i)=>P.col[id]>>i&1);
 if(!P.taP||!Logic.SLOTS.every(s=>P.taP[s]&&Logic.BY[P.taP[s][0]]))P.taP={body:['body_sprinter','N'],tire:['tire_normal','N'],engine:['eng_turbo','N'],wing:['wing_low','N']};
 // コースの小さな地図を、写真の上に重ねて使う
 // コースの小さな地図
 const mapArt=(i,x,y,s,w=5)=>G(x,y,s,L(MAPS[i],'#1B2446',w+3)+L(MAPS[i],WH,w*.5));
-const segBar=(i,x,y,w)=>{let p=x,s='';for(const g of Logic.COURSES[i].segments){const q=w*g.length/Logic.LAP;s+=R(p.toFixed(1),y,(q+.4).toFixed(1),10,0,{curve:'#E0705A',mud:i===3?'#DCE8F5':'#8A6238',jump:'#9AA3B8',boostPad:'#F2B93C'}[g.type]||'#4C5FA8');p+=q}return`<clipPath id="sb${i}${Math.round(x)}${Math.round(y)}">${R(x,y,w,10,5,WH)}</clipPath><g clip-path="url(#sb${i}${Math.round(x)}${Math.round(y)})">${s}</g>`};
-const segKey=(x,y,i)=>[['カーブ','#E0705A'],[i===3?'雪だまり':'ぬかるみ',i===3?'#DCE8F5':'#8A6238'],['ジャンプ','#9AA3B8'],['加速床','#F2B93C']].map(([t,c],k)=>R(x+80*k,y-8,9,9,2.5,c)+T(x+13+80*k,y,t,10.5,NL,'start',{w:800})).join('');
+const mudOf=i=>i===3?['雪だまり','#DCE8F5']:i===9?['溶岩','#F2703A']:['ぬかるみ','#8A6238'];
+const segBar=(i,x,y,w)=>{let p=x,s='';for(const g of Logic.COURSES[i].segments){const q=w*g.length/Logic.LAP;s+=R(p.toFixed(1),y,(q+.4).toFixed(1),10,0,{curve:'#E0705A',mud:mudOf(i)[1],jump:'#9AA3B8',boostPad:'#F2B93C'}[g.type]||'#4C5FA8');p+=q}return`<clipPath id="sb${i}${Math.round(x)}${Math.round(y)}">${R(x,y,w,10,5,WH)}</clipPath><g clip-path="url(#sb${i}${Math.round(x)}${Math.round(y)})">${s}</g>`};
+const segKey=(x,y,i)=>[['カーブ','#E0705A'],mudOf(i),['ジャンプ','#9AA3B8'],['加速床','#F2B93C']].map(([t,c],k)=>R(x+80*k,y-8,9,9,2.5,c)+T(x+13+80*k,y,t,10.5,NL,'start',{w:800})).join('');
 const taRec=()=>P.ta[P.taC]||{m:0};
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
 function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])])),z=Logic.stats(m);let y=8,b='';
- for(let i=0;i<4;i++){const x=16+90.7*i,on=i===c,k=(P.ta[i]||{}).m||0;b+=`<g class="round" data-act="taC:${i}">`+R(x,y+3,84,92,16,'#000','opacity=".3"')+`<clipPath id="tc${i}">${R(x,y,84,92,16,WH)}</clipPath><g clip-path="url(#tc${i})">${img('course'+i,x-50,y,184,92)}${R(x,y+48,84,44,0,'url(#shB)')}${R(x,y+60,84,32,0,DK,'opacity=".5"')}</g>`+R(x,y,84,92,16,'none',st(on?OR:WH,on?3.5:1,on?1:.25))+mapArt(i,x+42-320*.40,y+31-102*.40,.40,11)+T(x+42,y+73,Logic.COURSES[i].name,12,WH,'middle',{e:sq(Logic.COURSES[i].name,12,76)})+[0,1,2,3].map(j=>C(x+24+12*j,y+80.5,3.6,j<k?MEDC[j][0]:'#34468A')).join('')+'</g>'}y+=106;
+ R3.needCourse(c).catch(()=>{});
+ Logic.COURSES.forEach((_,i)=>{const x=16+90.7*(i%4),yy=y+84*(i>>2),k=(P.ta[i]||{}).m||0;b+=courseCard(i,x,yy,84,76,i===c,'taC:'+i,'tc',mapArt(i,x+42-320*.30,yy+23-102*.30,.30,11)+[0,1,2,3].map(j=>C(x+24+12*j,yy+69.5,3,j<k?MEDC[j][0]:'#34468A')).join(''))});y+=262;
  b+=panel(16,y,358,182,20)+T(32,y+28,C0.name,18,WH,'start',{D:1})+T(358,y+27,C0.hint,11.5,NL,'end',{w:800})+segBar(c,32,y+40,326)+segKey(32,y+66,c);
  MEDN.forEach((n,i)=>{const x=72+82*i;b+=medal(x,y+100,.95,i,i<(r.m||0))+T(x,y+136,ftime(MEDT[c][i]),12,i<(r.m||0)?WH:NL,'middle')});b+=T(32,y+166,'自己ベスト',12,NL,'start',{w:800})+T(358,y+168,r.t?ftime(r.t):'まだ走っていません',r.t?19:13,r.t?YE:NL,'end',r.t?{D:1}:{});y+=198;
  b+=T(22,y+10,'走るマシン',14,WH,'start',{D:1})+T(370,y+10,'持っている車と、図鑑のパーツから選べます',11,NL,'end',{w:800});y+=22;
  Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
- page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / 16`,12.5,YE,'end'),bgOf(c),footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
+ page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
 function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],my=myBodies(),W=100,H=98;let b=T(195,102,'ボディをえらぶ',19,WH,'middle',{D:1});
  ps.forEach((p,i)=>{const x=40+W*(i%3)+5*(i%3),y=118+(H+6)*(i/3|0),on=p.id===now,o=my.includes(p.id);b+=`<g class="round" data-act="${o?'taSet:'+p.id+':N':'taLock:'+p.id}">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${o?1:.42}">`+fit(partKey({partId:p.id}),x+18,y-6,64)+T(x+W/2,y+63,p.name,11,WH,'middle',{e:sq(p.name,11,92)})+Logic.STATS.map((k,j)=>T(x+8+23*j,y+77,SHORT[k][0],8,NL,'start',{w:800})+T(x+8+23*j,y+91,p.base[k],12,p.base[k]>=7?YE:WH,'start',{D:1})).join('')+'</g>'+(o?'':icon('ロック',x+76,y+5,.3,YE,DK))+'</g>'});
  modal(64,700,b+btn('close',44,650,302,48,'とじる','navy')+closeX(64))}

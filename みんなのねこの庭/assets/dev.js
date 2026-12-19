@@ -43,7 +43,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v;switch(k){
  case'back':devAsk('元のデータに戻しますか?','開いたあとに変えた分は消えます','backGo','戻す');break;
  case'backGo':{const b=Dev.bak();if(b&&b.d)Dev.load(b.d);break}
  case'reset':devAsk('最初に戻しますか?','庭、ねこ、持ちものが、はじめの状態になります','resetGo','戻す');break;
- case'resetGo':{const o={};for(const q of['id','pid','name','avatarBreed','friends','settings'])o[q]=P[q];Dev.load(JSON.stringify(o));break}
+ case'resetGo':{const o={};for(const q of['id','uid','pid','name','avatarBreed','friends','settings'])o[q]=P[q];Dev.load(JSON.stringify(o));break}
  case'off':Dev.s.on=Dev.s.fps=0;Dev.s.day='';Dev.keep();devDayNow();daylight();drawSettings();show('settings');toast('開発者モードを閉じました')}}
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else a0(a)};
  const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',`<g data-act="dev:tap">${R(124,48,142,50,0,WH,'opacity="0"')}</g>`+(Dev.s.on?Rt(btn('dev:open',282,56,92,32,'開発者','cream',12.5)):''))}}

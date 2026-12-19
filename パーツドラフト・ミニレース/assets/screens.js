@@ -3,19 +3,35 @@
    部品(R, C, T, btn など)と保存データ P は index.html のものを使う。 */
 
 /* ---------- 中身のデータ ---------- */
+const REAL_D={
+ ae86:{r:'R',base:1040,coin:9000,d:'白と黒の2トーン。持ち上がるライトと軽い体で、峠の下りを得意にした1980年代のクーペ。'},
+ r34:{r:'SR',base:1180,coin:22000,d:'まるい4つのテールランプと大きな羽。4つのタイヤで路面をつかむ、日本を代表するスポーツカー。'},
+ fd3s:{r:'SR',base:1170,coin:20000,d:'どこにも角のない、流れるような形。小さくて軽いロータリーエンジンを積んでいた。'},
+ nsx:{r:'SR',base:1180,coin:22000,d:'運転席を前に置いた低い体と黒い屋根。横いっぱいに光るテールランプが目じるし。'},
+ p911:{r:'SR',base:1200,gem:260,d:'まるいライトと、くじらの尾のような羽。エンジンをうしろに積むので、出だしがとても強い。'},
+ f40:{r:'SSR',base:1300,gem:480,d:'赤い体と、箱のような大きな羽。重さをけずり、速さだけを考えて作られた1台。'},
+ countach:{r:'SSR',base:1280,gem:440,d:'くさびをそのまま車にしたような形。地面に近い、線と面だけでできたスーパーカー。'},
+ mustang:{r:'SR',base:1160,coin:18000,d:'長い鼻と白い2本線。大きなエンジンの音をひびかせて、まっすぐな道を走る。'},
+ mini:{r:'R',base:1030,coin:8000,d:'手のひらにのりそうな大きさに、4人が乗れる。すみに置いたタイヤで、くるくる曲がる。'},
+ beetle:{r:'R',base:1020,coin:8000,d:'かぶと虫そっくりの丸い体。世界じゅうで2千万台より多く作られた。'},
+ jimny:{r:'R',base:1050,coin:10000,d:'四角い体と大きなタイヤ。雪道も山道も、小さな体でぐいぐい登っていく。'},
+ bus:{r:'R',base:1010,coin:10000,d:'丸い顔と2色の体。荷物も友だちもたくさん乗せて、のんびり旅に出よう。'}};
 const CARS=[
  {k:'オレンジ_ウェッジ',n:'オレンジ・ウェッジ',r:'SR',base:1000,d:'低くとがった鼻先が目じるし。まっすぐな道がよく似合う、ハヤトの最初の1台。'},
  {k:'ティール_スプリンター',n:'ティール・スプリンター',r:'R',base:980,d:'出だしの軽さが自慢のクーペ。黄色いラインは整備士ミナの手描き。'},
  {k:'イエロー_ボックス',n:'イエロー・ボックス',r:'R',base:960,d:'四角い背中に工具をいっぱい積めるワゴン。ぬかるみでもへっちゃらな顔。'},
  {k:'ブルー_アロー',n:'ブルー・アロー',r:'SR',base:1120,coin:18000,d:'大きな羽で風を切る青い矢。夜のサーキットでいちばん絵になる。'},
- {k:'レッド_コメット',n:'レッド・コメット',r:'SSR',base:1260,gem:450,d:'まるい屋根の赤い名車。ガレージの奥で、ずっと出番を待っていた。'}];
+ {k:'レッド_コメット',n:'レッド・コメット',r:'SSR',base:1260,gem:450,d:'まるい屋根の赤い名車。ガレージの奥で、ずっと出番を待っていた。'},
+ // 実在の車をモデルにした車。名前は index.html の Logic.REAL にある
+ ...Logic.REAL.map(([k,,n])=>({k,n,...REAL_D[k]}))];
 // 並び順は保存データと通信で使うので、変えずに後ろへ足す。un は実績でもらえるもの
 const FLAMES=[{n:'ツインファイア'},{n:'ロケット',coin:4000},{n:'ミントスモーク',coin:4000},{n:'さくら吹雪',gem:80},{n:'スターダスト',gem:120},{n:'スパーク',un:'NとRだけで5勝'},{n:'いなずま',un:'PERFECT 150回'},{n:'にじのリボン',un:'メダル16枚'}];
 const RINGS=[{n:'スチール'},{n:'チェッカー',coin:2500},{n:'ウッド',coin:2500},{n:'しばふ',gem:50},{n:'カーペット',coin:6000},{n:'ゴールド',un:'図鑑40種類'}];
 const PACKS=[{coin:1500,gem:50},{coin:5000,gem:150},{coin:12000,gem:320}];
 const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:400,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1000,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:2000,coin:5000,gem:100}];
 const RP=[40,15,-5,-20],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
-const PART_D={body_wedge:'最高速がいちばん高いボディ。長い直線で差をつける。',body_sprinter:'加速が高く、弱点の少ないボディ。迷ったらこれ。',body_box:'安定がとても高いボディ。ぬかるみとジャンプの着地に強い。',
+const PART_D={body_ae86:'曲がることにかけては一級品。カーブの多いコースで光る。',body_r34:'最高速、加速、グリップがそろった万能ボディ。',body_fd3s:'軽くてするどい。安定だけは低いので、部品でおぎなおう。',body_nsx:'どこでも速い、くせのないバランス型。',body_p911:'出だしの加速がとても高い。カーブの押さえは部品で。',body_f40:'最高速と加速がどちらも高い。グリップは低め。',body_countach:'長い直線で前に出る。カーブでは早めに準備を。',body_mustang:'出だしの加速がとても高い、直線の主役。',body_mini:'小さい体でよく曲がり、出だしも軽い。最高速は低め。',body_beetle:'加速、グリップ、安定がそろい、はじめてでも走らせやすい。',body_jimny:'安定がとても高く、加速もいい。ぬかるみに強い。',body_bus:'安定がいちばん高い。ぶつかってもゆれない、どっしり型。',
+ body_wedge:'最高速がいちばん高いボディ。長い直線で差をつける。',body_sprinter:'加速が高く、弱点の少ないボディ。迷ったらこれ。',body_box:'安定がとても高いボディ。ぬかるみとジャンプの着地に強い。',
  tire_normal:'安定を少し上げる、すなおなタイヤ。',tire_offroad:'深い溝でカーブをしっかり曲がり、安定も上がる。',tire_slick:'溝のない競技用。最高速とグリップが両方上がる。',
  eng_hyper:'スイッチを入れた瞬間から全力。加速が大きく上がる。',eng_turbo:'加速と最高速を、ほどよく上げる。',eng_v8:'最高速が大きく上がるかわりに、安定が1下がる。',
  wing_low:'空気をすべらせて最高速を上げる。カーブの押さえは10秒ごと。',wing_high:'車体を路面に押しつけて曲がる。カーブの押さえは8秒ごと。',wing_double:'2枚の羽で安定も大きく上がる。カーブの押さえは6秒ごと。'};
@@ -25,15 +41,16 @@ const PART_D={body_wedge:'最高速がいちばん高いボディ。長い直線
  for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
  if(!P.uid){P.uid=[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');if(P.id==='4827-1903')P.id=r4()+'-'+r4()}
  P.newId=()=>{P.id=r4()+'-'+r4();save()};
- if(!P.col){P.col={};for(const p of Logic.PARTS)P.col[p.id]=3}   // N=1 R=2 SR=4 SSR=8
+ if(!P.col){P.col={};for(const p of Logic.PARTS)P.col[p.id]=p.real?0:3}   // N=1 R=2 SR=4 SSR=8
+ for(const p of Logic.PARTS){if(!(P.col[p.id]>=0))P.col[p.id]=0;if(P.use&&!(P.use[p.id]>=0))P.use[p.id]=0}   // あとから増えたパーツ
  if(!P.mails)P.mails=[
   {id:1,ic:'ホーム',t:'ようこそ、ガレージへ',b:'はじめまして、整備士のミナです。あなたの車は、下の「ガレージ」でいつでも選べます。4つのパーツを選んで、仲間と回して、いちばん速い1台を作ってください。お祝いを入れておきました。',coin:1000,gem:50},
   {id:2,ic:'ゴール旗',t:'週末グランプリのご案内',b:'毎週 金曜 10:00 から日曜の夜まで、3レースの合計点できそう大会を開きます。2位までに入ると、SRパーツを図鑑に登録できます。出場は1回の週末に3回までです。',coin:500},
-  {id:3,ic:'ガレージ',t:'パーツ図鑑ができました',b:'レースで使ったパーツは、レアごとに図鑑へ登録されます。はじめて登録したときは、レアに合わせたコインが届きます。全部で48種類。ぜんぶ集まるのを楽しみにしています。',gem:10}];
+  {id:3,ic:'ガレージ',t:'パーツ図鑑ができました',b:'レースで使ったパーツは、レアごとに図鑑へ登録されます。はじめて登録したときは、レアに合わせたコインが届きます。ぜんぶ集まるのを楽しみにしています。',gem:10}];
  save()}
 delete DEF.newId;
 
-const colN=()=>Object.values(P.col).reduce((a,v)=>a+[1,2,4,8].filter(b=>v&b).length,0);
+const COLM=Logic.PARTS.length*4,colN=()=>Object.values(P.col).reduce((a,v)=>a+[1,2,4,8].filter(b=>v&b).length,0);
 const power=c=>CARS[c].base+10*colN();
 const rankOf=p=>RANKS.filter(r=>p>=r.p).pop();
 // ランクは3段ずつに分ける。プラチナの上は500ポイントごとに星が増える
@@ -71,18 +88,24 @@ const carArt=(i,x,y,s)=>at('マシン_横から/'+CARS[i].k,x,y,s);
 
 /* ---------- ガレージ ---------- */
 let gTab=0,gCar=P.car;
+// 車の列を、指で左右に送る
+const gRow={x:0,min:0,max:0};
+{let h=null;addEventListener('pointerdown',e=>{if(!h&&e.target.closest&&e.target.closest('[data-row]'))h={id:e.pointerId,x:rx(e),x0:gRow.x,m:0}});
+ addEventListener('pointermove',e=>{if(!h||e.pointerId!==h.id)return;const d=rx(e)-h.x;h.m=Math.max(h.m,Math.abs(d));if(h.m>8){if(press){press.classList.remove('down');press=null}gRow.x=Math.max(gRow.min,Math.min(gRow.max,h.x0+d));const g=$('#gRowIn');if(g)g.setAttribute('transform',`translate(${gRow.x} 0)`)}});
+ for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(h&&e.pointerId===h.id)h=null})}
 function drawGarage(){const head=bigSeg(102,['マシン','パーツ図鑑','レーサー'],gTab,'gTab');
  if(gTab===0){const c=CARS[gCar],own=P.cars.includes(gCar),use=P.car===gCar,[ic,pr]=payW(c);const e=layer('garage');e._k='';
   Room.show(gCar);const X0=16-EX,W0=358+2*EX;
   let b=Room.back(gCar)+R(-800,0,1990,190,0,'url(#shT)')+R(-800,380,1990,464,0,'url(#shB)')+`<rect data-spin="1" x="${-OX}" y="150" width="${390+2*OX}" height="280" fill="#000" opacity="0"/>`
    +(own?'':`<g>${R(124,404,142,30,15,DK,`fill-opacity=".78" ${st(WH,1,.15)}`)}${icon('ロック',134,409,.31,YE,DK)}${T(160,424,'まだ持っていません',11.5,WH,'start',{e:sq('まだ持っていません',11.5,96)})}</g>`)
    +Lf(`<g class="round" data-act="gMove:-1">${C(34,300,30,'#000','opacity="0"')}${cir(34,300,22)}${L('M38 291 L29 300 L38 309',WH,3.5)}</g>`,.7)+Rt(`<g class="round" data-act="gMove:1">${C(356,300,30,'#000','opacity="0"')}${cir(356,300,22)}${L('M352 291 L361 300 L352 309',WH,3.5)}</g>`,.7);
-  b+=CARS.map((k,i)=>{const x=16+72.5*i+(i-2)*EX*.3,on=i===gCar,o=P.cars.includes(i);return`<g class="round" data-act="gCar:${i}">`+R(x,448,68,56,14,on?'#3A2210':DK,`fill-opacity="${on?.9:.66}" `+(on?st(OR,2.5):st(WH,1,.15)))+`<g opacity="${o?1:.5}">${carArt(i,x+2,459,.2)}</g>`+(P.car===i?C(x+60,455,8.5,TE,st(WH,1.5))+icon('チェック',x+54.5,449.5,.17):o?'':icon('ロック',x+50,484,.24,YE,DK))+'</g>'}).join('');
-  b+=panel(X0,516,W0,142)+Lf(rarChip(30,530,c.r)+T(34+tw(c.r,11)+20,546,c.n,17))+T(358+EX,546,'総合 '+fmt(power(gCar)),13.5,YE,'end')+para(30-EX,573,c.d,12.5,330+2*EX,'#D5DBEF',20)+R(30-EX,620,330+2*EX,1,0,WH,'opacity=".12"')+T(30-EX,642,'走る性能は、レースのたびにドラフトで決まります',11,'#AEB8DC','start',{w:800});
+  const CW=74,W1=390+2*EX,LX=-EX+Math.max(W1-16-CW*CARS.length,Math.min(14,W1/2-CW*(gCar+.5)));
+  b+=`<g id="gRow" data-row="1"><rect x="${-OX}" y="440" width="${390+2*OX}" height="72" fill="#000" opacity="0"/><g id="gRowIn" transform="translate(${LX} 0)">`+CARS.map((k,i)=>{const x=CW*i,on=i===gCar,o=P.cars.includes(i);return`<g class="round" data-act="gCar:${i}">`+R(x,448,68,56,14,on?'#3A2210':DK,`fill-opacity="${on?.9:.66}" `+(on?st(OR,2.5):st(WH,1,.15)))+`<g opacity="${o?1:.5}">${carArt(i,x+2,459,.2)}</g>`+(P.car===i?C(x+60,455,8.5,TE,st(WH,1.5))+icon('チェック',x+54.5,449.5,.17):o?'':icon('ロック',x+50,484,.24,YE,DK))+'</g>'}).join('')+'</g></g>';gRow.x=LX;gRow.min=-EX+W1-16-CW*CARS.length;gRow.max=-EX+14;
+  b+=panel(X0,516,W0,142)+Lf(rarChip(30,530,c.r)+T(34+tw(c.r,11)+20,546,c.n,17,WH,'start',{e:sq(c.n,17,200+EX)}))+T(358+EX,546,'総合 '+fmt(power(gCar)),13.5,YE,'end')+para(30-EX,573,c.d,12.5,330+2*EX,'#D5DBEF',20)+R(30-EX,620,330+2*EX,1,0,WH,'opacity=".12"')+T(30-EX,642,'走る性能は、レースのたびにドラフトで決まります',11,'#AEB8DC','start',{w:800});
   b+=use?btn('none',X0,676,W0,56,'ホームに飾っています','ghost',17):own?btn('gUse',X0,676,W0,56,'この車をホームに飾る','primary',19):btn('buy:car:'+gCar,X0,676,W0,56,`${fmt(pr)} ${ic}で手に入れる`,'yellow',18);
   e.innerHTML=svg(b+T(22-EX,82,'ガレージ',25,WH)+money()+head+tabbar(0));return}
- if(gTab===1){let y=8,b=panel(16,y,358,58,18)+T(32,y+25,'あつめたパーツ',13)+T(358,y+25,`${colN()} / 48`,14,YE,'end',{D:1})+R(32,y+36,326,10,5,DK)+R(32,y+36,Math.max(10,326*colN()/48),10,5,'url(#st)');y+=84;
-  Logic.SLOTS.forEach((s,i)=>{b+=T(22,y+10,SLOTN[i],14,WH,'start',{D:1});y+=22;Logic.PARTS.filter(p=>p.slot===s).forEach((p,j)=>{const m=P.col[p.id],r=RARS[31-Math.clz32(m)]||'N',x=16+122*j;b+=`<g class="round" data-act="part:${p.id}">`+R(x,y+4,114,146,18,'#000','opacity=".35"')+R(x,y,114,146,18,`url(#ra-${r})`)+R(x+4,y+4,106,138,15,`url(#rb-${r})`)+E(x+57,y+46,56,36,WH,'opacity=".1" filter="url(#b10)"')+fit(`パーツ ${CAT[s]}/${p.name}`,x+15,y+6,84)+R(x+8,y+8,44,17,8.5,'#0A0F24','opacity=".6"')+T(x+30,y+20.5,'熟練 '+mlv(p.id),9.5,mlv(p.id)>=5?YE:WH,'middle')+T(x+57,y+108,p.name,13,WH,'middle',{e:sq(p.name,13,96)})+RARS.map((q,k)=>{const on=m>>k&1;return R(x+10+24*k,y+118,22,15,7.5,on?`url(#rv-${q})`:DK,on?st('#000',.8):st(WH,.8,.15))+T(x+21+24*k,y+129,q,8,on?WH:'#4C5FA8','middle',{D:1})}).join('')+'</g>'});y+=170});
+ if(gTab===1){let y=8,b=panel(16,y,358,58,18)+T(32,y+25,'あつめたパーツ',13)+T(358,y+25,`${colN()} / ${COLM}`,14,YE,'end',{D:1})+R(32,y+36,326,10,5,DK)+R(32,y+36,Math.max(10,326*colN()/COLM),10,5,'url(#st)');y+=84;
+  Logic.SLOTS.forEach((s,i)=>{b+=T(22,y+10,SLOTN[i],14,WH,'start',{D:1});y+=22;Logic.PARTS.filter(p=>p.slot===s).forEach((p,j)=>{const m=P.col[p.id],r=RARS[31-Math.clz32(m)]||'N',x=16+122*(j%3);if(j&&j%3===0)y+=158;b+=`<g class="round" data-act="part:${p.id}">`+R(x,y+4,114,146,18,'#000','opacity=".35"')+R(x,y,114,146,18,`url(#ra-${r})`)+R(x+4,y+4,106,138,15,`url(#rb-${r})`)+E(x+57,y+46,56,36,WH,'opacity=".1" filter="url(#b10)"')+fit(`パーツ ${CAT[s]}/${p.name}`,x+15,y+6,84)+R(x+8,y+8,44,17,8.5,'#0A0F24','opacity=".6"')+T(x+30,y+20.5,'熟練 '+mlv(p.id),9.5,mlv(p.id)>=5?YE:WH,'middle')+T(x+57,y+108,p.name,13,WH,'middle',{e:sq(p.name,13,96)})+RARS.map((q,k)=>{const on=m>>k&1;return R(x+10+24*k,y+118,22,15,7.5,on?`url(#rv-${q})`:DK,on?st('#000',.8):st(WH,.8,.15))+T(x+21+24*k,y+129,q,8,on?WH:'#4C5FA8','middle',{D:1})}).join('')+'</g>'});y+=170});
   return page('garage','ガレージ','',0,150,y+4,b,money()+head)}
  const s=P.stat,cell=(x,y,l,v)=>R(x,y,104,62,14,WH,`fill-opacity=".06" ${st(WH,1,.14)}`)+T(x+52,y+24,l,10.5,NL,'middle',{w:800})+T(x+52,y+48,v,17,WH,'middle',{D:1,e:sq(v,17,92)});
  let b=panel(16,8,358,196)+E(195,158,70,12,'#000','opacity=".4" filter="url(#b4)"')+avatar(P.avatar,131,22,1.06)+T(195,170,P.name,18,WH,'middle')+T(195,191,titleOf()||'称号なし',12,titleOf()?YE:NL,'middle')+sbtn('edit',300,22,60,30,'編集','navy',13)+sbtn('titles',300,160,60,30,'称号','navy',13)
@@ -100,7 +123,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const boxArt=(x,y,s,open)=>G(x,y,s,E(50,92,48,8,'#000','opacity=".35"')+R(8,40,84,50,8,'#FF7A1A',st('#5A2205',3))+R(42,40,16,50,0,'#FFC62E')+R(8,40,84,12,0,'#B8460A','opacity=".35"')+(open?G(50,26,1,R(-48,-10,96,20,7,'#FFB15C',st('#5A2205',3)),'style="transform:translate(50px,14px) rotate(-12deg)"'):R(2,24,96,22,8,'#FFB15C',st('#5A2205',3))+R(42,24,16,22,0,'#FFE08A')+`<path d="M50 24 C34 2 18 14 30 24 Z M50 24 C66 2 82 14 70 24 Z" fill="#FFC62E" ${st('#5A2205',3)} stroke-linejoin="round"/>`)+R(14,46,24,5,2.5,WH,'opacity=".35"'));
 function drawShop(){let y=10,b='';const H=(t,s)=>{b+=T(22,y+14,t,15,WH,'start',{D:1})+(s?T(370,y+13,s,10.5,NL,'end',{w:800}):'');y+=28},got=P.box===today();
  b+=R(16,y+5,358,104,20,'#5A1A08')+R(16,y,358,104,20,'url(#ban)',st('#5A1A08',2))+`<clipPath id="bxC">${R(17,y+1,356,102,19,WH)}</clipPath><g clip-path="url(#bxC)">${rays(70,y+54,240,YE,.22)}</g>`+`<g class="${got?'':'wob'}" style="transform-origin:70px ${y+90}px">${boxArt(26,y+6,.9,got)}</g>`+T(128,y+32,'きょうの無料ボックス',17,WH,'start',{D:1,s:'#7A1A08',sw:4})+prize(128,y+57,{coin:300,gem:5},14)+(got?T(128,y+84,'また明日、開けられます',12,WH,'start',{w:800}):sbtn('box',128,y+67,150,28,'開ける','yellow',14));y+=130;
- H('車','ホームに飾れます');[3,4].forEach((i,j)=>{const c=CARS[i],x=16+183*j,own=P.cars.includes(i),[ic,pr]=payW(c);b+=R(x,y+5,175,166,20,'#000','opacity=".35"')+R(x,y,175,166,20,`url(#ra-${c.r})`)+R(x+4,y+4,167,158,17,`url(#rb-${c.r})`)+E(x+87,y+60,74,36,WH,'opacity=".12" filter="url(#b10)"')+E(x+87,y+88,72,11,'#000','opacity=".35"')+carArt(i,x+9,y+18,.49)+rarChip(x+12,y+12,c.r)+T(x+87,y+114,c.n,14,WH,'middle')+(own?sbtn('gSee:'+i,x+20,y+124,135,30,'ガレージで見る','navy',12.5):sbtn('buy:car:'+i,x+20,y+124,135,30,fmt(pr),'primary',15,ic))});y+=188;
+ H('車','ホームに飾れます');CARS.map((c,i)=>i).slice(3).forEach((i,j)=>{if(j&&j%2===0)y+=180;const c=CARS[i],x=16+183*(j%2),own=P.cars.includes(i),[ic,pr]=payW(c);b+=R(x,y+5,175,166,20,'#000','opacity=".35"')+R(x,y,175,166,20,`url(#ra-${c.r})`)+R(x+4,y+4,167,158,17,`url(#rb-${c.r})`)+E(x+87,y+60,74,36,WH,'opacity=".12" filter="url(#b10)"')+E(x+87,y+88,72,11,'#000','opacity=".35"')+carArt(i,x+9,y+18,.49)+rarChip(x+12,y+12,c.r)+T(x+87,y+114,c.n,14,WH,'middle',{e:sq(c.n,14,158)})+(own?sbtn('gSee:'+i,x+20,y+124,135,30,'ガレージで見る','navy',12.5):sbtn('buy:car:'+i,x+20,y+124,135,30,fmt(pr),'primary',15,ic))});y+=188;
  const D1=[],state=(kind,own,use,f,i,x,y,w)=>{const[ic,pr]=payW(f);return use===i?R(x,y,w,26,13,'#2A1A10',st(OR,1.5))+T(x+w/2,y+17.5,'使用中',12,ORL,'middle'):own.includes(i)?sbtn(`use:${kind}:${i}`,x,y,w,26,'使う','teal',12.5):f.un?R(x,y,w,26,13,DK,st('#34468A',1))+T(x+w/2,y+17,f.un,10,NL,'middle',{e:sq(f.un,10,w-10)}):sbtn(`buy:${kind}:${i}`,x,y,w,26,fmt(pr),'primary',12.5,ic)};
  H('ブーストの演出','レース中、相手の画面にも映ります');FLAMES.forEach((f,i)=>{const x=16+90.7*(i%4),cy=y+176*(i>>2);b+=R(x,cy+4,86,168,16,'#000','opacity=".3"')+R(x,cy,86,168,16,'url(#cfi)',P.flame===i?st(OR,2.5):st(WH,1,.14))+T(x+43,cy+131,f.n,11,WH,'middle',{e:sq(f.n,11,78)})+state('flame',P.flames,P.flame,f,i,x+5,cy+138,76);D1.push([i,x+5,cy+5,76,112])});y+=366;
  H('ホームの台','ホーム、ガレージ、ドラフトで車をのせます');RINGS.forEach((f,i)=>{const x=16+121*(i%3),cy=y+132*(i/3|0);b+=R(x,cy+4,115,124,18,'#000','opacity=".3"')+R(x,cy,115,124,18,'url(#cfi)',P.ring===i?st(OR,2.5):st(WH,1,.14))+stageArt(x+57.5,cy+42,48,17,i)+T(x+57,cy+84,f.n,12,WH,'middle')+state('ring',P.rings,P.ring,f,i,x+10,cy+92,95)});y+=278;
@@ -120,7 +143,7 @@ function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ラン
    b+=R(16,236,358,54,16,DK,`fill-opacity=".6" ${st(WH,1,.14)}`);for(const[x,,,i]of pod){const r=l[i];b+=T(x,257,r?r.name:'-',12.5,r&&r.me?ORL:WH,'middle',{e:r?sq(r.name,12.5,100):''})+T(x,278,r?ftime(r.t):'',13,YE,'middle',{D:1})}y=304;
    l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me))b+=T(195,y+16,'ルームかランダムマッチで完走すると、あなたも載ります',11,NL,'middle',{w:800}),y+=28;b+=T(195,y+16,'月曜の0時に新しくなります。サーバーの入れ替えで消えることもあります',10,NL,'middle',{w:800});y+=34}}
  if(rTab===1){const bl=P.best.filter(r=>r.c===rC);if(!bl.length){b=empty(60,'まだ記録がありません','このコースを完走すると、速かった10回がここに残ります。')+btn('match',60,240,270,54,'ランダムマッチで走る','teal',18);y=320}
-  bl.forEach((r,i)=>{const body=Logic.BY[r.p.body[0]];b+=R(16,y,358,74,16,i?WH:OR,`fill-opacity="${i?.06:.18}" ${st(i?WH:OR,i?1:1.5,i?.14:.8)}`)+T(40,y+46,i+1,22,i<3?YE:NL,'middle',{D:1})+carArt(Math.max(0,['body_wedge','body_sprinter','body_box'].indexOf(body.id)),62,y+10,.32)+T(172,y+33,ftime(r.t),17,WH,'start',{D:1})+T(172,y+53,r.d+' ・ '+r.r+'位',11,NL,'start',{w:800})+Logic.SLOTS.slice(1).map((s,k)=>{const q=r.p[s];return R(276+32*k,y+19,29,36,8,`url(#ra-${q[1]})`)+R(278+32*k,y+21,25,32,6,`url(#rb-${q[1]})`)+fit(partKey(part(q[0])),278+32*k,y+24,25)}).join('');y+=82})}
+  bl.forEach((r,i)=>{const body=Logic.BY[r.p.body[0]];b+=R(16,y,358,74,16,i?WH:OR,`fill-opacity="${i?.06:.18}" ${st(i?WH:OR,i?1:1.5,i?.14:.8)}`)+T(40,y+46,i+1,22,i<3?YE:NL,'middle',{D:1})+carArt(Math.max(0,Room.LOOKS.findIndex(l=>l.body===body.id)),62,y+10,.32)+T(172,y+33,ftime(r.t),17,WH,'start',{D:1})+T(172,y+53,r.d+' ・ '+r.r+'位',11,NL,'start',{w:800})+Logic.SLOTS.slice(1).map((s,k)=>{const q=r.p[s];return R(276+32*k,y+19,29,36,8,`url(#ra-${q[1]})`)+R(278+32*k,y+21,25,32,6,`url(#rb-${q[1]})`)+fit(partKey(part(q[0])),278+32*k,y+24,25)}).join('');y+=82})}
  if(rTab<2){b=cTabs(6)+G(0,42,1,b);y+=42}
  if(rTab===2){const r=rankOf(P.rp),i=RANKS.indexOf(r),n=RANKS[i+1];b+=rays(195,96,180,['#F0B58A','#F2F5FA','#FFF0A6','#E9FFFB'][i],.12)+`<g class="emb">${at('ランクエンブレム/'+r.n,117,12,1.3)}</g>`+T(195,208,rankName(P.rp),21,WH,'middle',{D:1})+T(195,226,fmt(P.rp)+' ポイント',12,YE,'middle')+R(44,234,302,14,7,DK)+R(44,234,Math.max(14,302*(n?(P.rp-r.p)/(n.p-r.p):1)),14,7,'url(#bo)')+T(195,266,n?`${n.n}まで あと ${fmt(n.p-P.rp)}`:'いちばん上のランクです',12,NL,'middle',{w:800});
   b+=panel(16,282,358,66,18)+T(32,306,'ランダムマッチの順位で増減します',12.5)+RP.map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;

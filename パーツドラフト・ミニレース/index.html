@@ -131,10 +131,25 @@ const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();l
 // ゲームのルール。画面に依存しない。server.js もこの script をそのまま読み込んで使う。
 const Logic=(()=>{
 'use strict';
+// 実在の車をモデルにした車。名前を変えるときは、この表だけを直せばよい。 [記号, 短い名前, 長い名前, [最高速, 加速, グリップ, 安定]]
+const REAL=[
+ ['ae86','AE86','トヨタ スプリンタートレノ AE86',[5,6,8,4]],
+ ['r34','スカイラインGT-R','日産 スカイラインGT-R R34',[6,6,6,4]],
+ ['fd3s','RX-7','マツダ RX-7 FD3S',[6,6,6,3]],
+ ['nsx','NSX','ホンダ NSX',[6,5,6,4]],
+ ['p911','911ターボ','ポルシェ 911ターボ',[6,7,4,4]],
+ ['f40','F40','フェラーリ F40',[7,6,3,4]],
+ ['countach','カウンタック','ランボルギーニ カウンタック',[7,5,4,4]],
+ ['mustang','マスタング','フォード マスタング',[6,7,4,5]],
+ ['mini','ミニ','ミニ クーパー',[5,7,7,4]],
+ ['beetle','ビートル','フォルクスワーゲン ビートル',[5,6,6,6]],
+ ['jimny','ジムニー','スズキ ジムニー',[5,7,4,7]],
+ ['bus','ワーゲンバス','フォルクスワーゲン タイプ2',[5,5,5,8]]];
 const PARTS=[
  {id:'body_wedge',slot:'body',name:'ウェッジ',base:{top:7,accel:5,grip:4,stab:5}},
  {id:'body_sprinter',slot:'body',name:'スプリンター',base:{top:6,accel:6,grip:5,stab:5}},
  {id:'body_box',slot:'body',name:'ボックス',base:{top:4,accel:5,grip:5,stab:7}},
+ ...REAL.map(([k,name,full,[top,accel,grip,stab]])=>({id:'body_'+k,slot:'body',name,full,real:k,base:{top,accel,grip,stab}})),
  {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[]},
  {id:'tire_offroad',slot:'tire',name:'オフロード',main:{stat:'grip',value:1},sub:[{stat:'stab',value:1}]},
  {id:'tire_slick',slot:'tire',name:'スリック',main:{stat:'top',value:1},sub:[{stat:'grip',value:1}]},
@@ -182,7 +197,7 @@ function mainValue(card){const p=BY[card.partId];return p.base?Math.max(...STATS
 function totalRarity(machine){const c={};let best=null;for(const s of SLOTS)if(machine[s])c[machine[s].rarity]=(c[machine[s].rarity]||0)+1;
  for(const r of RO)if(c[r]&&(!best||c[r]>=c[best]))best=r;return best}
 function deal(seed,round,seat){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]),out=[];
- for(let i=0;i<3;i++){const partId=pool[Math.floor(r()*3)].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}
+ for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}
   out.push({uid:`c_${round}${seat}${i}`,partId,rarity,q:Math.floor(r()*QUIRK.length)})}return out}
 function autoPick(hand){let b=hand[0];for(const c of hand)if(mainValue(c)>mainValue(b))b=c;return b}
 // ボットの選び方: コースを走らせてみて、いちばん速くなる1枚(今のままが速ければ null)
@@ -378,7 +393,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,deal,autoPick,bestCard,segAt,Race,predict,Room,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,deal,autoPick,bestCard,segAt,Race,predict,Room,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -582,10 +597,11 @@ function joinModal(){let code='';const draw=a=>modal(196,412,T(195,236,'ルー�
   +`<g class="round" data-act="joinGo">`+R(244,496,86,48,14,code.length===4?'url(#k-primary)':'url(#k-ghost)',st(WH,1,.15))+T(287,526,'入る',15,WH,'middle')+'</g>'+T(195,578,'フレンドから聞いた4桁の番号',11,NL,'middle',{w:800})+closeX(196),a);
  draw(true);joinModal.key=k=>{if(k==='消す')code=code.slice(0,-1);else if(code.length<4)code+=k;draw(false)};joinModal.go=()=>{if(code.length===4)start('join',{code})}}
 
+for(const[k,n]of Logic.REAL){ASSETS['マシン_横から/'+k]=[320,160,img('c_'+k,0,0,320,160)];ASSETS['パーツ ボディ/'+n]=[160,150,img('c_'+k,-8,35,176,88)]}
+
 /* ---------- ドラフト ---------- */
 const D={machine:{},hand:[],sel:null,busy:false};
 const SLOTN=['ボディ','タイヤ','エンジン','ウイング'];
-const CARIMG={body_wedge:'オレンジ_ウェッジ',body_sprinter:'ティール_スプリンター',body_box:'イエロー_ボックス'};
 const CAT={body:'ボディ',tire:'タイヤ',engine:'エンジン',wing:'ウイング'};
 const partKey=c=>{const p=Logic.BY[c.partId];return`パーツ ${CAT[p.slot]}/${p.name}`};
 const slotNow=()=>Logic.SLOTS[G0.room.round-1];
@@ -666,7 +682,7 @@ function raceStart(m){const on=Rc||Rp;if(on&&on.startAt===m.startAt){on.race.syn
  mapPts=mapOf(race.course);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
  order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
- const go=async()=>{try{await R3.load()}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);
+ const go=async()=>{try{await Promise.all([R3.load(),...m.machines.map(x=>R3.needCar(x.parts.body.partId).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);
   Rc={race,startAt:m.startAt,you,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1)};
  if(cur==='draft'&&m.startAt-Net.now()>3700){for(const k of['dCards','dFoot','dTitle','dFly'])$('#'+k).innerHTML='';D.machine=view[you].parts;D.sel=null;drawPanel();drawSlots();R3.load().catch(()=>{});
   Room.bump=1.6;setTimeout(()=>{if(!G0.room)return;$('#flash').animate([{opacity:0},{opacity:.6},{opacity:0}],300).onfinish=()=>{if(G0.room)go()}},420)}else{closeModal();go()}}
@@ -866,8 +882,10 @@ addEventListener('resize',fitApp);fitApp();
 <script>
 drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
-{let k=0;const go=()=>{if(!k++)Load.ready()};R3.load().then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
+{let k=0;const go=()=>{if(!k++)Load.ready()};R3.load().then(()=>R3.needCar(Room.LOOKS[P.car].body).catch(()=>{})).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Dela Gothic One'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'M PLUS Rounded 1c'",'あなたミナケンソラ').catch(()=>{})}
+// 残りの車は、ホームが出てから1台ずつ読んでおく
+setTimeout(async()=>{for(const[k]of Logic.REAL)await R3.needCar(k).catch(()=>{})},4000);
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();
 </script>

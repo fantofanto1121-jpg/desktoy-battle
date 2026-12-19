@@ -36,7 +36,7 @@ const demos=window.demos2=new Set();
 function demo(host,i,x,y,w,h,k=1){const e=document.createElement('canvas');e.width=w*DPR;e.height=h*DPR;e.className='demo';e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;host.append(e);demos.add({e,i,w,h,k,last:0})}
 // 道は24コマのくり返し(road.webp)。車は、今ホームに飾っている車のうしろ姿
 const PIC={};const pic=n=>{if(!PIC[n]){PIC[n]=new Image();PIC[n].src=`assets/pic/${n}.webp`}return PIC[n].complete&&PIC[n].naturalWidth?PIC[n]:null};
-function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o);continue}if(t-o.last<30)continue;o.last=t;const c=o.e.getContext('2d'),{w,h}=o,rd=pic('road'),car=pic('back'+P.car);c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#3F444F';c.fillRect(0,0,w,h);
+function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o);continue}if(t-o.last<30)continue;o.last=t;const c=o.e.getContext('2d'),{w,h}=o,rd=pic('road'),car=pic(P.car<5?'back'+P.car:'b_'+CARS[P.car].k);c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#3F444F';c.fillRect(0,0,w,h);
   const k=Math.max(w/152,h/224),sw=152*k,sh=224*k;if(rd)c.drawImage(rd,Math.floor(t*.024+o.i*5)%24*152,0,152,224,(w-sw)/2,(h-sh)/2,sw,sh);if(!car)continue;
   const z=sw*.72,x=w/2+Math.sin(t*.0017+o.i)*1.2,y=h/2-sh*.07+Math.sin(t*.045+o.i)*.35;c.fillStyle='rgba(5,8,20,.5)';c.beginPath();c.ellipse(x,y+z*.40,z*.50,z*.085,0,0,7);c.fill();c.drawImage(car,x-z/2,y-z/2,z,z);
   c.save();c.translate(x,y+z*.35);c.scale(z/64,z/64*.80);FlameFx(c,o.i,.94+.05*Math.sin(t*.01),t);c.restore()}}
@@ -75,7 +75,8 @@ const ACH=[
  {id:'perfect',ic:'操作',t:'PERFECTを出した回数',f:()=>P.cnt.perfect,n:[20,150,600],ti:['タイミング上手','精密機械','神の親指'],un:[1,'flame',6]},
  {id:'humble',ic:'チェック',t:'NとRのパーツだけで1位',f:()=>P.cnt.humble,n:[1,5,20],ti:['目利き','隠れた実力者','無印の王'],un:[1,'flame',5]},
  {id:'medal',ic:'ランキング',t:'試走でとったメダル',f:medalN,n:[4,10,16],ti:['挑戦者','タイムハンター','最速の証'],un:[2,'flame',7]},
- {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,40,48],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
+ {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,40,96],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
+ {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.length,n:[6,10,17],ti:['車好き','目のこえた収集家','伝説のガレージ']},
  {id:'mast',ic:'アカウント',t:'熟練度5以上のパーツ',f:()=>Logic.PARTS.filter(p=>mlv(p.id)>=5).length,n:[1,5,12],ti:['こだわり派','万能工具','整備の達人']},
  {id:'gp',ic:'ショップ',t:'週末グランプリの優勝',f:()=>P.cnt.gp,n:[1,5,20],ti:['週末の主役','カップの常連','グランプリ王']}];
 const ACR=[{coin:500},{coin:1500,gem:20},{coin:4000,gem:60}];
@@ -115,7 +116,10 @@ function drawTa(){const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntri
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
  page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / 16`,12.5,YE,'end'),bgOf(c),btn('taGo',16-EX*.5,768,358+EX,52,r.t?'自分の記録と走る':'1周走る','primary',20))}
 let taPick={};
-function taModal(slot){const ps=Logic.PARTS.filter(p=>p.slot===slot),now=P.taP[slot];let b=T(195,166,CAT[slot]+'をえらぶ',19,WH,'middle',{D:1}),y=186;for(const p of ps){const qs=slot==='body'?['N']:owned(p.id);b+=R(40,y,310,136,16,now[0]===p.id?OR:WH,`fill-opacity="${now[0]===p.id?.16:.05}" ${st(now[0]===p.id?OR:WH,1.5,now[0]===p.id?1:.14)}`)+fit(partKey({partId:p.id}),46,y+10,76)+T(84,y+104,p.name,11,WH,'middle',{e:sq(p.name,11,76)})+T(84,y+122,'熟練 '+mlv(p.id),10,NL,'middle',{w:800});
+function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],W=100,H=98;let b=T(195,102,'ボディをえらぶ',19,WH,'middle',{D:1});
+ ps.forEach((p,i)=>{const x=40+W*(i%3)+5*(i%3),y=118+(H+6)*(i/3|0),on=p.id===now;b+=`<g class="round" data-act="taSet:${p.id}:N">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+fit(partKey({partId:p.id}),x+18,y-6,64)+T(x+W/2,y+63,p.name,11,WH,'middle',{e:sq(p.name,11,92)})+Logic.STATS.map((k,j)=>T(x+8+23*j,y+77,SHORT[k][0],8,NL,'start',{w:800})+T(x+8+23*j,y+91,p.base[k],12,p.base[k]>=7?YE:WH,'start',{D:1})).join('')+'</g>'});
+ modal(64,700,b+btn('close',44,650,302,48,'とじる','navy')+closeX(64))}
+function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.filter(p=>p.slot===slot),now=P.taP[slot];let b=T(195,166,CAT[slot]+'をえらぶ',19,WH,'middle',{D:1}),y=186;for(const p of ps){const qs=slot==='body'?['N']:owned(p.id);b+=R(40,y,310,136,16,now[0]===p.id?OR:WH,`fill-opacity="${now[0]===p.id?.16:.05}" ${st(now[0]===p.id?OR:WH,1.5,now[0]===p.id?1:.14)}`)+fit(partKey({partId:p.id}),46,y+10,76)+T(84,y+104,p.name,11,WH,'middle',{e:sq(p.name,11,76)})+T(84,y+122,'熟練 '+mlv(p.id),10,NL,'middle',{w:800});
    if(slot==='body'){const e=Logic.effect(spec([p.id,'N']));b+=Logic.STATS.map((k,i)=>T(138+96*(i%2),y+46+30*(i>>1),`${Logic.STAT_NAME[k]} ${e[k]}`,13)).join('')+`<g data-act="taSet:${p.id}:N">${R(40,y,310,136,16,WH,'opacity="0"')}</g>`}
    else qs.forEach((q,i)=>{const e=Logic.effect(spec([p.id,q])),on=now[0]===p.id&&now[1]===q,yy=y+6+31*i;b+=`<g class="round" data-act="taSet:${p.id}:${q}">`+R(130,yy,214,28,9,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(140,yy+19,q,12,on?WH:NL,'start',{D:1})+T(336,yy+19,Logic.STATS.filter(k=>e[k]).map(k=>SHORT[k]+(e[k]>0?'+':'')+e[k]).join('  '),12,WH,'end')+'</g>'});y+=142}
  modal(128,y-60,b+btn('close',44,y+10,302,48,'とじる','navy')+closeX(128))}

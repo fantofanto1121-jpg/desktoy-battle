@@ -3,7 +3,7 @@
    レースと同じ R3 で描く。なぞると車が回る。立体を描けない端末では、写真と絵で代わりを見せる */
 const Room=(()=>{
  // ショップの並びと同じ順。車の形と色
- const LOOKS=[['body_wedge','tire_normal','wing_low',1],['body_sprinter','tire_normal','wing_low',2],['body_box','tire_normal',null,3],['body_arrow','tire_slick','wing_high',4],['body_comet','tire_normal',null,0]].map(([body,tire,wing,color])=>({body,tire,wing,color}));
+ const LOOKS=[['body_wedge','tire_normal','wing_low',1],['body_sprinter','tire_normal','wing_low',2],['body_box','tire_normal',null,3],['body_arrow','tire_slick','wing_high',4],['body_comet','tire_normal',null,0],...Logic.REAL.map(([k])=>['body_'+k,k==='jimny'?'tire_offroad':'tire_normal',null,0])].map(([body,tire,wing,color])=>({body,tire,wing,color}));
  const D0=20,YAW=Math.PI-.72;
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
@@ -11,7 +11,7 @@ const Room=(()=>{
   if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:LOOKS[car],ring:P.ring};
   if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:117-EX*.5,y:318,dist:18.6,h:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
   return null};
- const R0={bump:0,
+ const R0={bump:0,LOOKS,
   show(i){car=i},
   // 立体が使えないときに見せる、写真と絵
   back(i=P.car){return R3.ok?'':img('course'+HC,-800,-75,1990,995,'preserveAspectRatio="none"')+(cur==='draft'?'':stageArt(195,396,168,0,P.ring)+carArt(i,37,262,.99))},

@@ -2,7 +2,7 @@
 /* 絵の一覧。3D で作って書き出した assets/art/ の画像を、名前と枠の大きさで呼び出す。
    絵は枠より少し大きく(m のぶんだけ外側まで)書き出してあり、影は別の画像になっている */
 const ART_V='1',art=n=>`assets/art/${n}.webp?v=${ART_V}`;
-const CAT_ID={'三毛':'mike','くろ':'kuro','しろ':'shiro','ハチワレ':'hachi','茶トラ':'chatora','サバトラ':'saba'};
+const CAT_ID={'三毛':'mike','くろ':'kuro','しろ':'shiro','ハチワレ':'hachi','茶トラ':'chatora','サバトラ':'saba','さび':'sabi','キジトラ':'kiji','クリーム':'cream','ロシアンブルー':'blue','シャム':'siam','うしがら':'ushi','茶白':'chashiro','スコティッシュ':'fold','ベンガル':'bengal','アメショー':'ame','チンチラ':'chin','ラグドール':'rag','メインクーン':'maine','アビシニアン':'aby','パステル三毛':'pastel','オッドアイ':'odd','金色のねこ':'gold','星空のねこ':'star'};
 const ITEM_ART={bed:1,kotatsu:1,tower:1,scratch:1,box:1,bowl:1,zabuton:1,pot:1,lantern:1,endai:1,furin:0,yarn:1,jarashi:1,fishtoy:1,bellball:1,can:1,katsuo:1};   // 1 は影の画像がある
 const ART_M=20,IMG=(n,x,y,w,h,e='')=>`<image href="${art(n)}" x="${x}" y="${y}" width="${w}" height="${h}" ${e}/>`;
 const ASSETS={},ART_DEFS='<clipPath id="ct"><rect x="8" y="26" width="144" height="108" rx="24"/></clipPath><clipPath id="stc"><rect x="11" y="11" width="108" height="104" rx="26"/></clipPath>';
@@ -29,4 +29,7 @@ const ICONS={'庭':'M12 21v-8M12 13.500c-4.600 0-7.200-2.400-7.200-5.400C4.800 5
 const PAW='M7.200 12.800c1.100-.3 1.600-1.700 1.200-3.100S6.800 7.400 5.700 7.700s-1.600 1.700-1.200 3.100 1.600 2.300 2.700 2ZM10 8.600c1.200-.1 2-1.500 1.800-3.100S10.500 2.700 9.300 2.900s-2 1.500-1.800 3 1.300 2.800 2.500 2.700ZM14 8.600c1.200.1 2.300-1.100 2.500-2.700s-.6-2.900-1.800-3-2.300 1-2.500 2.600.6 3 1.800 3.100ZM16.800 12.800c1.100.3 2.300-.6 2.700-2s-.1-2.800-1.200-3.100-2.300.6-2.700 2 .1 2.800 1.200 3.100ZM12 10.800c-2.800 0-6 4-6 6.500 0 1.700 1.200 2.600 2.600 2.600 1.300 0 2.200-.6 3.400-.6s2.100.6 3.400.6c1.400 0 2.600-.9 2.600-2.600 0-2.500-3.200-6.500-6-6.500Z';
 // 先に読んでおく絵。ホームに出るものだけをローディング画面で待つ
 const IMGS=new Map(),loadArt=n=>{let i=IMGS.get(n);if(!i){i=new Image();i.src=art(n);i.ok=i.decode().catch(()=>{});IMGS.set(n,i)}return i};
-const ART_LATER=()=>['garden',bgN('garden'),'page',...Object.values(CAT_ID).flatMap(c=>['tail','body','head','shut'].map(k=>`sit_${c}_${k}`).concat('loaf_'+c,'walk_'+c,'face_'+c)),...Object.entries(ITEM_ART).flatMap(([k,s])=>s?['i_'+k,`i_${k}_sh`]:['i_'+k]),'i_box_front','i_gift','i_gift_sh','loaf_sh','walk_sh','rims',...['grass','stone','gravel','flower','pond'].flatMap(k=>['t_'+k,'th_'+k])];
+// ねこの絵は、会ったねこのぶんだけ先に読む。はじめて来るねこは、来たときに読む
+const catArt=c=>['tail','body','head','shut'].map(k=>`sit_${c}_${k}`).concat('loaf_'+c,'walk_'+c,'face_'+c),preCat=c=>catArt(c).forEach(loadArt);
+const metCats=()=>{const g=P.garden,on=new Set(['mike','kuro','shiro','chatora','saba',...Object.keys(g&&g.visits||{}),...(g&&g.visitors||[]).map(v=>v.catId)]);return Logic.CATS.map(c=>c.id).filter(id=>on.has(id))};
+const ART_LATER=()=>['garden',bgN('garden'),'page',...metCats().flatMap(catArt),...Object.entries(ITEM_ART).flatMap(([k,s])=>s?['i_'+k,`i_${k}_sh`]:['i_'+k]),...Logic.CATS.map(c=>'card_'+c.id),'i_box_front','i_gift','i_gift_sh','loaf_sh','walk_sh','rims',...['grass','stone','gravel','flower','pond'].flatMap(k=>['t_'+k,'th_'+k])];

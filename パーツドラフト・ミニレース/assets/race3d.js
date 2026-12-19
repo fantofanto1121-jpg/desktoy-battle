@@ -96,7 +96,7 @@ sky:[`in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,.99999,1.);}`,
  if(uPass==0){vec3 c=mix(uHor,uTop,pow(clamp(el*1.35,0.,1.),.62));float s=max(0.,dot(r,uSunD));c+=vec3(1.,.92,.74)*(pow(s,6.)*.16+pow(s,900.)*2.);o=vec4(c,1.);return;}
  float az=atan(r.x,r.z)/3.14159265;float v=(el+.050)/.3927;vec4 m=texture(tM,vec2(az,1.-v));if(v>.995)m=vec4(0.);if(v<0.02)m=texture(tM,vec2(az,.98));o=m;}`],
 post:[`in vec2 p;out vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,
-`in vec2 q;out vec4 o;uniform sampler2D tS;uniform vec2 uC0;uniform float uB,uAs,uFl;void main(){vec2 v=q-uC0;float r=length(v*vec2(uAs,1.)*vec2(1.5,1.));float m=smoothstep(.24,.75,r);vec3 c=texture(tS,q).rgb;
+`in vec2 q;out vec4 o;uniform sampler2D tS;uniform vec2 uC0;uniform float uB,uAs,uFl;void main(){vec2 v=q-uC0;float r=length(v*vec2(min(uAs,.80),1.)*vec2(1.5,1.));float m=smoothstep(.24,.75,r);vec3 c=texture(tS,q).rgb;
  if(uB>.002){float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 s=vec3(0.);float z=uB*m;for(int i=0;i<9;i++){s+=texture(tS,q-v*z*(float(i)+n)/9.).rgb;}c=mix(c,s/9.,smoothstep(0.,.04,m));}
  float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.10);c=mix(c,c*c*(3.-2.*c),.22);vec2 e=q-.5;c*=1.-dot(e,e)*.42;c+=uFl;o=vec4(c,1.);}`]};
 function prog(n){const[v,f]=SH[n],mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,HEAD+s.replace(/LAPN/g,LAP.toFixed(1)));gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(n+': '+gl.getShaderInfoLog(o));return o};const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,v));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);
@@ -173,7 +173,7 @@ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crossv=(a,b)=>[a[1]*b[2]-a[2]*b[1
 function camera(pos,look,roll,fov){const F=nrm([look[0]-pos[0],look[1]-pos[1],look[2]-pos[2]]);let R=nrm(crossv([0,1,0],F)),U=crossv(F,R);const c=Math.cos(roll),s=Math.sin(roll),R2=[0,1,2].map(i=>R[i]*c+U[i]*s);U=[0,1,2].map(i=>U[i]*c-R[i]*s);R=R2;const fy=1/Math.tan(fov*Math.PI/360),fx=fy*ah/aw,n=.4,f=900,a=(f+n)/(f-n),b=-2*f*n/(f-n);cam={x:pos[0],y:pos[1],z:pos[2],R,U,F,fx,fy};const e=[dot(R,pos),dot(U,pos),dot(F,pos)];
  for(let i=0;i<3;i++){VP[i*4]=R[i]*fx;VP[i*4+1]=U[i]*fy;VP[i*4+2]=F[i]*a;VP[i*4+3]=F[i]}VP[12]=-e[0]*fx;VP[13]=-e[1]*fy;VP[14]=-e[2]*a+b;VP[15]=-e[2]}
 // 世界の点を、390x844 の画面の位置に直す。[x, y, 1m が何ドットか, 奥行き]
-function proj(p){const d=[p[0]-cam.x,p[1]-cam.y,p[2]-cam.z],w=dot(d,cam.F);if(w<.5)return null;return[195+dot(d,cam.R)*cam.fx/w*195,422-dot(d,cam.U)*cam.fy/w*422,cam.fy/w*422,w]}
+function proj(p){const d=[p[0]-cam.x,p[1]-cam.y,p[2]-cam.z],w=dot(d,cam.F);if(w<.5)return null;return[195+dot(d,cam.R)*cam.fx/w*422*aw/ah,422-dot(d,cam.U)*cam.fy/w*422,cam.fy/w*422,w]}
 function common(p,t){const L=LOOK[crs],u=p.u;gl.useProgram(p.p);if(u.VP)gl.uniformMatrix4fv(u.VP,false,VP);const v=(n,a)=>u[n]&&gl.uniform3fv(u[n],a);v('uHor',L.hor);v('uSun',L.sun);v('uAmb',L.amb);v('uSunD',SUN);v('uTop',L.top);v('uSide',L.side);v('uK0',L.kerb[0]);v('uK1',L.kerb[1]);if(u.uCam)gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);if(u.uTime)gl.uniform1f(u.uTime,t);if(u.uC)gl.uniform1i(u.uC,crs)}
 const bindT=(p,n,t,i)=>{if(!p.u[n])return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u[n],i)};
 // 道にはりつく四角。d,u の周りに、長さ l、幅 w、向き a
@@ -235,5 +235,5 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
   const o=at(d,p.u,hill(d,p.u)-.06+(p.ph?Math.max(0,Math.sin(t*6+p.ph))*.08:0));bill(o[0],o[1],o[2],w,h,p.n,WH_,sm((d-D+9)/6),true)}
  const a=sb.n;v.parts(bill,quad,at);gl.enable(gl.BLEND);gl.depthMask(false);drawS(0,sb.n,1);
  // 仕上げ
- gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);const p=P.post;gl.useProgram(p.p);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,c[0]/390,1-c[1]/844);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);const p=P.post;gl.useProgram(p.p);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,.5+(c[0]-195)/(844*aw/ah),1-c[1]/844);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
 return{load,boot,useCourse,size,frame,at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();

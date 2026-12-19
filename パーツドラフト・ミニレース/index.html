@@ -28,7 +28,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;backgrou
 .scr.on{display:block}
 svg{display:block;font-variant-numeric:tabular-nums}
 .full{position:absolute;inset:0;width:390px;height:var(--H)}
-#sa{position:fixed;visibility:hidden;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px)}
+#sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 .land #toast{top:calc(var(--H)*.4)}
 text{white-space:pre}
 .D{font-family:'Dela Gothic One','M PLUS Rounded 1c',sans-serif;font-weight:400}
@@ -101,13 +101,13 @@ text{white-space:pre}
 #ask button{flex:none;width:92px;border:0;border-radius:14px;background:#FF7A1A;color:#fff;font:inherit;font-size:16px;cursor:pointer}
 #ask button[type=button]{background:#34468A}
 /* 縦に持っているときの案内 */
-#turn{position:fixed;inset:0;z-index:8000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#1B2658,#0E1430);color:#fff;font:900 22px/1.5 'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif}
+#turn{position:fixed;inset:0;z-index:8000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#1B2658,#0E1430);color:#fff;font:900 clamp(22px,4.4vw,38px)/1.5 'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif}
 .port #turn{display:flex}
-#turn img{width:min(64vw,320px)}
-#turn svg{width:min(46vw,230px);height:auto;margin:10px 0}
-#turn small{font-size:14px;color:#AEB8DC}
+#turn img{width:min(64vw,460px)}
+#turn svg{width:min(46vw,330px);height:auto;margin:10px 0}
+#turn small{font-size:clamp(14px,2.5vw,21px);color:#AEB8DC}
 #turn .ph{transform-origin:100px 100px;animation:turn 2600ms var(--out) infinite}
-@keyframes turn{0%,18%{transform:rotate(0)}52%,86%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
+@keyframes turn{0%,18%{transform:rotate(0)}52%,88%{transform:rotate(90deg);opacity:1}100%{transform:rotate(90deg);opacity:0}}
 @keyframes ldBob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
 </style>
 </head>
@@ -119,7 +119,7 @@ text{white-space:pre}
 <div id="app">
   <div id="cap0"></div><div id="cap1"></div>
   <div id="load"><svg class="full" viewBox="0 0 390 844"><defs><linearGradient id="ldBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17204A"/><stop offset=".3" stop-color="#17204A" stop-opacity=".45"/><stop offset=".62" stop-color="#0E1430" stop-opacity=".35"/><stop offset="1" stop-color="#0E1430"/></linearGradient><linearGradient id="ldBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC62E"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient><radialGradient id="ldSh"><stop offset="0" stop-color="#060918" stop-opacity=".75"/><stop offset="1" stop-color="#060918" stop-opacity="0"/></radialGradient></defs>
-<rect x="-800" width="1990" height="844" fill="#17204A"/><image href="assets/pic/bg0.webp" x="-800" width="1990" height="995" y="-75" preserveAspectRatio="none"/><rect x="-800" width="1990" height="844" fill="url(#ldBg)"/>
+<rect x="-800" y="-90" width="1990" height="934" fill="#17204A"/><image href="assets/pic/bg0.webp" x="-800" width="1990" height="995" y="-75" preserveAspectRatio="none"/><rect x="-800" y="-90" width="1990" height="934" fill="url(#ldBg)"/>
 <g data-ls="-150"><image href="assets/icon/logo.webp" x="27" y="170" width="345.6" height="153"/></g>
 <g data-ls="-246"><g class="ldBody"><image href="assets/pic/lineup.webp" x="-30" y="412" width="450" height="125" preserveAspectRatio="xMidYMid meet"/></g></g>
 <g data-ls="-345"><rect x="38" y="668" width="314" height="18" rx="9" fill="#0B1030" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2"/><rect id="ldFill" x="41" y="671" width="12" height="12" rx="6" fill="url(#ldBar)"/><rect x="336" y="642" width="2.5" height="28" rx="1" fill="#FFFFFF"/><rect x="338" y="644" width="6" height="6" fill="#17204A"/><rect x="338" y="650" width="6" height="6" fill="#FFFFFF"/><rect x="338" y="656" width="6" height="6" fill="#17204A"/><rect x="344" y="644" width="6" height="6" fill="#FFFFFF"/><rect x="344" y="650" width="6" height="6" fill="#17204A"/><rect x="344" y="656" width="6" height="6" fill="#FFFFFF"/><rect x="350" y="644" width="6" height="6" fill="#17204A"/><rect x="350" y="650" width="6" height="6" fill="#FFFFFF"/><rect x="350" y="656" width="6" height="6" fill="#17204A"/><rect x="356" y="644" width="6" height="6" fill="#FFFFFF"/><rect x="356" y="650" width="6" height="6" fill="#17204A"/><rect x="356" y="656" width="6" height="6" fill="#FFFFFF"/>
@@ -140,12 +140,14 @@ let OX=0,EX=0;
 let OY=0;
 // 画面は横向きだけ。LS はいつも true。高さを 400 以上(横が660より狭くならない大きさ)として並べる。LX と RX は左右の端(切りかきをよける)、CX は左の帯の右どなり
 let LS=true,VH=400,LX=0,RX=390,CX=0;
-function fitScreen(){const e=document.documentElement,w0=e.clientWidth||innerWidth,h0=e.clientHeight||innerHeight,w=Math.max(w0,h0),h=Math.min(w0,h0),a=document.getElementById('app'),o=OX+'/'+VH+'/'+LX;
- e.classList.toggle('port',h0>w0);const k=Math.min(w/660,h/400);VH=Math.max(400,Math.round(h/k));OY=(VH-400)/2;OX=Math.max(0,Math.ceil((w/k-390)/2));if(OX<6)OX=0;EX=LS?0:Math.min(OX,121);
- const c=getComputedStyle(document.getElementById('sa')),sa=LS?Math.max(parseFloat(c.paddingLeft)||0,parseFloat(c.paddingRight)||0)/k:0;LX=LS?Math.max(sa,10)-OX:0;RX=LS?390-LX:390;CX=LX+82;
- a.style.setProperty('--H',VH+'px');a.classList.toggle('wide',OX>0);a.classList.toggle('land',LS);a.style.transform=`scale(${k}) translate(-50%,-50%)`;
- const l=document.querySelector('#load svg');if(l){l.setAttribute('viewBox','0 0 390 '+VH);l.querySelectorAll('[data-ls]').forEach(g=>g.setAttribute('transform',`translate(0 ${LS?g.dataset.ls:0})`))}
- return o!==OX+'/'+VH+'/'+LX}
+// ST は、画面の上に出る時計や電池の表示の高さ(iPad のホーム画面から開いたとき)。座標の 0 はその下。立体と背景は、その上まで描く
+let ST=0;
+function fitScreen(){const e=document.documentElement,w0=e.clientWidth||innerWidth,h0=e.clientHeight||innerHeight,w=Math.max(w0,h0),h=Math.min(w0,h0),a=document.getElementById('app'),o=[OX,VH,LX,ST,OY]+'';
+ e.classList.toggle('port',h0>w0);const c=getComputedStyle(document.getElementById('sa')),pt=Math.min(60,parseFloat(c.paddingTop)||0),pb=Math.min(40,parseFloat(c.paddingBottom)||0),H=h-pt,k=Math.min(w/660,H/400);VH=Math.max(400,Math.round(H/k));ST=Math.ceil(pt/k);OY=Math.max(0,(VH-400-pb/k)/2);OX=Math.max(0,Math.ceil((w/k-390)/2));if(OX<6)OX=0;EX=LS?0:Math.min(OX,121);
+ const sa=LS?Math.max(parseFloat(c.paddingLeft)||0,parseFloat(c.paddingRight)||0)/k:0;LX=LS?Math.max(sa,10)-OX:0;RX=LS?390-LX:390;CX=LX+82;
+ a.style.setProperty('--H',VH+'px');a.classList.toggle('wide',OX>0);a.classList.toggle('land',LS);a.style.top=`calc(50% + ${pt/2}px)`;a.style.transform=`scale(${k}) translate(-50%,-50%)`;
+ const l=document.querySelector('#load svg');if(l){l.setAttribute('viewBox','0 0 390 '+VH);l.querySelectorAll('[data-ls]').forEach(g=>g.setAttribute('transform',`translate(0 ${+g.dataset.ls+OY*.9})`))}
+ return o!==[OX,VH,LX,ST,OY]+''}
 // ローディング画面。実際の読み込み(画像データ、文字、ゲームの準備)に合わせて進む
 const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();let goal=.12,p=0,end=false,gone=false;
  const draw=()=>{if(gone)return;p+=(goal-p)*.14;if(goal===1&&p>.985)p=1;document.getElementById('ldFill').setAttribute('width',12+296*p);
@@ -512,7 +514,7 @@ ${lg('tgO',[[0,ORD],[1,OR]])}${lg('knob',[[0,WH],[1,'#C9D1E3']])}${lg('seg',[[0,
 
 // 背景は、きょうのコースの写真。上と下は画面の外の色とつながるように濃くする
 let HC=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%Logic.COURSES.length;
-const bgOf=c=>R(-800,0,1990,844,0,'#17204A')+img('bg'+c,-800,-75,1990,995,'preserveAspectRatio="none"')+R(-800,0,1990,844,0,'url(#bg)'),bgS=bgOf(HC);
+const bgOf=c=>R(-800,-90,1990,934,0,'#17204A')+img('bg'+c,-800,-75,1990,995,'preserveAspectRatio="none"')+R(-800,-90,1990,934,0,'url(#bg)'),bgS=bgOf(HC);
 // 横向きのときだけ、まとめて動かす。元の座標 (x,y) が (X,Y) に来る
 const mv=(b,x,y,X,Y,s=1)=>LS?G(X-x*s,Y-y*s,s,b):b;
 const hdL=b=>LS?G(LX-14,-46,1,b):Lf(b),hdR=b=>LS?G(RX-388,-46,1,b):Rt(b);
@@ -532,7 +534,7 @@ function seg(right,y,opts,sel,act){const ws=opts.map(o=>tw(o,13)+24),tot=ws.redu
 const chip=(x,y,s,id)=>{const w=tw(s,11)+16;return G(x,y,1,R(0,0,w,20,10,`url(#${id})`,st('#000',1))+T(w/2,14.5,s,11,WH,'middle',{s:'#000',sw:2.5}))};
 const ring=(cx,cy,r,p,c,w,bg,id)=>C(cx,cy,r,'none',st(bg,w))+`<circle id="${id}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*p} ${2*Math.PI*r}" transform="rotate(-90 ${cx} ${cy})"/>`;
 const TABS=['ガレージ','ショップ','ホーム','ランキング','設定'];
-function tabbar(sel){if(LS)return R(-800,0,800+LX+74,VH,0,DK,'fill-opacity=".95"')+R(LX+74,0,1,VH,0,WH,'opacity=".14"')+TABS.map((n,i)=>{const cx=LX+36,y=10+76*i,on=i===sel;return`<g data-act="tab:${i}">`+R(cx-36,y,72,76,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(cx-29,y+8,58,36,18,OR):'')+icon(n,cx-16,y+10,.5,on?WH:'#AEB8DC',on?'#B34C05':'#2B3870')+'</g>'+T(cx,y+62,n,12.5,on?WH:'#AEB8DC','middle',{w:on?900:800})+'</g>'}).join('');
+function tabbar(sel){if(LS)return R(-800,-ST,800+LX+74,VH+ST,0,DK,'fill-opacity=".95"')+R(LX+74,-ST,1,VH+ST,0,WH,'opacity=".14"')+TABS.map((n,i)=>{const cx=LX+36,y=10+Math.min(92,(VH-20)/5)*i,on=i===sel;return`<g data-act="tab:${i}">`+R(cx-36,y,72,76,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(cx-29,y+8,58,36,18,OR):'')+icon(n,cx-16,y+10,.5,on?WH:'#AEB8DC',on?'#B34C05':'#2B3870')+'</g>'+T(cx,y+62,n,12.5,on?WH:'#AEB8DC','middle',{w:on?900:800})+'</g>'}).join('');
  let s=R(-800,758,1990,86,0,DK,sel===2||sel===0?'fill-opacity=".9"':'')+R(-800,758,1990,1,0,WH,'opacity=".14"');
  TABS.forEach((n,i)=>{const cx=39+78*i+(i-2)*EX*.46,on=i===sel;s+=`<g data-act="tab:${i}">`+R(cx-39,758,78,86,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(cx-27,766,54,34,17,OR):'')+icon(n,cx-15,768,.47,on?WH:'#AEB8DC',on?'#B34C05':'#2B3870')+'</g>'+T(cx,819,n,11.5,on?WH:'#AEB8DC','middle',{w:on?900:800})+'</g>'});
  return s}
@@ -575,11 +577,11 @@ function show(id,dir=0){const a=cur&&$('#'+cur),b=$('#'+id);if(cur===id)return;c
 // 時計や電池の帯のうしろの色を、画面の上の色にそろえる
 function caps(id){const rc=window.R3&&R3.LOOK&&(id==='race'||id==='home')?R3.LOOK[id==='race'?(Rc||Rp).race.course:HC].top.map(v=>Math.round(v*255)):0,t=rc?`rgb(${rc})`:id==='gp'?'#A9221F':'#17204A';$('#cap0').style.background=document.body.style.background=t;document.documentElement.style.background=t;$('#cap1').style.background=id==='race'?'#3A3E48':DK;$('meta[name=theme-color]').content=rc?'#'+rc.map(v=>v.toString(16).padStart(2,'0')).join(''):t}
 let toastT;function toast(s){const t=$('#toast');t.firstElementChild.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,1800)}
-function modal(y,h,body,anim=true,w=342){const m=$('#modal'),was=m.classList.contains('on'),t=was&&modal.y===y&&modal.h===h?$('#mp').scrollTop:0;m.classList.add('on');$('#mp').innerHTML=`<svg class="full" viewBox="0 0 390 844" style="height:844px"><g class="box" id="mg">${solid(195-w/2,y,w,h)}${body}</g></svg>`;modal.y=y;modal.h=h;fitModal();$('#mp').scrollTop=t;
+function modal(y,h,body,anim=true,w=342){const m=$('#modal'),was=m.classList.contains('on'),t=was&&modal.y===y&&modal.h===h?$('#mp').scrollTop:0;m.classList.add('on');$('#mp').innerHTML=`<svg class="full" viewBox="0 0 390 844" style="height:844px"><g class="box" id="mg">${solid(195-w/2,y,w,h)}${body}</g></svg>`;modal.y=y;modal.h=h;modal.w=w;fitModal();$('#mp').scrollTop=t;
  if(anim&&!was){$('#mbg').animate([{opacity:0},{opacity:.5}],180);$('#mg').animate([{transform:'scale(.9)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:BACK})}}
 // 横向きでは、窓を画面の高さに合わせる。長い窓は、中を上下に動かして読む
 function fitModal(){const m=$('#mp'),s=m.firstElementChild,{y,h}=modal;m.style.cssText='';if(!s)return;s.style.cssText='height:844px';if(!LS){return}
- let k=Math.min(1.08,(VH-14)/(h+6));if(k>=.85){m.style.cssText=`height:844px;transform-origin:0 0;transform:translate(${195-195*k}px,${VH/2-(y+h/2+2)*k}px) scale(${k})`;return}
+ let k=Math.min(1.08+OY/300,(VH-14)/(h+6));if(k>=.85){k=Math.min(k,(390+2*OX-16)/modal.w);m.style.cssText=`height:844px;transform-origin:0 0;transform:translate(${195-195*k}px,${VH/2-(y+h/2+2)*k}px) scale(${k})`;return}
  k=1;m.style.cssText=`overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none`;s.style.cssText=`position:relative;inset:auto;height:${h+24}px`;s.setAttribute('viewBox',`0 ${y-10} 390 ${h+24}`)}
 // 文字を打つ所。押すと、画面の一番上に打つための窓を出す
 function field(i,title){i.readOnly=true;i.tabIndex=-1;i.style.pointerEvents='none';const c=document.createElement('div'),s=i.style,g=getComputedStyle;c.className='fld';const id=i.id;c.onclick=()=>{Snd.play('tap');ask(id)};field[i.id]=title;i.after(c);const q=g(i);c.style.cssText=`left:${q.left};top:${q.top};width:${q.width};height:${q.height}`}
@@ -595,7 +597,7 @@ function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+
  const nm=tw(car.n,14)+tw(car.r,11)+118,nx=195-nm/2;
  // 横向き: 左に名前とロゴ、まん中に車、右に遊ぶボタン
  const q=LS?Math.min(1,(RX-CX)*.53/358):1,U=b=>mv(b,374,504,RX-6,78+OY,q),cc=LS?(CX+56+RX-6-358*q)/2:195;drawHome.cc=cc;
- $('#home').innerHTML=svg(Room.back()+(LS?R(-800,0,1990,120,0,'url(#shT)','opacity=".6"')+R(cc+90,0,900,VH,0,'url(#shR)'):R(-800,440,1990,404,0,'url(#shB)')+R(-800,0,1990,120,0,'url(#shT)','opacity=".55"'))
+ $('#home').innerHTML=svg(Room.back()+(LS?R(-800,-ST,1990,120+ST,0,'url(#shT)','opacity=".6"')+R(cc+90,-ST,900,VH+ST,0,'url(#shR)'):R(-800,440,1990,404,0,'url(#shB)')+R(-800,0,1990,120,0,'url(#shT)','opacity=".55"'))
  +`<rect data-spin="1" data-act="tab:0" x="${-OX}" y="${LS?60:170}" width="${390+2*OX}" height="290" fill="#000" opacity="0"/>`
  +mv(Lf(R(14,46,140,48,24,DK,`fill-opacity=".66" ${st(WH,1,.15)}`)+avatar(P.avatar,12,44,.43)+T(68,66,P.name,14.5,WH,'start',{e:sq(P.name,14.5,78)})+T(68,83,'Lv.'+P.level,11.5,YE)+R(104,75.5,42,7,3.5,WH,'opacity=".18"')+R(104,75.5,Math.max(7,42*P.exp/n),7,3.5,'#7FF0E0')),14,46,CX+4,10)
  +mv(Rt(cbar(162,54,'コイン',P.coins,'hCoin')+cbar(289,54,'ジェム',P.gems,'hGem')),374,54,RX-6,14)
@@ -614,7 +616,7 @@ function coinUp(from){tween(from,P.coins,600,v=>{const t=$('#hCoin text');if(t)t
 const ROWS=[['サウンド',222,[['サウンド','#E8403A','BGM','slider','bgm'],['サウンド',OR,'効果音','slider','se'],['振動','#8F5BFF','振動','toggle','vibration']]],
  ['操作',394,[['操作',TE,'ブーストボタン','seg','boostButton',['右','左'],['right','left']],['ゴール旗','#3F6DF0','レースの視点','seg','camera',['近く','高め'],['follow','top']],['チェック','#1E9E4A','自動で準備完了','toggle','autoReady']]],
  ['アカウント',566,[['メール','#D9930C','お知らせ通知','toggle','notice'],['アカウント','#5E6780','データ引き継ぎ','go','move'],['ロック','#5E6780','利用規約・プライバシー','go','legal']]]];
-function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/2,k=Math.min(.98,w/358);return G(CX+8+(w+10)*n-16*k,y0*k+(n?14:54),k,b)},sec=[];let s=panel(16-EX,104,358+2*EX,86)+Lf(avatar(P.avatar,28,115,.54)+T(102,140,P.name,18)+T(102,160,'ID '+P.id,11,NL,'start',{w:800})+(titleOf()?T(102,178,titleOf(),11,YE):''))
+function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/2,k=Math.min(.98,w/358);return G(CX+8+(w+10)*n-16*k,y0*k+(n?14:54)+OY*.7,k,b)},sec=[];let s=panel(16-EX,104,358+2*EX,86)+Lf(avatar(P.avatar,28,115,.54)+T(102,140,P.name,18)+T(102,160,'ID '+P.id,11,NL,'start',{w:800})+(titleOf()?T(102,178,titleOf(),11,YE):''))
   +Rt(at('ランクエンブレム/'+rankOf(P.rp).n,254,112,.5)+`<g class="round" data-act="edit">`+R(306,132,56,30,15,'url(#edit)',st(WH,1))+T(334,152,'編集',13,WH,'middle')+'</g>');const me=s;
  for(const[t,y,rows]of ROWS){s='';sec.push('');s+=T(22-EX,y,t,13,NL,'start',{D:1})+panel(16-EX,y+10,358+2*EX,46*rows.length,20);
   rows.forEach(([ic,c,lb,k,key,o,vals],i)=>{const cy=y+33+46*i;if(k==='go')s+=`<g data-act="${key}">`+R(16-EX,cy-23,358+2*EX,46,0,'#000','opacity="0"');
@@ -687,9 +689,10 @@ const partKey=c=>{const p=Logic.BY[c.partId];return`パーツ ${CAT[p.slot]}/${p
 const slotNow=()=>Logic.SLOTS[G0.room.round-1];
 const withSel=()=>D.sel?{...D.machine,[slotNow()]:D.sel}:D.machine;
 // 横向きでは、左から 車とそろえたパーツ、性能、カードの順に並べる。q はカードの列の大きさ
+const dY=()=>94+OY*.8;   // 配られたカードの上の端
 const dq=()=>LS?Math.min(1.04,(RX-LX-376)/358):1,dG=(x,y,X,Y,s=1)=>LS?` transform="translate(${X-x*s} ${Y-y*s}) scale(${s})"`:'';
-function draftBase(){const q=dq(),c=dG(374,476,RX-2,94,q);$('#draft').innerHTML=svg(Room.back()+(LS?R(-800,0,1990,150,0,'url(#shT)')+R(LX+170,0,1200,VH,0,'url(#shR)'):R(-800,0,1990,300,0,'url(#shT)')+R(-800,0,1990,240,0,'url(#shT)')+R(-800,380,1990,464,0,'url(#shB)'))+`<rect data-spin="1" x="${-OX}" y="${LS?84:232}" width="${OX+220}" height="${LS?250:150}" fill="#000" opacity="0"/>`
- +`<g id="dHead"></g><g${dG(195,128,(LX+290+RX-66)/2,26,LS?Math.min(1,(RX-LX-360)/330):1)} id="dStep"></g><g${dG(374,178,RX-2,348,q)} id="dPl"></g><g${dG(374,236,RX-2-358*q-10,92)}><g id="dPanel"></g><g id="dStat"></g></g><g${dG(32,378,LX+4,346)} id="dSlot"></g><g${c}><g id="dTitle" class="box"></g></g><g${c} id="dCards"></g><g${c} id="dFoot"></g><g${c} id="dFly"></g>`)}
+function draftBase(){const q=dq(),c=dG(374,476,RX-2,dY(),q);$('#draft').innerHTML=svg(Room.back()+(LS?R(-800,-ST,1990,150+ST,0,'url(#shT)')+R(LX+170,-ST,1200,VH+ST,0,'url(#shR)'):R(-800,0,1990,300,0,'url(#shT)')+R(-800,0,1990,240,0,'url(#shT)')+R(-800,380,1990,464,0,'url(#shB)'))+`<rect data-spin="1" x="${-OX}" y="${LS?84:232}" width="${OX+220}" height="${LS?250:150}" fill="#000" opacity="0"/>`
+ +`<g id="dHead"></g><g${dG(195,128,(LX+290+RX-66)/2,26,LS?Math.min(1,(RX-LX-360)/330):1)} id="dStep"></g><g${dG(374,178,RX-2,348+OY*2,q)} id="dPl"></g><g${dG(374,236,RX-2-358*q-10,dY()-2)}><g id="dPanel"></g><g id="dStat"></g></g><g${dG(32,378,LX+4,346+OY*2)} id="dSlot"></g><g${c}><g id="dTitle" class="box"></g></g><g${c} id="dCards"></g><g${c} id="dFoot"></g><g${c} id="dFly"></g>`)}
 function draftState(old){const r=G0.room;
  if(cur!=='draft'){closeModal();draftBase();
   Object.assign(D,{machine:{},hand:[],sel:null,prev:null,shownT:null,lastSec:null,pkey:'',key:'',soft:'',busy:false,sent:false});show('draft',1)}
@@ -745,7 +748,7 @@ function selectCard(uid){if(D.sent)return;const c=D.hand.find(c=>c.uid===uid);if
  $$('#dCards .card.sel').forEach(e=>e.classList.remove('sel'));const g=$(`#dCards [data-c="${uid}"]`);g.parentNode.append(g);g.getBoundingClientRect();g.firstElementChild.classList.add('sel');
  const m=withSel(),k=m.body?m.body.partId:'';if(k!==D.soft)drawPanel();drawStats(true);if(first)drawFoot()}
 function decide(auto){if(D.sent||!D.sel)return;const pick=G0.room.step==='pick',c=D.sel,slot=slotNow();D.sent=true;D.busy=true;Net.send(pick?{type:'pick',uid:c.uid}:{type:'swap',giveUid:D.machine[slot].uid,takeUid:c.uid});
- if(!auto)Snd.play('decide');const idx=G0.room.round-1,[x,y,s]=cardPos(D.hand.indexOf(c)),g=$(`#dCards [data-c="${c.uid}"]`),k=44/160/s,[sx,sy]=LS?[(LX+4+50*idx-(RX-2-374*dq()))/dq(),(346-(94-476*dq()))/dq()]:[32-EX*.5+50*idx,378],tx=(sx+(44-110*k*s)/2-x)/s,ty=(sy-y)/s,el=g.firstElementChild;el.classList.remove('sel');
+ if(!auto)Snd.play('decide');const idx=G0.room.round-1,[x,y,s]=cardPos(D.hand.indexOf(c)),g=$(`#dCards [data-c="${c.uid}"]`),k=44/160/s,[sx,sy]=LS?[(LX+4+50*idx-(RX-2-374*dq()))/dq(),(346+OY*2-(dY()-476*dq()))/dq()]:[32-EX*.5+50*idx,378],tx=(sx+(44-110*k*s)/2-x)/s,ty=(sy-y)/s,el=g.firstElementChild;el.classList.remove('sel');
  D.machine={...D.machine,[slot]:c};D.sel=null;$('#dFly').append(g);
  el.animate([{transform:'translateY(-6px)'},{transform:`translate(${tx}px,${ty}px) scale(${k})`}],{duration:360,easing:OUT,fill:'forwards'}).onfinish=()=>{g.remove();D.busy=false;if(cur==='draft'){drawPanel();drawSlots(true)}};
  exitCards();drawFoot()}
@@ -759,7 +762,7 @@ function draftFrame(){const r=G0.room;if(!r||r.phase!=='draft'||!$('#dRing'))ret
 const DPR=Math.min(3,Math.max(1.5,window.devicePixelRatio||1)),DOTC=[RE,OR,TE,YE];
 
 /* ---------- レース: はじまり ---------- */
-let Rc=null,Rp=null;const cv=$('#cv'),cx=cv.getContext('2d');function sizeCv(){const w=390+2*OX;cv.width=w*DPR;cv.height=VH*DPR;for(const e of[cv,$('#gl')]){e.style.left=-OX+'px';e.style.width=w+'px'}}sizeCv();
+let Rc=null,Rp=null;const cv=$('#cv'),cx=cv.getContext('2d');function sizeCv(){const w=390+2*OX;cv.width=w*DPR;cv.height=VH*DPR;for(const e of[cv,$('#gl')]){e.style.left=-OX+'px';e.style.width=w+'px'}const g=$('#gl');g.style.top=-ST+'px';g.style.height=VH+ST+'px'}sizeCv();
 const LAP=Logic.LAP;let mapPts=[];
 const MAPS=['M290 140 C276 140 274 120 284 110 L300 92 C306 84 302 70 312 64 C326 56 344 62 350 76 C356 92 340 98 346 112 C352 128 360 140 344 146 C330 150 304 140 290 140 Z','M286 138 C272 136 270 118 280 108 L318 68 C328 58 350 60 357 74 C363 88 356 98 346 108 L320 136 C310 146 298 140 286 138 Z','M286 142 C270 138 274 122 288 118 C300 114 298 106 286 101 C272 95 276 75 291 74 C305 73 304 61 317 60 C333 59 337 74 328 82 C319 91 333 98 345 94 C359 90 365 106 354 114 C343 121 355 132 344 140 C331 149 302 146 286 142 Z','M288 142 C272 137 279 119 291 112 C301 106 288 92 296 77 C304 61 323 58 331 70 C337 79 351 76 357 88 C363 102 345 106 347 118 C350 134 340 146 322 140 C308 136 300 146 288 142 Z','M282 140 C275.9 136.9 274.6 124.8 276 118 C277.4 111.2 288.6 106.8 290 100 C291.4 93.2 282.0 84.5 284 78 C286.0 71.5 296.2 62.0 302 62 C307.8 62.0 316.3 71.9 318 78 C319.7 84.1 310.0 92.9 312 98 C314.0 103.1 323.5 109.0 330 108 C336.5 107.0 345.2 91.3 350 92 C354.8 92.7 359.4 105.5 358 112 C356.6 118.5 349.8 125.9 342 130 C334.2 134.1 322.2 134.3 312 136 C301.8 137.7 288.1 143.1 282 140 Z','M280 136 C272.9 128.9 277.7 111.2 278 100 C278.3 88.8 277.2 76.5 282 70 C286.8 63.5 299.9 60.6 306 62 C312.1 63.4 317.3 71.5 318 78 C318.7 84.5 309.0 94.2 310 100 C311.0 105.8 318.9 112.0 324 112 C329.1 112.0 338.0 106.8 340 100 C342.0 93.2 334.0 78.1 336 72 C338.0 65.9 347.9 60.9 352 64 C356.1 67.1 359.3 78.8 360 90 C360.7 101.2 362.8 121.2 356 130 C349.2 138.8 332.9 141.0 320 142 C307.1 143.0 287.1 143.1 280 136 Z','M290 144 C281.5 141.6 275.0 132.4 276 128 C277.0 123.6 289.2 119.0 296 118 C302.8 117.0 312.3 123.7 316 122 C319.7 120.3 321.7 111.4 318 108 C314.3 104.6 300.5 105.7 294 102 C287.5 98.3 279.0 90.4 280 86 C281.0 81.6 291.8 75.3 300 76 C308.2 76.7 321.2 89.7 328 90 C334.8 90.3 341.0 82.8 340 78 C339.0 73.2 321.3 65.7 322 62 C322.7 58.3 337.5 53.3 344 56 C350.5 58.7 359.3 69.8 360 78 C360.7 86.2 349.0 95.2 348 104 C347.0 112.8 357.7 123.5 354 130 C350.3 136.5 336.9 139.6 326 142 C315.1 144.4 298.5 146.4 290 144 Z','M280 128 C273.5 118.1 278.6 93.9 280 84 C281.4 74.1 282.6 72.0 288 70 C293.4 68.0 306.2 73.4 312 72 C317.8 70.6 315.5 63.4 322 62 C328.5 60.6 343.9 60.9 350 64 C356.1 67.1 359.7 75.2 358 80 C356.3 84.8 343.7 87.2 340 92 C336.3 96.8 333.3 103.6 336 108 C338.7 112.4 353.3 112.9 356 118 C358.7 123.1 358.5 133.9 352 138 C345.5 142.1 330.2 143.7 318 142 C305.8 140.3 286.5 137.9 280 128 Z','M282 142 C274.2 135.5 276.6 111.5 280 104 C283.4 96.5 297.9 104.8 302 98 C306.1 91.2 298.9 70.1 304 64 C309.1 57.9 326.6 57.9 332 62 C337.4 66.1 331.6 82.6 336 88 C340.4 93.4 354.3 87.9 358 94 C361.7 100.1 362.8 118.6 358 124 C353.2 129.4 335.4 122.9 330 126 C324.6 129.1 334.2 139.3 326 142 C317.8 144.7 289.8 148.5 282 142 Z','M296 142 C289.5 140.3 279.7 130.5 278 122 C276.3 113.5 281.9 102.2 286 92 C290.1 81.8 296.6 65.1 302 62 C307.4 58.9 313.2 74.7 318 74 C322.8 73.3 325.2 57.3 330 58 C334.8 58.7 341.2 69.5 346 78 C350.8 86.5 358.7 100.2 358 108 C357.3 115.8 347.4 123.3 342 124 C336.6 124.7 330.4 110.6 326 112 C321.6 113.4 321.1 126.9 316 132 C310.9 137.1 302.5 143.7 296 142 Z','M284 134 C278.6 127.9 276.0 114.5 278 108 C280.0 101.5 295.3 101.4 296 96 C296.7 90.6 281.3 82.1 282 76 C282.7 69.9 293.2 61.0 300 60 C306.8 59.0 319.3 64.6 322 70 C324.7 75.4 313.6 87.6 316 92 C318.4 96.4 330.9 98.7 336 96 C341.1 93.3 341.9 76.7 346 76 C350.1 75.3 359.0 85.2 360 92 C361.0 98.8 356.8 111.6 352 116 C347.2 120.4 334.4 114.3 332 118 C329.6 121.7 341.7 133.6 338 138 C334.3 142.4 319.2 144.7 310 144 C300.8 143.3 289.4 140.1 284 134 Z','M280 120 C278.3 111.5 282.6 98.1 288 92 C293.4 85.9 306.6 89.1 312 84 C317.4 78.9 314.2 65.7 320 62 C325.8 58.3 339.2 58.3 346 62 C352.8 65.7 360.0 77.2 360 84 C360.0 90.8 347.4 95.2 346 102 C344.6 108.8 354.0 117.2 352 124 C350.0 130.8 340.1 141.7 334 142 C327.9 142.3 322.1 126.0 316 126 C309.9 126.0 304.1 143.0 298 142 C291.9 141.0 281.7 128.5 280 120 Z'];
 const mapOf=i=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',MAPS[i]);const n=p.getTotalLength(),a=[];for(let i=0;i<=600;i++){const q=p.getPointAtLength(n*i/600);a.push([q.x,q.y])}return a};
@@ -894,7 +897,7 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
  p[1]+=n1*sk;p[0]+=n2*sk;l[1]+=n2*sk*.6;
  const fov=66+Rc.spd*13+Rc.bst*13+Rc.kick*5,roll=C0.dy*.026+C0.c*.030+n2*sk*.05;
  for(const q of Rc.parts){q.t+=dt;q.d+=q.vd*dt;q.u+=q.vu*dt;q.h+=q.vh*dt;q.vh-=q.g*dt;if(q.h<.05&&q.g){q.h=.05;q.vh*=-.35}q.vu*=1-dt*2;q.vd*=1-dt*1.5}Rc.parts=Rc.parts.filter(q=>q.t<q.l);while(Rc.skids.length&&Rc.skids[0][0][0]<myD-16)Rc.skids.shift();
- R3.size(390+2*OX,VH,Rq);
+ R3.size(390+2*OX,VH+ST,Rq);
  R3.frame({t:ts,camD:myD,cam:{pos:p,look:l,roll,fov},laps:r.laps,cars,carts,got:near,skids:Rc.skids,blur:cl((Rc.spd-.62)*.10+Rc.bst*.13+Rc.kick*.05,0,.26)*(intro<1||ft?0:1),flash:Rc.flash*.5,center:[195,VH*.37],
   parts:(bill,quad,at)=>{const F=cl(me.v,0,70);
    // 風に流れる、雪や花びらや砂。速いほど長く伸びる
@@ -972,6 +975,11 @@ function relayout(){if(!cur)return;sizeCv();if($('#modal').classList.contains('o
  else if(cur==='draft'&&G0.room&&G0.room.phase==='draft'){draftBase();D.pkey='';drawHead();drawPlayers();if(!D.busy){const d=D.sent,s=D.sel,h=D.hand;draftHand({hand:h,machine:D.machine});D.sent=d;if(d)$('#dCards').innerHTML='';else if(s)selectCard(s.uid);drawFoot()}}
  else if(cur==='settings')drawSettings();else refresh()}
 addEventListener('resize',fitApp);addEventListener('orientationchange',()=>setTimeout(fitApp,300));fitApp();
+// iPad は、開いた直後に小さめの大きさを返し、あとで変わったことを知らせないことがある。何度か見なおす
+if(window.ResizeObserver)new ResizeObserver(fitApp).observe(document.documentElement);
+if(window.visualViewport)visualViewport.addEventListener('resize',fitApp);
+for(const n of['pageshow','focus'])addEventListener(n,fitApp);document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const ms of[0,300,900])setTimeout(fitApp,ms)});
+for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp,2000);
 (function loop(){if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}requestAnimationFrame(loop)})();
 </script>
 <script src="assets/world3d.js"></script>

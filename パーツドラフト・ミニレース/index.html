@@ -206,7 +206,13 @@ const sum=m=>{const s=stats(m);return STATS.reduce((a,k)=>a+s[k],0)};
 function mainValue(card){const p=BY[card.partId];return p.base?Math.max(...STATS.map(k=>p.base[k])):p.main.value+RB[card.rarity]}
 function totalRarity(machine){const c={};let best=null;for(const s of SLOTS)if(machine[s])c[machine[s].rarity]=(c[machine[s].rarity]||0)+1;
  for(const r of RO)if(c[r]&&(!best||c[r]>=c[best]))best=r;return best}
-function deal(seed,round,seat){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]),out=[];
+// ボディの手札は、その人が持っている車だけから配る。はじめの3台は、だれでも持っている
+const BODY0=['body_wedge','body_sprinter','body_box'];
+const garage=a=>PARTS.filter(p=>p.slot==='body'&&(BODY0.includes(p.id)||Array.isArray(a)&&a.includes(p.id))).map(p=>p.id);
+// まわってきた手札に持っていない車があったら、くせはそのままで、持っている車に替える
+function ownHand(hand,cars,mine,seed){const r=rng(seed),used=[mine];for(const c of hand)if(cars.includes(c.partId))used.push(c.partId);
+ return hand.map(c=>{if(cars.includes(c.partId))return c;const l=cars.filter(k=>!used.includes(k)),q=l.length?l:cars,partId=q[Math.floor(r()*q.length)];used.push(partId);return{...c,partId}})}
+function deal(seed,round,seat,cars){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]&&(round>1||!cars||cars.includes(p.id))),out=[];
  for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}
   out.push({uid:`c_${round}${seat}${i}`,partId,rarity,q:Math.floor(r()*QUIRK.length)})}return out}
 function autoPick(hand){let b=hand[0];for(const c of hand)if(mainValue(c)>mainValue(b))b=c;return b}
@@ -337,7 +343,7 @@ class Room{
  constructor(o){Object.assign(this,{code:o.code,seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
   this.seats=[];this.phase='lobby';this.round=0;this.step=null;this.deadline=0;this.next=null;this.born=o.now;this.R=rng(mix(this.seed,77));this.closed=false;this.lastSnap=0}
  color(av){const used=this.seats.map(s=>s.color);return used.includes(av)||av>3?[1,2,0,3].find(c=>!used.includes(c)):av}
- addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
+ addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
   this.seats.push(s);this.renum();return s}
  renum(){this.seats.forEach((s,i)=>s.seat=i+1)}
  addBot(){const b=BOTS.find(b=>!this.seats.some(s=>s.name===b.name&&s.bot))||BOTS[0];this.addSeat({playerId:'bot_'+b.avatar,name:b.name,avatar:b.avatar,bot:true,skill:b.skill})}
@@ -369,10 +375,10 @@ class Room{
    case'leave':this.leave(pid,now)}}
  take(s,c,now){const slot=SLOTS[this.round-1];s.machine={...s.machine,[slot]:c};s.rest=s.hand.filter(x=>x!==c);s.status='done';this.send(s,{type:'machine',machine:s.machine},now);this.state(now)}
  startRound(r,now){this.phase='draft';this.round=r;this.step='pick';this.deadline=now+PICK;
-  for(const s of this.seats){s.hand=deal(this.seed,r,s.seat);s.status='picking';s.botAt=now+2500+this.R()*7500}
+  for(const s of this.seats){s.hand=deal(this.seed,r,s.seat,s.cars);s.status='picking';s.botAt=now+2500+this.R()*7500}
   this.state(now);for(const s of this.seats)this.send(s,{type:'deal',hand:s.hand,machine:s.machine},now)}
  startPass(now){this.step='pass';this.deadline=now+PASS;const n=this.seats.length,rest=this.seats.map(s=>s.rest);
-  this.seats.forEach((s,i)=>{s.hand=rest[(i+n-1)%n];s.status='picking';s.botAt=now+1500+this.R()*3500});
+  this.seats.forEach((s,i)=>{s.hand=rest[(i+n-1)%n];if(this.round===1&&s.cars)s.hand=ownHand(s.hand,s.cars,s.machine.body.partId,mix(this.seed,s.seat,9));s.status='picking';s.botAt=now+1500+this.R()*3500});
   this.state(now);for(const s of this.seats)this.send(s,{type:'pass',hand:s.hand,machine:s.machine},now)}
  startMsg(){return{type:'raceStart',startAt:this.startAt,seed:this.seed,course:this.course,machines:this.machines,inputs:this.race.inputs}}
  startRace(now){this.phase='race';this.step=null;this.startAt=now+4600;
@@ -403,7 +409,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,deal,autoPick,bestCard,segAt,Race,predict,Room,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -580,20 +586,20 @@ const Net={ws:null,room:null,off:0,seen:false,
  now(){return Date.now()+(this.room?0:this.off)},
  connect(){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);
   return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},1500);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
-   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
+   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
    w.onmessage=e=>{const m=JSON.parse(e.data);if(m.now){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
    w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(G0.room&&!this.room&&G0.room.phase!=='result')this.retry(0)}})},
  retry(n){if(!G0.room)return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(G0.room&&!(await this.connect()))this.retry(n+1)},2000)},
  local(o){this.stop();const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
-  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
+  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
  stop(){clearInterval(this.iv);this.room=null},
  raw(m){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))},
  send(m){if(this.room)this.room.on(this.pid,m,Date.now());else if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
 
 async function start(mode,o={}){G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,course:gpCourse(gpState().g.race)});return}const net=await Net.connect();
- if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4});else Net.local({mode:'private',maxPlayers:4})}
- if(mode==='match'){if(net)Net.send({type:'quickMatch'});else Net.local({mode:'match',botJoin:650})}
- if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code});else toast('サーバーにつながっていないため、ルームに入れません')}}
+ if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4})}
+ if(mode==='match'){if(net)Net.send({type:'quickMatch',cars:myBodies()});else Net.local({mode:'match',botJoin:650})}
+ if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code,cars:myBodies()});else toast('サーバーにつながっていないため、ルームに入れません')}}
 function onMsg(m){switch(m.type){
  case'roomState':{const old=G0.room;G0.room=m.room;G0.you=m.you;if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft')draftState(old);break}
  case'deal':case'pass':draftHand(m);break;

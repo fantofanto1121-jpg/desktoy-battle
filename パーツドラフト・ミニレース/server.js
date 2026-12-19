@@ -47,7 +47,8 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
  let origin=null;try{origin=req.headers.origin&&new URL(req.headers.origin).host}catch{origin='?'}
  if(online>=500||rooms.size>=300||origin&&origin!==req.headers.host)return sock.destroy();online++;sock.once('close',()=>online--);
  const conn=accept(req,sock,text=>{const t=Date.now();quota=Math.min(60,quota+(t-qt)*.06);qt=t;if(--quota<0)return;let m;try{m=JSON.parse(text)}catch{return}try{handle(m)}catch(e){console.error(e)}},()=>{if(me&&me.conn===conn){me.conn=null;friends.off(me);if(me.room)me.room.offline(pid,Date.now());else clients.delete(pid)}});
- const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(7,m.flame|0))};
+ const own=m=>{if(Array.isArray(m.cars))me.cars=Logic.garage(m.cars)};
+ const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(7,m.flame|0));own(m)};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
   if(m.type==='hello'){if(pid||!/^p_\w{1,40}$/.test(m.pid))return;pid=m.pid;me=clients.get(pid)||{room:null};const old=me.conn;me.conn=conn;if(old)old.end();me.name=clean(m.name);look(m);clients.set(pid,me);
    conn.send({type:'welcome',now});if(me.room&&!(rooms.get(me.room.code)===me.room&&me.room.rejoin(pid,now)))me.room=null;return}
@@ -55,7 +56,8 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(friends.on(me,pid,m,x=>conn.send({...x,now:Date.now()})))return;
   if(m.type==='profile'){me.name=clean(m.name);look(m);return}
   if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));conn.send({type:'board',course:k,list:top(me.uid,k),now});return}
-  const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
+  const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
+  if(/^(createRoom|joinRoom|quickMatch)$/.test(m.type))own(m);
   if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4))));
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
   else if(m.type==='quickMatch')enter([...rooms.values()].find(r=>r.mode==='match'&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||newRoom('match',4));

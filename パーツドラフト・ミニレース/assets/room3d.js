@@ -7,9 +7,12 @@ const Room=(()=>{
  const D0=20,YAW=Math.PI-.72;
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
- const spot=()=>{if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:LOOKS[P.car],ring:P.ring};
+ const spot=()=>{if(LS){   // 横向き: 高さ400 の座標
+   if(cur==='home')return{x:drawHome.cc,y:232,dist:11.6,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
+   if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200,dist:12.2,h:2.6,c:HC,cfg:LOOKS[car],ring:P.ring}}
+  if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:LOOKS[P.car],ring:P.ring};
   if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:LOOKS[car],ring:P.ring};
-  if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:117-EX*.5,y:318,dist:18.6,h:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
+  if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232:318,dist:LS?16:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
   return null};
  const R0={bump:0,LOOKS,
   show(i){car=i},
@@ -23,10 +26,10 @@ const Room=(()=>{
    const dt=Math.min(.1,(now-last)/1000);last=now;if(R3.course!==s.c)R3.useCourse(s.c);
    if(!hold){vy*=Math.exp(-dt*2.6);yaw+=(vy+.22)*dt}
    if(R0.bump>0){y0=.001;R0.v=2.6*R0.bump;R0.bump=0}if(y0){R0.v-=15*dt;y0+=R0.v*dt;if(y0<=0){if(R0.v<-1.1){y0=.001;R0.v*=-.32}else y0=0}}
-   const k=view?1-Math.exp(-dt*9):1,v=view||(view={});let mv=0;for(const q of['x','y','dist','h']){const a=v[q]===undefined?s[q]:v[q];v[q]=a+(s[q]-a)*k;if(Math.abs(v[q]-s[q])>.02)mv=1}v.mv=mv;
+   if(view&&view.H!==VH)view=null;const k=view?1-Math.exp(-dt*9):1,v=view||(view={H:VH});let mv=0;for(const q of['x','y','dist','h']){const a=v[q]===undefined?s[q]:v[q];v[q]=a+(s[q]-a)*k;if(Math.abs(v[q]-s[q])>.02)mv=1}v.mv=mv;
    const w=390+2*OX,g=R3.at(D0,0).slice(),p=R3.at(D0-v.dist,0).slice(0,3);p[1]=g[1]+v.h;
-   R3.size(w,844,Rq);
-   R3.frame({t:now/1000,camD:D0-v.dist+10,laps:1,cam:{pos:p,look:[g[0],g[1]+.95,g[2]],roll:0,fov:59.5,sh:[(v.x-195)/(w/2),1-v.y/422]},carts:[],got:()=>true,skids:[],blur:0,ring:{d:D0,u:0,n:s.ring,a:yaw,car:s.cfg?1-Math.min(.7,y0):0},
+   R3.size(w,VH,Rq);
+   R3.frame({t:now/1000,camD:D0-v.dist+10,laps:1,cam:{pos:p,look:[g[0],g[1]+.95,g[2]],roll:0,fov:LS?32:59.5,sh:[(v.x-195)/(w/2),1-v.y/(VH/2)]},carts:[],got:()=>true,skids:[],blur:0,ring:{d:D0,u:0,n:s.ring,a:yaw,car:s.cfg?1-Math.min(.7,y0):0},
     cars:s.cfg?[{d:D0,u:0,h:.345+y0,yaw,pitch:0,roll:0,spin:0,steer:-.45,al:1,br:0,...s.cfg}]:[],parts:()=>{}})}};
  addEventListener('pointerdown',e=>{if(!R3.ok||hold||!e.target.closest||!e.target.closest('[data-spin]'))return;hold={id:e.pointerId,x:rx(e),t:performance.now(),sum:0};vy=0});
  addEventListener('pointermove',e=>{if(!hold||e.pointerId!==hold.id)return;const x=rx(e),d=x-hold.x,t=performance.now(),dt=Math.max(8,t-hold.t)/1000;hold.x=x;hold.t=t;hold.sum+=Math.abs(d);yaw-=d*.0105;vy+=(-d*.0105/dt-vy)*.4;

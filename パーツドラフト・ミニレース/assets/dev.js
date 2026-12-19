@@ -41,7 +41,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(
  case'resetGo':{const o={};for(const q of['id','uid','name','avatar','friends','settings'])o[q]=P[q];Dev.load(JSON.stringify(o));break}
  case'off':Dev.s.on=Dev.s.auto=Dev.s.fps=0;Dev.keep();drawSettings();show('settings',-1);toast('開発者モードを閉じました')}}
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else if(a==='again'&&G0.last==='dev'){const c=devAct.c;goHome();setTimeout(()=>devAct('race:'+c),300)}else a0(a)};
- const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',Lf(`<g data-act="dev:tap">${R(62,50,76,44,0,'#000','opacity="0"')}</g>`)+(Dev.s.on?Rt(sbtn('dev:open',258,60,116,32,'開発者モード','navy',12.5)):''));};
+ const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(Lf(`<g data-act="dev:tap">${R(62,50,76,44,0,'#000','opacity="0"')}</g>`),66,50,CX+12,4)+(Dev.s.on?mv(Rt(sbtn('dev:open',258,60,116,32,'開発者モード','navy',12.5)),258,60,CX+90,14):''));};
  // 自動運転で走ったタイムは、自己ベストに残さない
  const f0=taFinish;taFinish=()=>{if(Rc.devAuto)setTimeout(()=>{if(cur==='race'){goHome('ta');toast('自動運転の記録は残りません')}},600);else f0()}}
 

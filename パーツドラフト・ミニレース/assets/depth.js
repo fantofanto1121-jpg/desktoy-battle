@@ -114,7 +114,7 @@ function drawTa(){const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntri
  b+=T(22,y+10,'走るマシン',14,WH,'start',{D:1})+T(370,y+10,'図鑑にあるパーツから選べます',11,NL,'end',{w:800});y+=22;
  Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
- page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / 16`,12.5,YE,'end'),bgOf(c),btn('taGo',16-EX*.5,768,358+EX,52,r.t?'自分の記録と走る':'1周走る','primary',20))}
+ page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / 16`,12.5,YE,'end'),bgOf(c),footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
 let taPick={};
 function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],W=100,H=98;let b=T(195,102,'ボディをえらぶ',19,WH,'middle',{D:1});
  ps.forEach((p,i)=>{const x=40+W*(i%3)+5*(i%3),y=118+(H+6)*(i/3|0),on=p.id===now;b+=`<g class="round" data-act="taSet:${p.id}:N">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+fit(partKey({partId:p.id}),x+18,y-6,64)+T(x+W/2,y+63,p.name,11,WH,'middle',{e:sq(p.name,11,92)})+Logic.STATS.map((k,j)=>T(x+8+23*j,y+77,SHORT[k][0],8,NL,'start',{w:800})+T(x+8+23*j,y+91,p.base[k],12,p.base[k]>=7?YE:WH,'start',{D:1})).join('')+'</g>'});

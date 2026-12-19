@@ -46,7 +46,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v;switch(k){
  case'resetGo':{const o={};for(const q of['id','uid','pid','name','avatarBreed','friends','settings'])o[q]=P[q];Dev.load(JSON.stringify(o));break}
  case'off':Dev.s.on=Dev.s.fps=0;Dev.s.day='';Dev.keep();devDayNow();daylight();drawSettings();show('settings');toast('開発者モードを閉じました')}}
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else a0(a)};
- const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',`<g data-act="dev:tap">${R(124,48,142,50,0,WH,'opacity="0"')}</g>`+(Dev.s.on?Rt(btn('dev:open',282,56,92,32,'開発者','cream',12.5)):''))}}
+ const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(`<g data-act="dev:tap">${R(124,48,142,50,0,WH,'opacity="0"')}</g>`,124,48,CX+4,2)+(Dev.s.on?mv(Rt(btn('dev:open',282,56,92,32,'開発者','cream',12.5)),282,56,CX+150,14):''))}}
 
 /* fps */
 {const e=document.createElement('div');e.id='devFps';e.style.cssText="position:absolute;left:160px;width:70px;top:22px;padding:3px 0;text-align:center;font:800 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;background:rgba(59,46,28,.72);border-radius:9px;pointer-events:none;z-index:4000;display:none";$('#app').append(e);

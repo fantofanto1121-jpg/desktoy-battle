@@ -521,7 +521,7 @@ let modalId='';function modal(id,y,h,body){const m=$('#modal'),was=modalId===id;
 function closeModal(){modalId='';$('#modal').classList.remove('on');$('#mp').innerHTML=''}
 const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(336,y+30,16,'#F1ECE1')+icon('閉じる',327,y+21,.28,INK,2.2)+'</g>';
 function tween(from,to,ms,f){const t0=performance.now();(function k(){const p=Math.min(1,(performance.now()-t0)/ms),e=1-(1-p)**3;f(from+(to-from)*e);if(p<1)requestAnimationFrame(k)})()}
-const dayPart=()=>{const h=new Date().getHours();return h>=6&&h<17?'':h>=17&&h<19?'eve':'night'};
+const dayPart=()=>{if(window.devDay)return devDay==='day'?'':devDay;const h=new Date().getHours();return h>=6&&h<17?'':h>=17&&h<19?'eve':'night'};
 function daylight(){const d=dayPart();for(const id of['home','garden'])for(const c of['eve','night'])$('#'+id).classList.toggle(c,c===d);if($('#homeBg')&&daylight.d!==d)setBg();if(daylight.d!==d){daylight.d=d;homeUi();if(cur)caps(cur)}}
 const asleep=()=>{const d=new Date();return Logic.inSleep(d.getHours()*60+d.getMinutes(),V.g.sleepFrom,V.g.sleepTo)};
 
@@ -803,6 +803,7 @@ let lastT=performance.now(),slow=0,gust=performance.now()+rnd(12000,20000),cloud
 <script src="assets/scenery.js"></script>
 <script src="assets/screens.js"></script>
 <script src="assets/collect.js"></script>
+<script src="assets/dev.js"></script>
 <script>
 for(const n of[bgN('home_'+HT()),'logo','sit_sh','loaf_sh','cloud0','cloud1','cloud2','loaf_kuro','i_zabuton','i_bowl','i_furin','i_niboshi','i_niboshi_gold','face_'+CAT_ID[P.avatarBreed],...['saba','mike','chatora'].flatMap(c=>['tail','body','head'].map(k=>`sit_${c}_${k}`))])Load.wait.push(loadArt(n).ok);
 let got=0;for(const w of Load.wait)w.then(()=>Load.to(.3+.55*++got/Load.wait.length));

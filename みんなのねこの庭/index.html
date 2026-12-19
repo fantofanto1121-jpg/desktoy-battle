@@ -530,10 +530,10 @@ function onMsg(m){const g=V.g;if(!g&&m.type!=='gardenState')return;switch(m.type
    if(first&&Fr.want){Net.raw({type:'frInvite',id:Fr.want});Fr.want=null}if(pend==='create'){pend=null;roomModal()}else if(pend==='join'){pend=null;closeModal();openGarden()}save();break}
  case'members':V.members=m.members;V.g.title=m.title;V.me=m.members.find(x=>x.id===V.me.id)||V.me;syncCursors();drawInfo();homeUi();if(modalId==='room')roomModal();save();break;
  case'itemChanged':{const i=g.placed.findIndex(p=>p.uid===m.item.uid);if(m.removed){if(i>=0){for(const v of g.visitors)if(v.uid===m.item.uid){const c=Logic.catPos(g,v);v.x=c.x;v.y=c.y;v.uid=null}g.placed.splice(i,1)}if(sel&&sel.uid===m.item.uid)deselect();itemGone(m)}
-   else{if(i>=0)g.placed[i]=m.item;else g.placed.push(m.item);if(sel&&sel.uid===m.item.uid&&m.item.lockedBy!==V.me.id&&sel.granted)deselect();if(i<0)newItem=m.item.uid}syncGarden();newItem=null;homeSub();save();break}
+   else{if(i>=0)g.placed[i]=m.item;else g.placed.push(m.item);if(sel&&sel.uid===m.item.uid&&m.item.lockedBy!==V.me.id&&sel.granted)deselect();if(i<0)newItem=m.item.uid}syncGarden();newItem=null;if(i<0&&!m.removed&&wantSel===m.item.itemId&&editOn){wantSel=null;select(m.item.uid)}homeSub();save();break}
  case'lockGranted':if(sel&&sel.uid===m.uid)sel.granted=true;break;
  case'lockDenied':{if(sel&&sel.uid===m.uid)deselect();syncGarden();shake(m.uid);break}
- case'placeDenied':if(m.reason==='money')cardShake(m.itemId);else toast(m.reason==='full'?'これ以上は置けません':m.reason==='edit'?'この庭では、もようがえができません':'ここには置けません');ghostEnd(true);break;
+ case'placeDenied':wantSel=null;if(m.reason==='money')cardShake(m.itemId);else toast(m.reason==='full'?'これ以上は置けません':m.reason==='edit'?'この庭では、もようがえができません':'ここには置けません');ghostEnd(true);break;
  case'visitors':g.visitors=m.visitors;syncGarden();save();break;
  case'catArrive':g.visitors=g.visitors.filter(v=>v.catId!==m.visitor.catId);g.visitors.push(m.visitor);if(g.visits){g.visits[m.visitor.catId]=m.n;g.met[m.visitor.catId]=m.met}syncGarden();drawCount();if(S.notifyVisit)toast(Logic.CB[m.visitor.catId].name+'が遊びに来ました');save();break;
  case'catLeave':g.visitors=g.visitors.filter(v=>v.catId!==m.catId);leavers.push(m);g.gifts=m.gifts;g.exp=m.exp;g.level=m.level;if(m.up)toast(`庭がLv.${m.level}になりました`);syncGarden();drawCount();homeUi();save();break;
@@ -588,7 +588,7 @@ const fish=[{a:2.6,e:'#fish1',k:.5},{a:5.1,e:'#fish2',k:.72},{a:.7,e:'#fish3',k:
 function fishTick(dt){for(const f of fish){const rx=56*f.k,ry=22*f.k,dx=-rx*Math.sin(f.a),dy=ry*Math.cos(f.a),v=Math.hypot(dx,dy);f.a+=11*dt/v;const l=dx<0?1:-1,r=Math.max(-40,Math.min(40,-Math.atan2(dy,Math.abs(dx))*57.3));$(f.e).setAttribute('transform',`translate(${(284+rx*Math.cos(f.a)).toFixed(2)} ${(304+ry*Math.sin(f.a)).toFixed(2)}) scale(${l} 1) rotate(${r.toFixed(1)})`)}}
 
 /* ---------- 庭: 家具、ねこ、おみやげ ---------- */
-const els={items:new Map(),cats:new Map(),gifts:new Map(),frames:new Map(),curs:new Map()};let leavers=[],sel=null,newItem=null,editOn=true,ghost=null;
+const els={items:new Map(),cats:new Map(),gifts:new Map(),frames:new Map(),curs:new Map()};let leavers=[],sel=null,newItem=null,editOn=false,wantSel=null,ghost=null;
 function resetField(){$('#field').innerHTML='';$('#curs').innerHTML='';$('#glow').innerHTML='';for(const k in els)els[k].clear();leavers=[]}
 // 地面のタイル。大きな1枚の絵から、置いた場所の部分を切り出すので、並べると柄が続く。となりのない側にだけ石や丸太のふちを並べる。m は 上1 右2 下4 左8 のとなりの有無
 const RIM={tile_pond:[0,6,10.5,25],tile_gravel:[6,4,8,27],tile_flower:[10,3,8.5,25]},TP=14,TS=2.5;   // ふちの絵の番号、種類の数、間かく、大きさ
@@ -651,23 +651,31 @@ const says=new Map();function speak(m){if(cur!=='garden'&&m.playerId!=='p_mina')
  d.innerHTML=`<svg width="390" height="844">${body}</svg>`;$('#curs').append(d);says.set(who.id,d);d.animate([{transform:'scale(.6)'},{transform:'scale(1.05)'},{transform:'none'}],260);setTimeout(()=>d.animate([{opacity:1},{opacity:0}],{duration:160,fill:'forwards'}).onfinish=()=>d.remove(),3000)}
 
 /* ---------- 庭: 上の表示と下のシート ---------- */
-function drawGUi(){$('#gUi').innerHTML=status(WH)+G(-HX,0,1,'<g id="info"></g><g id="cnt"></g>')+G(HX,0,1,cbar(278,50,'にぼし',shown.niboshi,0,'gNi')+[['カメラ','camera'],['ずかん','book'],['もようがえ','edit']].map(([n,a],i)=>{const y=160+62*i;return`<g class="round" data-act="${a}" id="rb${i}">`+CW(358,y+3,22)+C(358,y,22,i===2&&editOn?'#6E9B57':PAPER,'class="rbc"')+icon(n,346,y-12,.375,i===2&&editOn?WH:INK)+'</g>'}).join(''));drawInfo();drawCount()}
+function drawGUi(){$('#gUi').innerHTML=status(WH)+G(-HX,0,1,'<g id="info"></g><g id="cnt"></g>')+G(HX,0,1,cbar(278,50,'にぼし',shown.niboshi,0,'gNi')+'')+'<g id="dock"></g>';drawInfo();drawCount();drawDock()}
+// 下のボタン。眺めているときは4つ、もようがえ中は「できた」だけを出す
+function drawDock(){const e=$('#dock');if(!e)return;e.innerHTML=editOn?G(HX,0,1,`<g class="round" data-act="edit">`+SW(294,105,84,34,17)+R(294,102,84,34,17,'#6E9B57')+L('M309 119 L314 124 L322 113',WH,2.6)+T(330,124,'できた',13,WH)+'</g>')
+  :SW(47,766,296,66,33)+R(47,762,296,66,33,PAPER,'opacity=".97"')+[['庭','tab:0',Net.guest?'帰る':'ホーム'],['ずかん','book','ずかん'],['カメラ','camera','カメラ'],['もようがえ','edit','もようがえ']].map(([n,a,t],i)=>{const x=91+69.3*i;return`<g class="round" data-act="${a}">`+R(x-34,764,68,62,30,'#000','opacity="0"')+icon(n,x-12,773,.375,i===3?GRND:INK)+T(x,815,t,11.5,i===3?GRND:INK,'middle')+'</g>'}).join('')}
 function drawInfo(){const e=$('#info');if(!e||!V.g)return;const n=V.members.length,gap=n>3?17:26;e.innerHTML='<g data-act="room">'+SW(12,47,252,48,24)+R(12,44,252,48,24,PAPER,'opacity=".96"')+T(30,65,V.g.title,13.5,INK,'start',{e:sq(V.g.title,13.5,122)})+T(30,82,Net.guest?'遊びに来ています':'ルーム '+V.g.roomCode,11,MUTE,'start',{w:800})+V.members.slice(0,4).map((m,i)=>avatar(m.breed,162+gap*i,51,.32)+C(162+gap*i+29,80,4.5,m.online?'#4CC46A':'#C9C0B0',st(WH,2))).join('')+'</g>'}
 function drawCount(){const e=$('#cnt');if(e&&V.g)e.innerHTML=SW(12,105,104,26,13)+R(12,102,104,26,13,PAPER,'opacity=".96"')+icon('肉球',20,107,.25,GRN)+T(41,119.500,'来てるねこ '+V.g.visitors.length,11.5)}
 const STAB=[['furniture','家具','家具',14,76],['toy','おもちゃ','ほし',98,102],['food','ごはん','肉球',208,90],['tile','庭','庭',306,64]];
-let tab='furniture',pick='bed',scrollX=0,sheetY=652;
+let tab='furniture',pick='bed',scrollX=0,sheetY=870;
 const shopOf=t=>Logic.ITEMS.filter(i=>i.type===t);
 function drawSheet(){$('#shBg').innerHTML=(OX?SW(-800,650,1990,200,0)+R(-800,652,1990,290,0,CREAM):SW(0,650,390,200,26)+R(0,652,390,220,26,CREAM))+`<rect data-grip="1" x="-800" y="652" width="1990" height="60" fill="${WH}" opacity="0" style="cursor:grab"/>`+R(175,659,40,4,2,EDGE,'class="thru"')+STAB.map(([k,n,ic,x,w],i)=>{x+=(i-1.5)*EX*.667;return`<g data-act="stab:${k}" data-grip="1">`+R(x,670,w,32,16,tab===k?'#6E9B57':PAPER,tab===k?'':st(EDGE,1.2))+icon(ic,x+11,677,.28,tab===k?WH:MUTE)+T(x+34,691,n,13,tab===k?WH:INK)+'</g>'}).join('')}
 function drawCards(){const L0=shopOf(tab),e=$('#cardS');e.setAttribute('width',20+73*L0.length);e.setAttribute('viewBox',`0 700 ${20+73*L0.length} 116`);
  e.innerHTML=L0.map((it,i)=>{const x=14+73*i,on=it.id===pick;let b=R(x,712,66,92,16,PAPER,on?st('#6E9B57',2.2):st(EDGE,1.2));
-  {const n=P.inventory[it.id]||0;b+=fit(itemKey(it.id),x+7,718,52)+at('通貨/'+(it.currency==='gold'?'金のにぼし':'にぼし'),x+4,776,.24)+T(x+30,792,it.price,12)+''+(n?R(x+37,705,31,18,9,GRN,st(WH,2))+T(x+52.5,718,'×'+n,10,WH,'middle'):'')}
+  {const n=P.inventory[it.id]||0;b+=fit(itemKey(it.id),x+7,718,52)+(n?T(x+33,792,'あと '+n+'こ',12,GRND,'middle'):at('通貨/'+(it.currency==='gold'?'金のにぼし':'にぼし'),x+4,776,.24)+T(x+30,792,it.price,12,P[it.currency]<it.price?RED:INK))}
   return`<g class="box" data-card="${it.id}" style="cursor:pointer">${b}</g>`}).join('');setScroll(scrollX)}
 const maxScroll=()=>Math.max(0,73*Math.ceil((14+73*shopOf(tab).length-390-EX-OX)/73));
 function setScroll(x,ms=0){scrollX=x;const e=$('#cardS');e.style.transition=ms?`transform ${ms}ms ${OUT}`:'none';e.style.transform=`translateX(${OX-EX-x}px)`}
 function setSheet(y,ms=0){sheetY=y;const e=$('#sheet');e.style.transition=ms?`transform ${ms}ms ${OUT}`:'none';e.style.transform=`translateY(${y-652}px)`;drawOps()}
 const cardShake=id=>{$(`[data-card="${id}"]`)?.animate([0,4,-4,4,-4,4,-4,0].map(x=>({transform:`translateX(${x}px)`})),300);Snd.play('ng')};
-function setEdit(on){editOn=on;if(!on)commit();$('#rb2 .rbc').setAttribute('fill',on?'#6E9B57':PAPER);$('#rb2 path').setAttribute('stroke',on?WH:INK);setSheet(on?652:780,240)}
-function openGarden(){daylight();drawSheet();drawCards();drawGUi();syncGarden();show('garden')}
+function setEdit(on){editOn=on;if(!on)commit();drawDock();setSheet(on?652:870,240)}
+// 家具の棚を押したとき。持っていれば空いている所に置き、なければ買う窓を出す
+function tapCard(id){const it=Logic.BY[id];pick=id;drawCards();Snd.play('tap');if(!mayEdit())return toast('この庭では、もようがえができません');if(!P.inventory[id])return act('buyAsk:'+id);
+ const k=Logic.itemScale(it),foot=p=>{const q=Logic.BY[p.itemId];return[p.x+q.w*p.scale/2,p.y+q.h*p.scale]};commit();let best=null;
+ for(let y=300;y<=590;y+=24)for(let x=60;x<=330;x+=18){const[sx,sy]=Logic.snapAt(id,x-it.w*k/2,y-it.h*k),q={itemId:id,scale:k,x:sx,y:sy};if(!Logic.inArea(q)||sx<0||sx+it.w*k>390)continue;const[fx,fy]=foot(q);let d=Math.hypot((fx-195)*.12,(fy-520)*.12);d=Math.min(115,...V.g.placed.filter(p=>Logic.isTile(p)===Logic.isTile(q)).map(p=>{const[a,b]=foot(p);return Math.hypot(a-fx,(b-fy)*1.3)}))-d;if(!best||d>best.d)best={d,x:sx,y:sy}}
+ if(best){wantSel=id;Net.send({type:'place',itemId:id,x:best.x,y:best.y});Snd.play('place')}}
+function openGarden(){editOn=false;setSheet(870);daylight();drawSheet();drawCards();drawGUi();syncGarden();show('garden')}
 
 /* ---------- もようがえ ---------- */
 let myCur={x:195,y:420};
@@ -739,19 +747,19 @@ addEventListener('pointerup',e=>{if(e.isPrimary)finish(e,true)});addEventListene
 function slide(e){const x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,(xy(e).x-x)/w));S[drag.dataset.slider]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y}) scale(.2)`);Snd.vol()}
 let cs={x:195,y:420,t:0};function cursorOut(p){myCur=p;const n=performance.now();if(p.y<0||p.y>844||n-cs.t<100||Math.hypot(p.x-cs.x,p.y-cs.y)<2)return;cs={x:p.x,y:p.y,t:n};Net.send({type:'cursor',x:Math.round(Math.max(0,Math.min(390,p.x))),y:Math.round(p.y)})}
 const swipe=p0=>({move(){},up(p,ok){if(ok&&p.x-p0.x>=40){if(!quitVisit())goHome();return true}}});
-function sheetDrag(p0){const y0=sheetY;let on=false;return{move(p){if(!on&&Math.abs(p.y-p0.y)>6){on=true;if(press){press.classList.remove('down');press=null}}if(on)setSheet(Math.max(652,Math.min(780,y0+p.y-p0.y)))},up(){if(on)setSheet(sheetY<716?652:780,240);return on}}}
+function sheetDrag(p0){const y0=sheetY;let on=false;return{move(p){if(!on&&Math.abs(p.y-p0.y)>6){on=true;if(press){press.classList.remove('down');press=null}}if(on)setSheet(Math.max(652,Math.min(870,y0+p.y-p0.y)))},up(){if(on){if(sheetY<700)setSheet(652,240);else setEdit(false)}return on}}}
 function cardDrag(id,p0){const s0=scrollX;let mode=null;const it=Logic.BY[id];return{move(p){const dx=p.x-p0.x,dy=p.y-p0.y;
   if(!mode&&Math.hypot(dx,dy)>8){if(dy<-Math.abs(dx)*.8&&it){const n=P.inventory[id]||0;if(!n&&P[it.currency]<it.price){mode='no';cardShake(id);return}if(!mayEdit()){mode='no';toast('この庭では、もようがえができません');return}commit();mode='item';const s=Logic.itemScale(it),e=itemNode(id,s);e.classList.add('held');e.style.zIndex=1650;$('#curs').append(e);ghost={e,id,scale:s,x:0,y:0,x0:p0.x-it.w*s/2,y0:p0.y-it.h*s/2};Snd.play('lift')}else mode=it||Math.abs(dx)>Math.abs(dy)?'scroll':'no'}
   if(mode==='scroll')setScroll(Math.max(-30,Math.min(maxScroll()+30,s0-dx)));
   if(mode==='item'&&ghost){ghost.x=p.x-it.w*ghost.scale/2;ghost.y=p.y-it.h*ghost.scale*.7;tr(ghost.e,ghost.x,ghost.y);const q={itemId:id,scale:ghost.scale,x:ghost.x,y:ghost.y},ok=Logic.inArea(q,...Logic.snapAt(id,q.x,q.y))&&p.y<sheetY;ghost.ok=ok;frame('ghost',q,ok?V.me.color:RED)}},
-  up(p,ok){if(!mode){if(ok){pick=id;drawCards();Snd.play('tap')}}else if(mode==='scroll')setScroll(Math.max(0,Math.min(maxScroll(),Math.round(scrollX/73)*73)),200);else if(mode==='item'&&ghost){if(ok&&ghost.ok){pick=id;Net.send({type:'place',itemId:id,x:ghost.x,y:ghost.y});Snd.play('place');const g=ghost;ghost=null;frame('ghost');setTimeout(()=>g.e.remove(),Net.room?0:120)}else ghostEnd(true)}return true}}}
+  up(p,ok){if(!mode){if(ok)tapCard(id)}else if(mode==='scroll')setScroll(Math.max(0,Math.min(maxScroll(),Math.round(scrollX/73)*73)),200);else if(mode==='item'&&ghost){if(ok&&ghost.ok){pick=id;Net.send({type:'place',itemId:id,x:ghost.x,y:ghost.y});Snd.play('place');const g=ghost;ghost=null;frame('ghost');setTimeout(()=>g.e.remove(),Net.room?0:120)}else ghostEnd(true)}return true}}}
 // 庭の家具、ねこ、地面にふれたとき
 function fieldTouch(cat,uid,p0){let mode=sel&&uid===sel.uid||sel&&cat&&V.g.visitors.some(v=>v.catId===cat&&v.uid===sel.uid)?'hold':null,timer=0,o=sel&&{x:sel.x,y:sel.y},moved=false;const target=uid||cat&&(V.g.visitors.find(v=>v.catId===cat)||{}).uid;
  const begin=()=>{mode='drag';o={x:sel.x,y:sel.y};sel.drag=true;drawOps()};
- if(!mode&&target&&editOn)timer=setTimeout(()=>{timer=0;if(select(target)){mode='hold';o={x:sel.x,y:sel.y};if(navigator.vibrate)navigator.vibrate(12)}else mode='no'},300);
+ if(!mode&&target&&(editOn||mayEdit()))timer=setTimeout(()=>{timer=0;if(!editOn)setEdit(true);if(select(target)){mode='hold';o={x:sel.x,y:sel.y};if(navigator.vibrate)navigator.vibrate(12)}else mode='no'},300);
  return{move(p){const dx=p.x-p0.x,dy=p.y-p0.y;if(timer&&Math.hypot(dx,dy)>8){clearTimeout(timer);timer=0;mode='no'}if(mode==='hold'&&sel&&Math.hypot(dx,dy)>3){begin()}if(mode==='drag'&&sel){moved=true;sel.x=o.x+dx;sel.y=o.y+dy;const pl=V.g.placed.find(q=>q.uid===sel.uid);if(!pl)return;sel.bad=!Logic.inArea(pl,...snapSel());paintSel();sendMove()}},
   up(p,ok){clearTimeout(timer);if(mode==='drag'&&sel){sel.drag=false;if(sel.bad||!ok){sel.bad=false;sel.x=sel.ok.x;sel.y=sel.ok.y;paintSel('back')}else{[sel.x,sel.y]=snapSel();sel.ok={x:sel.x,y:sel.y};paintSel('snap')}sendMove(true);return true}
-   if(mode==='hold')return true;if(mode==='no'||!ok)return true;if(cat&&timer!==null&&Math.hypot(p.x-p0.x,p.y-p0.y)<10){pet(cat);return true}if(sel&&Math.hypot(p.x-p0.x,p.y-p0.y)<10)commit();return true}}}
+   if(mode==='hold')return true;if(mode==='no'||!ok)return true;if(cat&&timer!==null&&Math.hypot(p.x-p0.x,p.y-p0.y)<10){pet(cat);return true}if(uid&&editOn&&Math.hypot(p.x-p0.x,p.y-p0.y)<10){select(uid);return true}if(sel&&Math.hypot(p.x-p0.x,p.y-p0.y)<10)commit();return true}}}
 function homePet(d){if(d._.pose==='sit'){d._.pet=true;d.classList.add('shut');setTimeout(()=>{d._.pet=false;d._.on=false;d.classList.remove('shut')},3000)}Snd.play('meow');const r=d.style.transform.match(/-?[\d.]+/g).map(Number),h=document.createElement('div'),q=Logic.POSE[d._.pose],x=r[0]+q.fx*d._.s-10,y=r[1]-14;h.innerHTML=`<svg width="20" height="20" viewBox="57 54 36 28" style="overflow:visible">${D('M75 66 c-6 -8 -16 -2 -10 6 l10 8 l10 -8 c6 -8 -4 -14 -10 -6 z','#E98A8A')}</svg>`;h.className='ab thru';$('#home').append(h);h.animate([{transform:`translate(${x}px,${y}px)`,opacity:1},{transform:`translate(${x}px,${y-20}px)`,opacity:0}],{duration:900,easing:'ease-out',fill:'forwards'}).onfinish=()=>h.remove()}
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 function fitApp(){if(fitScreen())relayout()}

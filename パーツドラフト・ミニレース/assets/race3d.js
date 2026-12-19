@@ -11,9 +11,9 @@ const LOOK=[
  {top:[.34,.50,.78],hor:[.98,.84,.66],sun:[1.22,.98,.72],amb:[.56,.52,.54],side:[.76,.42,.26],kerb:[[.90,.46,.10],[.96,.93,.86]]},
  {top:[.30,.54,.86],hor:[.87,.93,.99],sun:[1.02,1.00,.96],amb:[.60,.67,.80],side:[.90,.94,.99],kerb:[[.80,.16,.16],[.97,.97,.98]]}];
 const SUN=(()=>{const v=[-.50,.70,-.46],l=Math.hypot(...v);return v.map(x=>x/l)})();
-const PAINT=[[.80,.07,.05],[.98,.36,.03],[.02,.50,.42],[.96,.64,.04]];
+const PAINT=[[.80,.07,.05],[.98,.36,.03],[.02,.50,.42],[.96,.64,.04],[.03,.20,.70]];
 let gl=null,cv=null,P={},B={},T={},M={},uv=null,ok=false,err='',loading=null,data=null,aw=1,ah=1,rs=1;
-let FB=null,crs=0,tab=null,tabN=0,tab0=-80,props=[],things=null,VP=new Float32Array(16),cam={x:0,y:0,z:0,R:[1,0,0],U:[0,1,0],F:[0,0,1],fx:1,fy:1};
+let FB=null,crs=0,tab=null,tabN=0,tab0=-80,props=[],things=null,VP=new Float32Array(16),cam={sx:0,sy:0,x:0,y:0,z:0,R:[1,0,0],U:[0,1,0],F:[0,0,1],fx:1,fy:1};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mixn=(a,b,t)=>a+(b-a)*t,sm=Logic.smooth;
 
 /* ---------- シェーダー ---------- */
@@ -88,10 +88,28 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.&&mt!=3)n=n-2.
  else if(mt==1){c=vec3(.07,.075,.09)*(amb*A+uSun*sun)+env(R)*(.03+.25*fr)*A;}
  else{c=C*(amb*A*.95+uSun*sun*.95)+env(R)*(.02+.14*fr)*A;}
  o=vec4(fog(c,w),1.)*uAl;}`],
+// 車をのせる台。uN は台の種類
+disc:[`in vec3 p,n;uniform mat4 VP;uniform vec3 uO;uniform float uA;out vec3 w,N,L;void main(){L=p;w=p+uO;N=n;gl_Position=VP*vec4(w,1.);}`,
+FOG+`in vec3 w,N,L;out vec4 o;uniform sampler2D tGr;uniform vec3 uTop,uSide;uniform int uN;uniform float uA,uCar;
+vec3 env(vec3 r){vec3 s=mix(uHor*1.04,uTop,smoothstep(.02,.75,r.y));return mix(mix(uSide*.4,vec3(.17,.18,.21),.5),s,smoothstep(-.05,.05,r.y));}
+void main(){vec3 n=normalize(N),V=normalize(uCam-w),R=reflect(-V,n);bool top=n.y>.5;float r=length(L.xz),an=atan(L.z,L.x);float c0=cos(uA),s0=sin(uA);vec2 q=mat2(c0,-s0,s0,c0)*L.xz;
+ float e=fwidth(r)*.8+.002;vec3 g=texture(tGr,q*.31).rgb;vec3 c;float m=0.,sp=60.;
+#define LN(x,a) (1.-smoothstep(a,a+e,abs(x)))
+ if(uN==0){c=vec3(.60,.63,.68)*(.92+.16*fract(sin(floor(r*90.)*12.9)*43.7));c*=1.-.5*max(LN(r-2.16,.012),LN(r-1.25,.012));float k=.5236,a2=mod(atan(q.y,q.x)+k*.5,k)-k*.5;vec2 b=vec2(r*cos(a2)-2.40,r*sin(a2));c=mix(c,vec3(.24,.26,.31),1.-smoothstep(.075,.085,length(b)));c=mix(c,vec3(.95),1.-smoothstep(.045,.055,length(b)));m=.45;}
+ else if(uN==1){vec2 k=q/.46;vec2 f=fwidth(k);vec2 a=smoothstep(-f,f,abs(fract(k*.5)-.5)*2.-.5);c=mix(vec3(.90),vec3(.06,.065,.08),abs(a.x-a.y));c=mix(c,vec3(.86,.14,.10),smoothstep(2.44-e,2.44+e,r));m=.10;}
+ else if(uN==2){float k=q.y/.34,i=floor(k);float x=q.x+sin(i*7.3)*2.;c=mix(vec3(.60,.36,.17),vec3(.76,.50,.26),fract(sin(i*41.3)*917.));c*=.86+.20*sin(x*2.2+sin(q.y*38.)*1.4+i)+.20*(texture(tGr,vec2(q.x*.09,q.y*1.7)).g-.5);float ew=fwidth(k);c*=1.-.65*(1.-smoothstep(.03,.03+ew,min(fract(k),1.-fract(k))));c*=1.-.6*LN(fract(x/1.9)*1.9-.02,.014);m=.07;}
+ else if(uN==3){vec3 t=texture(tGr,q*.42).rgb;c=t*vec3(.95,1.05,.75)*mix(.86,1.12,step(.5,fract(q.x*.75)));vec2 k=floor(q*2.6),h=fract(sin(vec2(dot(k,vec2(12.9,78.2)),dot(k,vec2(39.3,11.1))))*437.5);float d=length(fract(q*2.6)-.25-h*.5);if(h.x*h.y>.22){c=mix(vec3(.98,.98,.95),c,smoothstep(.10,.13,d));c=mix(vec3(1.,.76,.16),c,smoothstep(.035,.055,d));}sp=0.;}
+ else if(uN==4){c=vec3(.62,.07,.09)*(.82+.36*g.g);float gd=max(LN(r-2.36,.05),LN(r-2.18,.018));float k=.3927,a2=mod(atan(q.y,q.x)+k*.5,k)-k*.5;vec2 b=abs(vec2(r*cos(a2)-1.72,r*sin(a2)));gd=max(gd,1.-smoothstep(.15,.16,b.x+b.y));c=mix(c,vec3(.95,.70,.26),gd);sp=0.;}
+ else{c=vec3(.96,.70,.22)*(.94+.10*sin(atan(q.y,q.x)*32.));c*=1.-.35*max(LN(r-2.28,.015),LN(r-1.3,.015));m=.62;}
+ if(!top){vec3 b=uN==0?vec3(.34,.37,.44):uN==1?vec3(.78,.12,.09):uN==2?vec3(.42,.24,.11):uN==3?vec3(.40,.27,.16):uN==4?vec3(.36,.05,.07):vec3(.80,.55,.14);c=b*(.86+.14*smoothstep(-.1,.1,sin(an*48.)));if(uN==3)c=mix(c,vec3(.30,.52,.16),smoothstep(.20,.26,L.y));}
+ float nl=max(0.,dot(n,uSunD)),fr=pow(1.-max(0.,dot(n,V)),5.);float sh=1.;
+ if(top&&uCar>0.){vec2 a=abs(q-vec2(0.,0.))-vec2(.72,1.95);float d=length(max(a,0.))+min(max(a.x,a.y),0.);sh=1.-uCar*.72*(1.-smoothstep(-.30,.42,d));}
+ vec3 l=uAmb*(.60+.42*n.y)*mix(1.,sh,.8)+uSun*nl*.86*sh;c=c*l*(1.-m*.75)+env(R)*c*m*1.25*sh+env(R)*fr*.35*sh;if(sp>0.)c+=pow(max(0.,dot(R,uSunD)),sp)*.5*sh*(m+.15);
+ c*=1.-.45*smoothstep(.10,0.,L.y)*(top?0.:1.);o=vec4(fog(c,w),1.);}`],
 // 木や看板、けむり(1枚絵)
 spr:[`in vec3 p;in vec2 t;in vec4 c;out vec3 w;out vec2 q;out vec4 k;uniform mat4 VP;void main(){w=p;q=t;k=c;gl_Position=VP*vec4(p,1.);}`,
 FOG+`in vec3 w;in vec2 q;in vec4 k;out vec4 o;uniform sampler2D tA;uniform float uFog;void main(){vec4 c=texture(tA,q);c*=k.a;if(c.a<.012)discard;vec3 b=c.rgb/max(c.a,.001)*k.rgb;b=mix(b,fog(b,w),uFog);o=vec4(b*c.a,c.a);}`],
-sky:[`in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,.99999,1.);}`,
+sky:[`in vec2 p;out vec2 q;uniform vec2 uSh;void main(){q=p-uSh;gl_Position=vec4(p,.99999,1.);}`,
 `in vec2 q;out vec4 o;uniform vec3 uHor,uTop,uSunD,uR,uU,uF;uniform vec2 uFxy;uniform sampler2D tM;uniform int uPass;void main(){vec3 r=normalize(uF+uR*q.x/uFxy.x+uU*q.y/uFxy.y);float el=asin(clamp(r.y,-1.,1.));
  if(uPass==0){vec3 c=mix(uHor,uTop,pow(clamp(el*1.35,0.,1.),.62));float s=max(0.,dot(r,uSunD));c+=vec3(1.,.92,.74)*(pow(s,6.)*.16+pow(s,900.)*2.);o=vec4(c,1.);return;}
  float az=atan(r.x,r.z)/3.14159265;float v=(el+.050)/.3927;vec4 m=texture(tM,vec2(az,1.-v));if(v>.995)m=vec4(0.);if(v<0.02)m=texture(tM,vec2(az,.98));o=m;}`],
@@ -136,6 +154,8 @@ function build(){P={};for(const n in SH)P[n]=prog(n);M={};for(const[n,mx,vo,vn,i
  const grid=(b,cs,g)=>{const a=[];for(let r=0;r<169;r++)for(const[i,j]of g)a.push(r*cs+i,r*cs+j,(r+1)*cs+i,(r+1)*cs+i,r*cs+j,(r+1)*cs+j);gl.bindVertexArray(b.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(a),gl.STATIC_DRAW);b.per=g.length*6};
  grid(B.road,COLS.length,COLS.slice(1).map((_,i)=>[i,i+1]));grid(B.rail,4,[[0,1],[2,3]]);
  {const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);B.full=v}
+ {const pr=[[0,.34],[2.62,.34],[2.70,.27],[2.70,.07],[2.80,.0]],a=[],S=112,nm=[[0,1],[.75,.66],[1,0],[.57,.82]];for(let i=0;i<S;i++)for(let k=0;k<4;k++){const v=[[i,k],[i,k+1],[i+1,k],[i+1,k],[i,k+1],[i+1,k+1]];for(const[j,m]of v){const t=j/S*W2,c=Math.cos(t),s=Math.sin(t);a.push(pr[m][0]*c,pr[m][1],pr[m][0]*s,nm[k][0]*c,nm[k][1],nm[k][0]*s)}}
+  const v=gl.createVertexArray(),b=gl.createBuffer(),at=P.disc.at;gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);for(const[n,o]of[['p',0],['n',12]]){gl.enableVertexAttribArray(at[n]);gl.vertexAttribPointer(at[n],3,gl.FLOAT,false,24,o)}B.disc={v,n:a.length/6}}
  gl.bindVertexArray(null);T={tar:tex(IM.tar,{rep:true}),g:[0,1,2,3].map(i=>tex(IM['tex'+i],{rep:true})),m:[]};ok=true}
 
 /* ---------- コースの形 ---------- */
@@ -170,10 +190,10 @@ function size(w,h,q=1){const k=clamp(Math.min(window.devicePixelRatio||1,2)*q,.6
  gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[k2,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k2,v);gl.bindFramebuffer(gl.FRAMEBUFFER,b);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);FB={a,b,c,d,t}}
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crossv=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nrm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
 // 左手系: x 右、y 上、z 前。pos と look は世界の点、roll はラジアン、fov は縦の画角(度)
-function camera(pos,look,roll,fov){const F=nrm([look[0]-pos[0],look[1]-pos[1],look[2]-pos[2]]);let R=nrm(crossv([0,1,0],F)),U=crossv(F,R);const c=Math.cos(roll),s=Math.sin(roll),R2=[0,1,2].map(i=>R[i]*c+U[i]*s);U=[0,1,2].map(i=>U[i]*c-R[i]*s);R=R2;const fy=1/Math.tan(fov*Math.PI/360),fx=fy*ah/aw,n=.4,f=900,a=(f+n)/(f-n),b=-2*f*n/(f-n);cam={x:pos[0],y:pos[1],z:pos[2],R,U,F,fx,fy};const e=[dot(R,pos),dot(U,pos),dot(F,pos)];
- for(let i=0;i<3;i++){VP[i*4]=R[i]*fx;VP[i*4+1]=U[i]*fy;VP[i*4+2]=F[i]*a;VP[i*4+3]=F[i]}VP[12]=-e[0]*fx;VP[13]=-e[1]*fy;VP[14]=-e[2]*a+b;VP[15]=-e[2]}
+function camera(pos,look,roll,fov,sh=[0,0]){const F=nrm([look[0]-pos[0],look[1]-pos[1],look[2]-pos[2]]);let R=nrm(crossv([0,1,0],F)),U=crossv(F,R);const c=Math.cos(roll),s=Math.sin(roll),R2=[0,1,2].map(i=>R[i]*c+U[i]*s);U=[0,1,2].map(i=>U[i]*c-R[i]*s);R=R2;const fy=1/Math.tan(fov*Math.PI/360),fx=fy*ah/aw,n=.4,f=900,a=(f+n)/(f-n),b=-2*f*n/(f-n);const[sx,sy]=sh;cam={sx,sy,x:pos[0],y:pos[1],z:pos[2],R,U,F,fx,fy};const e=[dot(R,pos),dot(U,pos),dot(F,pos)];
+ for(let i=0;i<3;i++){VP[i*4]=R[i]*fx+F[i]*sx;VP[i*4+1]=U[i]*fy+F[i]*sy;VP[i*4+2]=F[i]*a;VP[i*4+3]=F[i]}VP[12]=-e[0]*fx-e[2]*sx;VP[13]=-e[1]*fy-e[2]*sy;VP[14]=-e[2]*a+b;VP[15]=-e[2]}
 // 世界の点を、390x844 の画面の位置に直す。[x, y, 1m が何ドットか, 奥行き]
-function proj(p){const d=[p[0]-cam.x,p[1]-cam.y,p[2]-cam.z],w=dot(d,cam.F);if(w<.5)return null;return[195+dot(d,cam.R)*cam.fx/w*422*aw/ah,422-dot(d,cam.U)*cam.fy/w*422,cam.fy/w*422,w]}
+function proj(p){const d=[p[0]-cam.x,p[1]-cam.y,p[2]-cam.z],w=dot(d,cam.F);if(w<.5)return null;return[195+(dot(d,cam.R)*cam.fx/w+cam.sx)*422*aw/ah,422-(dot(d,cam.U)*cam.fy/w+cam.sy)*422,cam.fy/w*422,w]}
 function common(p,t){const L=LOOK[crs],u=p.u;gl.useProgram(p.p);if(u.VP)gl.uniformMatrix4fv(u.VP,false,VP);const v=(n,a)=>u[n]&&gl.uniform3fv(u[n],a);v('uHor',L.hor);v('uSun',L.sun);v('uAmb',L.amb);v('uSunD',SUN);v('uTop',L.top);v('uSide',L.side);v('uK0',L.kerb[0]);v('uK1',L.kerb[1]);if(u.uCam)gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);if(u.uTime)gl.uniform1f(u.uTime,t);if(u.uC)gl.uniform1i(u.uC,crs)}
 const bindT=(p,n,t,i)=>{if(!p.u[n])return;gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform1i(p.u[n],i)};
 // 道にはりつく四角。d,u の周りに、長さ l、幅 w、向き a
@@ -189,19 +209,24 @@ function mat(x,y,z,yaw,pitch,roll,s=1,sx=1){const cy=Math.cos(yaw),sy=Math.sin(y
  // 前 = z。roll は前向きの軸、pitch は右向きの軸(正で前が上がる)、yaw は上向きの軸(正で右へ)
  const f=[sy*cp,sp,cy*cp],r0=[cy,0,-sy],u0=crossv(f,r0),r=[0,1,2].map(i=>r0[i]*cr+u0[i]*sr),u=[0,1,2].map(i=>u0[i]*cr-r0[i]*sr);for(let i=0;i<3;i++){MM[i]=r[i]*s*sx;MM[4+i]=u[i]*s;MM[8+i]=f[i]*s}MM[3]=MM[7]=MM[11]=0;MM[12]=x;MM[13]=y;MM[14]=z;MM[15]=1;return{r,u,f}}
 function mesh(n,o={}){const m=M[n],u=P.mesh.u;gl.uniformMatrix4fv(u.MM,false,MM);gl.uniform1f(u.uS,m.s);gl.uniform3fv(u.uPaint,o.paint||PAINT[0]);gl.uniform1f(u.uAl,o.al??1);gl.uniform1f(u.uBr,o.br||0);gl.uniform1f(u.uShade,o.sh??1);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
-const WH_=[1,1,1],TIRE={wedge:[[.86,1.32],[.86,-1.28]],sprinter:[[.84,1.25],[.84,-1.22]],box:[[.85,1.28],[.85,-1.25]]},WINGP={wedge:[.90,-1.72,1],sprinter:[.98,-1.62,.95],box:[1.71,-1.55,.9]};
+const WH_=[1,1,1],TIRE={wedge:[[.86,1.32],[.86,-1.28]],sprinter:[[.84,1.25],[.84,-1.22]],box:[[.85,1.28],[.85,-1.25]],comet:[[.81,1.25],[.81,-1.2]],arrow:[[.87,1.36],[.89,-1.32]]},WINGP={wedge:[.90,-1.72,1],sprinter:[.98,-1.62,.95],box:[1.71,-1.55,.9],arrow:[.80,-1.82,1.04]};
 // 車1台。k: {d,u,h,yaw,pitch,roll,body,tire,wing,color,spin,steer,al,br}
 function car(k){const o=at(k.d,k.u,k.h),y=o[3]+k.yaw,b=k.body.replace('body_',''),q={paint:PAINT[k.color],al:k.al??1,br:k.br};const X=o[0],Y=o[1],Z=o[2];const ax=mat(X,Y,Z,y,k.pitch,k.roll);mesh(b,q);const loc=(x,yy,z)=>[0,1,2].map(i=>[X,Y,Z][i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z);
- const w=WINGP[b],p=loc(0,w[0],w[1]);mat(p[0],p[1],p[2],y,k.pitch,k.roll,w[2]);mesh(k.wing,q);
+ const w=WINGP[b];if(w&&k.wing){const p=loc(0,w[0],w[1]);mat(p[0],p[1],p[2],y,k.pitch,k.roll,w[2]);mesh(k.wing,q)}
  const tr=k.tire,base=MM.slice();for(const[i,[x,z]]of TIRE[b].entries())for(const s of[1,-1]){const c=loc(x*s,tr==='tire_offroad'?.40:.38,z),st=i===0?k.steer*.42:0;mat(0,0,0,y,k.pitch,k.roll);const r=[MM[0],MM[1],MM[2]],u=[MM[4],MM[5],MM[6]],f=[MM[8],MM[9],MM[10]],cs=Math.cos(st),sn=Math.sin(st),f1=f.map((v,j)=>v*cs+r[j]*sn),r1=r.map((v,j)=>v*cs-f[j]*sn),ca=Math.cos(k.spin*s),sa=Math.sin(k.spin*s);
    // 左側は半回転させて、ホイールの表を外に向ける
    const R1=r1.map(v=>v*s),F1=f1.map(v=>v*s),u2=u.map((v,j)=>v*ca+F1[j]*sa),f2=F1.map((v,j)=>v*ca-u[j]*sa);for(let j=0;j<3;j++){MM[j]=R1[j];MM[4+j]=u2[j];MM[8+j]=f2[j];MM[12+j]=c[j]}mesh(tr,q)}
  return ax}
+// 台。g: {d,u,n(種類),a(向き),car(車の影の濃さ)}
+function ring(g){const p=P.disc,o=at(g.d,g.u);common(p,0);gl.uniform3f(p.u.uO,o[0],o[1]+.01,o[2]);gl.uniform1i(p.u.uN,g.n);gl.uniform1f(p.u.uA,o[3]+g.a);gl.uniform1f(p.u.uCar,g.car);bindT(p,'tGr',T.g[0],1);gl.bindVertexArray(B.disc.v);gl.drawArrays(gl.TRIANGLES,0,B.disc.n)}
+/* 立体だけを、背景なしで1枚の絵にする(メニューの絵を作る道具が使う)。o: {w,h,cars,meshes,ring,cam} */
+function shot(o){const c=document.createElement('canvas');c.width=o.w;c.height=o.h;aw=0;const D=window.devicePixelRatio;size(o.w/Math.min(D,2),o.h/Math.min(D,2));camera(o.cam.pos,o.cam.look,0,o.cam.fov,o.cam.sh);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,aw,ah);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);if(o.ring)ring(o.ring);common(P.mesh,0);for(const k of o.cars||[])car(k);for(const m of o.meshes||[]){const q=at(m.d,m.u);mat(q[0],q[1]+(m.h||0),q[2],q[3]+(m.yaw||0),m.pitch||0,m.roll||0,m.s||1);mesh(m.n,{paint:m.paint})}
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.b);const b=new Uint8ClampedArray(aw*ah*4);gl.readPixels(0,0,aw,ah,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const x=c.getContext('2d'),I=x.createImageData(aw,ah);for(let y=0;y<ah;y++)for(let i=0;i<aw;i++){const s=((ah-1-y)*aw+i)*4,e=(y*aw+i)*4,A=b[s+3]/255||1;for(let j=0;j<3;j++)I.data[e+j]=b[s+j]/A;I.data[e+3]=b[s+3]}x.putImageData(I,0,0);return c}
 /* 1コマを描く。v: {D(自分の道のり), t(秒), cam:{pos,look,roll,fov}, cars[], carts[], nuts(d,x) の判定, skids, parts, blur, flash} */
-function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(v.cam.pos,v.cam.look,v.cam.roll,v.cam.fov);
+function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(v.cam.pos,v.cam.look,v.cam.roll,v.cam.fov,v.cam.sh);
  gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,aw,ah);gl.disable(gl.CULL_FACE);gl.clear(gl.DEPTH_BUFFER_BIT);
  // 空
- gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const sky=q=>{const p=P.sky;common(p,t);gl.uniform3fv(p.u.uR,cam.R);gl.uniform3fv(p.u.uU,cam.U);gl.uniform3fv(p.u.uF,cam.F);gl.uniform2f(p.u.uFxy,cam.fx,cam.fy);gl.uniform1i(p.u.uPass,q);bindT(p,'tM',T.m[crs],0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3)};
+ gl.disable(gl.DEPTH_TEST);gl.depthMask(false);const sky=q=>{const p=P.sky;common(p,t);gl.uniform3fv(p.u.uR,cam.R);gl.uniform3fv(p.u.uU,cam.U);gl.uniform3fv(p.u.uF,cam.F);gl.uniform2f(p.u.uFxy,cam.fx,cam.fy);gl.uniform2f(p.u.uSh,cam.sx,cam.sy);gl.uniform1i(p.u.uPass,q);bindT(p,'tM',T.m[crs],0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3)};
  gl.disable(gl.BLEND);sky(0);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const sb=B.spr;sb.n=0;const tint=crs===2?[1,.93,.86]:[1,1,1];for(let i=0;i<12;i++){const a=i/12*W2+.3+Math.sin(i*5)*.16+t*.0012,e=.20+.16*((i*7)%5)/4,n='cloud'+i%3,q=uv[n],s=80+((i*3)%4)*24,r=420;bill(cam.x+Math.sin(a)*Math.cos(e)*r,cam.y+Math.sin(e)*r,cam.z+Math.cos(a)*Math.cos(e)*r,s*1.5,s*1.5*q[3]/q[2],n,tint,.94,false)}
  const drawS=(a,n,fg)=>{const p=P.spr;common(p,t);gl.uniform1f(p.u.uFog,fg);bindT(p,'tA',T.a,0);up(sb);gl.drawElements(gl.TRIANGLES,n*1.5,gl.UNSIGNED_SHORT,a*3)};drawS(0,sb.n,0);sky(1);
@@ -210,10 +235,11 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
  const b=B.road,rl=B.rail;b.n=0;rl.n=0;for(const d of rows){for(const u0 of COLS){const u=inner(d,u0),h=hill(d,u),o=at(d,u,h),k=b.n++*5,A=b.a;A[k]=o[0];A[k+1]=o[1];A[k+2]=o[2];A[k+3]=u;A[k+4]=d}for(const[u,y]of[[-12.1,0],[-12.1,1],[12.1,0],[12.1,1]]){const o=at(d,u,y*.82),k=rl.n++*5,A=rl.a;A[k]=o[0];A[k+1]=o[1];A[k+2]=o[2];A[k+3]=y;A[k+4]=d}}
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);common(P.road,t);bindT(P.road,'tTar',T.tar,0);bindT(P.road,'tGr',T.g[crs],1);up(b);gl.drawElements(gl.TRIANGLES,(rows.length-1)*b.per,gl.UNSIGNED_SHORT,0);common(P.rail,t);up(rl);gl.drawElements(gl.TRIANGLES,(rows.length-1)*rl.per,gl.UNSIGNED_SHORT,0);
  // 見える範囲の物を集める
- const near=[],l0=Math.floor((D-12)/LAP);for(let l=l0;l<=l0+1;l++){const b0=l*LAP;if(b0>D+330)break;for(const p of props){const d=p.d+b0;if(d<D-12||d>D+330)continue;if(p.r&&l>=v.laps)continue;let u=p.u;if(Math.abs(u)>13&&!p.m){const c=inner(d,u);if(Math.abs(c)<Math.abs(u)-.01)continue}near.push(p,d)}}
+ const near=[],l0=Math.floor((D-12)/LAP);for(let l=l0;l<=l0+1&&!v.bare;l++){const b0=l*LAP;if(b0>D+330)break;for(const p of props){const d=p.d+b0;if(d<D-12||d>D+330)continue;if(p.r&&l>=v.laps)continue;let u=p.u;if(Math.abs(u)>13&&!p.m){const c=inner(d,u);if(Math.abs(c)<Math.abs(u)-.01)continue}near.push(p,d)}}
  const dc=B.dec;dc.n=0;const lp=(a,f,lo,hi)=>{for(let l=Math.max(0,l0);l<=l0+1&&l<v.laps;l++)for(const q of a){const d=q.d+l*LAP;if(d>D+lo&&d<D+hi)f(q,d,l)}};
  lp(things.mud,(m,d)=>decal(d,m.x,m.w*1.22,m.l*1.18,0,2,0,WH_.concat(1),4),-12,230);lp(things.pads,(p,d)=>decal(d+8,p.x,2.5,8,0,1,0,[1,1,1,1],6),-24,260);
  for(let i=0;i<near.length;i+=2){const p=near[i],d=near[i+1];if(p.b||p.m||p.face||d>D+120)continue;const q=uv[p.n],w=q[4]*p.s;decal(d+.6,p.u+w*.16,w*.46,w*.26,0,0,.1,[.02,.04,.08,.34])}
+ if(v.ring)decal(v.ring.d+.1,v.ring.u+.25,3.5,3.5,0,0,.35,[.01,.015,.04,.62]);
  for(const s of v.skids)skid(s);
  for(const c of v.carts)if(c.h<.3)decal(c.d,c.x+.15,1.7,2.9,c.yaw||0,0,.55,[.01,.02,.05,.6]);
  for(const k of v.cars){const q=1+k.h*.12;decal(k.d,k.u+.16+k.h*.25,1.42*q,2.65*q,k.yaw,0,.48,[.01,.015,.04,(.66-.10*Math.min(4,k.h))*(k.al??1)])}
@@ -223,6 +249,7 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
  for(let i=0;i<near.length;i+=2){const p=near[i],d=near[i+1];if(!p.m)continue;const o=at(d,p.u),a=o[3],x=o[0],y=o[1],z=o[2],pt=p.n==='ramp'?Math.atan2(elev(d+7)-elev(d),7):0;mat(x,y,z,a,pt,0,1,p.n==='stand'?-1:1);mesh(p.n)}
  lp(things.nuts,(q,d,l)=>{if(v.got(d,q.x))return;const o=at(d,q.x,.95+.12*Math.sin(t*3+d));mat(o[0],o[1],o[2],o[3]+t*2.6+d*.35,0,0,1.25);mesh('nut')},2,150);
  for(const c of v.carts){const o=at(c.d,c.x,c.h||0);mat(o[0],o[1]+(c.h?1:0),o[2],o[3]+(c.yaw||0),c.pitch||0,c.roll||0);if(c.h){const q=[MM[4],MM[5],MM[6]];for(let j=0;j<3;j++)MM[12+j]-=q[j]}mesh('cart',{br:.35+.35*Math.sin(t*9)})}
+ if(v.ring){ring(v.ring);common(P.mesh,t)}
  for(const k of v.cars)if((k.al??1)>=1)car(k);
  const gh=v.cars.filter(k=>(k.al??1)<1);if(gh.length){gl.enable(gl.BLEND);for(const k of gh)car(k)}
  // 木、看板、観客。遠い方から
@@ -236,4 +263,4 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
  const a=sb.n;v.parts(bill,quad,at);gl.enable(gl.BLEND);gl.depthMask(false);drawS(0,sb.n,1);
  // 仕上げ
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);const p=P.post;gl.useProgram(p.p);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,.5+(c[0]-195)/(844*aw/ah),1-c[1]/844);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
-return{load,boot,useCourse,size,frame,at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();
+return{load,boot,useCourse,size,frame,shot,get course(){return crs},at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();

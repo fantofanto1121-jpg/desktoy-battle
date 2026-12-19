@@ -12,7 +12,7 @@ const server=http.createServer((q,s)=>{if(q.method!=='GET'&&q.method!=='HEAD'){s
  if(p==='/healthz'){s.writeHead(200,{'Content-Type':'text/plain'});return s.end('ok')}
  if(p==='/')p='/index.html';const f=path.normalize(path.join(__dirname,p));
  if(p!=='/index.html'&&!f.startsWith(path.join(__dirname,'assets')+path.sep)){s.writeHead(404);return s.end()}
- const out=c=>{const gz=c.gz&&/\bgzip\b/.test(q.headers['accept-encoding']||''),h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache','ETag':c.tag,'Vary':'Accept-Encoding','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer'};
+ const out=c=>{const gz=c.gz&&/\bgzip\b/.test(q.headers['accept-encoding']||''),h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':/[?&]v=\d/.test(q.url)?'public, max-age=31536000, immutable':'no-cache','ETag':c.tag,'Vary':'Accept-Encoding','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer'};
   if(q.headers['if-none-match']===c.tag){s.writeHead(304,h);return s.end()}if(gz)h['Content-Encoding']='gzip';const b=gz?c.gz:c.b;h['Content-Length']=b.length;s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:b)};
  if(cache.has(f))return out(cache.get(f));
  fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',gz:/\.(html|js|svg|webmanifest)$/.test(f)?zlib.gzipSync(b):null};cache.set(f,c);out(c)})});

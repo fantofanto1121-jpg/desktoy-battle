@@ -8,8 +8,8 @@ const Room=(()=>{
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
  const spot=()=>{if(LS){   // 横向き: 高さ400 の座標
-   if(cur==='home')return{x:drawHome.cc,y:232,dist:11.6,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
-   if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200,dist:12.2,h:2.6,c:HC,cfg:LOOKS[car],ring:P.ring}}
+   if(cur==='home')return{x:drawHome.cc,y:232+OY,dist:11.6,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
+   if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200+OY,dist:12.2,h:2.6,c:HC,cfg:LOOKS[car],ring:P.ring}}
   if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:LOOKS[P.car],ring:P.ring};
   if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:LOOKS[car],ring:P.ring};
   if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232:318,dist:LS?16:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}

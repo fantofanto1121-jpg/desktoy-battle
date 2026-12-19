@@ -2,21 +2,21 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=overlays-content">
 <meta name="theme-color" content="#0E1430">
 <link rel="preload" as="image" href="assets/icon/logo.webp" fetchpriority="high">
-<link rel="preload" as="image" href="assets/pic/side.webp" fetchpriority="high">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=3">
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=3">
-<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest">')</script>
+<link rel="preload" as="image" href="assets/pic/lineup.webp" fetchpriority="high">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=4">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=4">
+<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=4">')</script>
 <title>パーツドラフト・ミニレース</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800;900&display=swap" rel="stylesheet">
 <style>
 :root{--N0:#0E1430;--out:cubic-bezier(.2,.8,.2,1);--back:cubic-bezier(.34,1.56,.64,1)}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:var(--N0);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+*{box-sizing:border-box;margin:0;padding:0;touch-action:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:var(--N0);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #app{--H:844px;position:absolute;left:50%;top:50%;width:390px;height:var(--H);overflow:hidden;transform-origin:0 0;background:var(--N0)}
 /* スマホより横に広い画面: 中身は 390x844 の座標のまま、左右にはみ出して描く */
 .wide#app,.wide svg.full,.wide .conf{overflow:visible}
@@ -60,12 +60,14 @@ text{white-space:pre}
 .row{transition:transform 250ms var(--out)}
 .thru{pointer-events:none}
 .thru [data-act]{pointer-events:auto}
+.scroll,.scroll *{touch-action:pan-y}
 .scroll{position:absolute;left:0;width:390px;overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 10px),transparent)}
 .scroll::-webkit-scrollbar{display:none}
 .inp{position:absolute;border-radius:14px;border:2px solid #34468A;background:#0A0F24;color:#fff;padding:0 14px;font:900 17px 'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif;letter-spacing:1px;outline:none;user-select:text;-webkit-user-select:text}
 .inp:focus{border-color:#FF7A1A}
 .inp::placeholder{color:#4C5FA8}
-.area{padding:10px 12px;font-size:11px;line-height:1.5;resize:none;word-break:break-all;letter-spacing:0}
+.fld{position:absolute;z-index:1;cursor:text}
+.area{padding:8px 12px;font-size:16px;line-height:1.3;resize:none;word-break:break-all;letter-spacing:0}
 .conf{position:absolute;inset:0;pointer-events:none;z-index:40;overflow:hidden}
 .conf i{position:absolute;left:0;top:0}
 .rays{animation:rays 40s linear infinite}
@@ -88,21 +90,38 @@ text{white-space:pre}
 #load{position:absolute;inset:0;z-index:5000;overflow:hidden;transition:opacity 380ms ease}
 #load.out{opacity:0;pointer-events:none}
 #load .ldBody{animation:ldBob 300ms ease-in-out infinite alternate}
-#load .ldWind{animation:ldWind 640ms linear infinite}
+/* 文字を打つ窓。拡大や画面のずれが起きないように、縮めていない一番上の場所で打つ */
+#ask{position:fixed;inset:0;z-index:7000;display:none;background:rgba(6,9,24,.9);padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));font:900 16px/1.4 'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif;color:#fff}
+#ask.on{display:block}
+#ask form{max-width:620px;margin:0 auto}
+#ask label{display:block;margin:0 4px 8px;font-size:15px}
+#ask .ln{display:flex;gap:10px;align-items:stretch}
+#ask input,#ask textarea{flex:1;min-width:0;height:50px;border-radius:14px;border:2px solid #FF7A1A;background:#0A0F24;color:#fff;padding:0 14px;font:inherit;font-size:18px;outline:none;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#ask textarea{height:84px;padding:8px 12px;font-size:16px;word-break:break-all}
+#ask button{flex:none;width:92px;border:0;border-radius:14px;background:#FF7A1A;color:#fff;font:inherit;font-size:16px;cursor:pointer}
+#ask button[type=button]{background:#34468A}
+/* 縦に持っているときの案内 */
+#turn{position:fixed;inset:0;z-index:8000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#1B2658,#0E1430);color:#fff;font:900 22px/1.5 'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif}
+.port #turn{display:flex}
+#turn img{width:min(64vw,320px)}
+#turn svg{width:min(46vw,230px);height:auto;margin:10px 0}
+#turn small{font-size:14px;color:#AEB8DC}
+#turn .ph{transform-origin:100px 100px;animation:turn 2600ms var(--out) infinite}
+@keyframes turn{0%,18%{transform:rotate(0)}52%,86%{transform:rotate(90deg)}100%{transform:rotate(90deg);opacity:0}}
 @keyframes ldBob{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
-@keyframes ldWind{0%{transform:translateX(60px);opacity:0}30%{opacity:.8}100%{transform:translateX(-120px);opacity:0}}
 </style>
 </head>
 <body>
 <svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <div id="sa"></div>
+<div id="turn"><img src="assets/icon/logo.webp" alt="パーツドラフト・ミニレース"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="ph"><rect x="62" y="28" width="76" height="144" rx="15" fill="#0A0F24" stroke="#fff" stroke-width="6"/><rect x="72" y="46" width="56" height="106" rx="4" fill="#FF7A1A"/><circle cx="100" cy="162" r="4" fill="#fff"/></g></svg><div>横向きの画面にしてください</div><small>まわらないときは、端末の「画面の向きのロック」を外してください</small></div>
+<div id="ask"><form autocomplete="off"><label for="askIn"></label><div class="ln"></div></form></div>
 <div id="app">
   <div id="cap0"></div><div id="cap1"></div>
   <div id="load"><svg class="full" viewBox="0 0 390 844"><defs><linearGradient id="ldBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17204A"/><stop offset=".3" stop-color="#17204A" stop-opacity=".45"/><stop offset=".62" stop-color="#0E1430" stop-opacity=".35"/><stop offset="1" stop-color="#0E1430"/></linearGradient><linearGradient id="ldBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC62E"/><stop offset="1" stop-color="#FF7A1A"/></linearGradient><radialGradient id="ldSh"><stop offset="0" stop-color="#060918" stop-opacity=".75"/><stop offset="1" stop-color="#060918" stop-opacity="0"/></radialGradient></defs>
 <rect x="-800" width="1990" height="844" fill="#17204A"/><image href="assets/pic/bg0.webp" x="-800" width="1990" height="995" y="-75" preserveAspectRatio="none"/><rect x="-800" width="1990" height="844" fill="url(#ldBg)"/>
 <g data-ls="-150"><image href="assets/icon/logo.webp" x="27" y="170" width="345.6" height="153"/></g>
-<g data-ls="-246"><g fill="#FFFFFF"><rect class="ldWind" x="40" y="446" width="54" height="4" rx="2"/><rect class="ldWind" x="14" y="478" width="36" height="4" rx="2" style="animation-delay:-230ms"/><rect class="ldWind" x="60" y="506" width="28" height="4" rx="2" style="animation-delay:-430ms"/></g>
-<ellipse cx="195" cy="523" rx="150" ry="15" fill="url(#ldSh)"/><g class="ldBody"><image href="assets/pic/side.webp" x="51" y="433" width="288" height="90" preserveAspectRatio="xMidYMid meet"/></g></g>
+<g data-ls="-246"><g class="ldBody"><image href="assets/pic/lineup.webp" x="-30" y="412" width="450" height="125" preserveAspectRatio="xMidYMid meet"/></g></g>
 <g data-ls="-345"><rect x="38" y="668" width="314" height="18" rx="9" fill="#0B1030" stroke="#FFFFFF" stroke-opacity=".28" stroke-width="2"/><rect id="ldFill" x="41" y="671" width="12" height="12" rx="6" fill="url(#ldBar)"/><rect x="336" y="642" width="2.5" height="28" rx="1" fill="#FFFFFF"/><rect x="338" y="644" width="6" height="6" fill="#17204A"/><rect x="338" y="650" width="6" height="6" fill="#FFFFFF"/><rect x="338" y="656" width="6" height="6" fill="#17204A"/><rect x="344" y="644" width="6" height="6" fill="#FFFFFF"/><rect x="344" y="650" width="6" height="6" fill="#17204A"/><rect x="344" y="656" width="6" height="6" fill="#FFFFFF"/><rect x="350" y="644" width="6" height="6" fill="#17204A"/><rect x="350" y="650" width="6" height="6" fill="#FFFFFF"/><rect x="350" y="656" width="6" height="6" fill="#17204A"/><rect x="356" y="644" width="6" height="6" fill="#FFFFFF"/><rect x="356" y="650" width="6" height="6" fill="#17204A"/><rect x="356" y="656" width="6" height="6" fill="#FFFFFF"/>
 <text id="ldMsg" class="R" x="195" y="720" font-size="15" font-weight="900" fill="#FFFFFF" text-anchor="middle">よみこみ中</text></g></svg></div>
   <canvas id="gl" class="full"></canvas>
@@ -117,10 +136,12 @@ text{white-space:pre}
 <script>
 // 画面に合わせた大きさ。OX は左右にはみ出す幅、EX は中身を左右に広げる幅(スマホでは両方 0)
 let OX=0,EX=0;
-// LS: スマホの横向き。高さを 400 として並べなおす。LX と RX は左右の端(切りかきをよける)、CX は左の帯の右どなり
-let LS=false,VH=844,LX=0,RX=390,CX=0;
-function fitScreen(){const e=document.documentElement,w=e.clientWidth||innerWidth,h=e.clientHeight||innerHeight,a=document.getElementById('app'),o=OX+'/'+VH+'/'+LX;
- LS=h<560&&w>h*1.25;VH=LS?400:844;const k=Math.min(w/390,h/VH);OX=Math.max(0,Math.ceil((w/k-390)/2));if(OX<6)OX=0;EX=LS?0:Math.min(OX,121);
+// OY: iPad など縦に余裕がある画面で、車とボタンを下げる幅
+let OY=0;
+// 画面は横向きだけ。LS はいつも true。高さを 400 以上(横が660より狭くならない大きさ)として並べる。LX と RX は左右の端(切りかきをよける)、CX は左の帯の右どなり
+let LS=true,VH=400,LX=0,RX=390,CX=0;
+function fitScreen(){const e=document.documentElement,w0=e.clientWidth||innerWidth,h0=e.clientHeight||innerHeight,w=Math.max(w0,h0),h=Math.min(w0,h0),a=document.getElementById('app'),o=OX+'/'+VH+'/'+LX;
+ e.classList.toggle('port',h0>w0);const k=Math.min(w/660,h/400);VH=Math.max(400,Math.round(h/k));OY=(VH-400)/2;OX=Math.max(0,Math.ceil((w/k-390)/2));if(OX<6)OX=0;EX=LS?0:Math.min(OX,121);
  const c=getComputedStyle(document.getElementById('sa')),sa=LS?Math.max(parseFloat(c.paddingLeft)||0,parseFloat(c.paddingRight)||0)/k:0;LX=LS?Math.max(sa,10)-OX:0;RX=LS?390-LX:390;CX=LX+82;
  a.style.setProperty('--H',VH+'px');a.classList.toggle('wide',OX>0);a.classList.toggle('land',LS);a.style.transform=`scale(${k}) translate(-50%,-50%)`;
  const l=document.querySelector('#load svg');if(l){l.setAttribute('viewBox','0 0 390 '+VH);l.querySelectorAll('[data-ls]').forEach(g=>g.setAttribute('transform',`translate(0 ${LS?g.dataset.ls:0})`))}
@@ -560,6 +581,12 @@ function modal(y,h,body,anim=true,w=342){const m=$('#modal'),was=m.classList.con
 function fitModal(){const m=$('#mp'),s=m.firstElementChild,{y,h}=modal;m.style.cssText='';if(!s)return;s.style.cssText='height:844px';if(!LS){return}
  let k=Math.min(1.08,(VH-14)/(h+6));if(k>=.85){m.style.cssText=`height:844px;transform-origin:0 0;transform:translate(${195-195*k}px,${VH/2-(y+h/2+2)*k}px) scale(${k})`;return}
  k=1;m.style.cssText=`overflow-x:hidden;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:none`;s.style.cssText=`position:relative;inset:auto;height:${h+24}px`;s.setAttribute('viewBox',`0 ${y-10} 390 ${h+24}`)}
+// 文字を打つ所。押すと、画面の一番上に打つための窓を出す
+function field(i,title){i.readOnly=true;i.tabIndex=-1;i.style.pointerEvents='none';const c=document.createElement('div'),s=i.style,g=getComputedStyle;c.className='fld';const id=i.id;c.onclick=()=>{Snd.play('tap');ask(id)};field[i.id]=title;i.after(c);const q=g(i);c.style.cssText=`left:${q.left};top:${q.top};width:${q.width};height:${q.height}`}
+function ask(id){const i=document.getElementById(id);if(!i)return;const el=$('#ask'),ln=$('#ask .ln'),t=document.createElement(i.tagName==='TEXTAREA'?'textarea':'input');t.id='askIn';t.value=i.value;t.placeholder=i.placeholder;if(i.maxLength>0)t.maxLength=i.maxLength;if(i.inputMode)t.inputMode=i.inputMode;t.enterKeyHint='done';t.spellcheck=false;
+ $('#ask label').textContent=field[id];const no=document.createElement('button');no.type='button';no.textContent='やめる';const ok=document.createElement('button');ok.textContent='決定';ln.replaceChildren(t,no,ok);
+ const end=()=>{t.blur();el.classList.remove('on');ask.on=false;ln.replaceChildren();for(const ms of[0,120,400])setTimeout(()=>{if(ask.on)return;scrollTo(0,0);document.body.scrollTop=document.documentElement.scrollTop=0;fitApp()},ms)};
+ no.onclick=end;$('#ask form').onsubmit=e=>{e.preventDefault();const j=document.getElementById(id);if(j){j.value=t.value;if(j.oninput)j.oninput()}end()};ask.on=true;el.classList.add('on');el.onmousedown=e=>{if(!e.target.closest('input,textarea,button'))e.preventDefault()};t.focus();if(t.tagName==='INPUT')t.setSelectionRange(t.value.length,t.value.length)}
 function closeModal(){$('#modal').classList.remove('on');$('#mp').innerHTML=''}
 function tween(from,to,ms,f){const t0=performance.now();let dead=false;(function k(){if(dead)return;const p=Math.min(1,(performance.now()-t0)/ms),e=1-(1-p)**3;f(from+(to-from)*e);if(p<1)requestAnimationFrame(k)})();return()=>dead=true}
 
@@ -567,14 +594,14 @@ function tween(from,to,ms,f){const t0=performance.now();let dead=false;(function
 function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+2*EX;let ch='';for(let i=0;i<5;i++)for(let j=0;j<4;j++)ch+=R(304+14*i,506+12*j,14,12,0,(i+j)%2?'#000':WH,'opacity=".18"');
  const nm=tw(car.n,14)+tw(car.r,11)+118,nx=195-nm/2;
  // 横向き: 左に名前とロゴ、まん中に車、右に遊ぶボタン
- const q=LS?Math.min(1,(RX-CX)*.53/358):1,U=b=>mv(b,374,504,RX-6,78,q),cc=LS?(CX+56+RX-6-358*q)/2:195;drawHome.cc=cc;
+ const q=LS?Math.min(1,(RX-CX)*.53/358):1,U=b=>mv(b,374,504,RX-6,78+OY,q),cc=LS?(CX+56+RX-6-358*q)/2:195;drawHome.cc=cc;
  $('#home').innerHTML=svg(Room.back()+(LS?R(-800,0,1990,120,0,'url(#shT)','opacity=".6"')+R(cc+90,0,900,VH,0,'url(#shR)'):R(-800,440,1990,404,0,'url(#shB)')+R(-800,0,1990,120,0,'url(#shT)','opacity=".55"'))
  +`<rect data-spin="1" data-act="tab:0" x="${-OX}" y="${LS?60:170}" width="${390+2*OX}" height="290" fill="#000" opacity="0"/>`
  +mv(Lf(R(14,46,140,48,24,DK,`fill-opacity=".66" ${st(WH,1,.15)}`)+avatar(P.avatar,12,44,.43)+T(68,66,P.name,14.5,WH,'start',{e:sq(P.name,14.5,78)})+T(68,83,'Lv.'+P.level,11.5,YE)+R(104,75.5,42,7,3.5,WH,'opacity=".18"')+R(104,75.5,Math.max(7,42*P.exp/n),7,3.5,'#7FF0E0')),14,46,CX+4,10)
  +mv(Rt(cbar(162,54,'コイン',P.coins,'hCoin')+cbar(289,54,'ジェム',P.gems,'hGem')),374,54,RX-6,14)
  +mv(Rt([['mails','メール','メール',126,unread()],['goal','チェック','目標',194,canClaim()],['ta','タイマー','試走',262,0]].map(([a,ic,t,y,n])=>`<g class="round" data-act="${a}">`+R(328,y-26,62,66,0,'#000','opacity="0"')+cir(356,y,22)+icon(ic,341,y-15,.47)+T(356,y+37,t,11.5,WH,'middle',{s:DK,sw:3.5})+(n?`<g class="badge">`+C(372,y-16,9,RE,st(WH,2))+T(372,y-12,Math.min(9,n),11,WH,'middle')+'</g>':'')+'</g>').join('')),356,126,CX+28,178)
  +mv(Lf(at('ロゴ/タイトルロゴ',10,104,.62)),10,104,CX+2,66,.74)
- +mv(`<g class="round" data-act="tab:0">`+R(nx,454,nm,34,17,DK,`fill-opacity=".72" ${st(WH,1,.15)}`)+chip(nx+9,461,car.r,'rv-'+car.r)+T(nx+tw(car.r,11)+32,476,car.n,14)+T(nx+nm-14,476,fmt(power(P.car)),13,YE,'end')+'</g>',195,454,cc,344)
+ +mv(`<g class="round" data-act="tab:0">`+R(nx,454,nm,34,17,DK,`fill-opacity=".72" ${st(WH,1,.15)}`)+chip(nx+9,461,car.r,'rv-'+car.r)+T(nx+tw(car.r,11)+32,476,car.n,14)+T(nx+nm-14,476,fmt(power(P.car)),13,YE,'end')+'</g>',195,454,cc,344+OY*1.5)
  +U(`<g class="btn" data-act="gp"><g class="face"><clipPath id="banW">${R(X0,504,W0,50,16,WH)}</clipPath><g clip-path="url(#banW)">`+R(X0,504,W0,52,0,'url(#ban)')+Rt(ch)+'</g>'
  +Lf(icon('ゴール旗',28,515,.44,WH,'#5A1A08')+T(64,526,gpText()[0],14.5,WH,'start',{id:'gpA'})+T(64,544,gpText()[1],11.5,WH,'start',{w:800,id:'gpB'}))
  +Rt(`<g class="arrow">`+L('M350 522 L357 529 L350 536',WH,3.2)+'</g>')+'</g></g>'
@@ -598,7 +625,7 @@ function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/
  $('#settings').innerHTML=svg(bgS+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
 const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(336,y+30,24,'#000','opacity="0"')+C(336,y+30,16,WH,'opacity=".12"')+icon('閉じる',326.4,y+20.4,.3)+'</g>';
 function editModal(){let av=P.avatar,nm=P.name;const draw=a=>{modal(250,300,T(195,290,'編集',20,WH,'middle',{D:1})+[0,1,2,3,4].map(i=>`<g data-act="av:${i}">`+(i===av?R(36+64*i,366,62,62,18,OR,'opacity=".35"'):'')+avatar(i,40+64*i,370,.45)+'</g>').join('')+btn('editOk',44,462,302,56,'決定','primary',22)+closeX(250),a);
-  const i=document.createElement('input');i.id='nm';i.maxLength=8;i.value=nm;i.style.top='308px';i.oninput=()=>nm=i.value;$('#mp').append(i)};draw(true);
+  const i=document.createElement('input');i.id='nm';i.maxLength=8;i.value=nm;i.style.top='308px';i.oninput=()=>nm=i.value;$('#mp').append(i);field(i,'名前(8文字まで)')};draw(true);
  editModal.set=i=>{av=i;draw(false)};editModal.ok=()=>{P.name=nm.trim().slice(0,8)||P.name;P.avatar=av;save();sendProfile();closeModal();refresh();if(cur==='settings')drawSettings()}}
 
 /* ---------- 通信(サーバーがあれば WebSocket、なければ端末内のボット対戦) ---------- */
@@ -930,12 +957,21 @@ addEventListener('pointercancel',()=>{if(press)press.classList.remove('down');pr
 function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*(w+28)-14)/w));S[drag.dataset.slider]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y})`);Snd.vol()}
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&cur==='race'&&!e.repeat){Snd.init();boost()}});
 addEventListener('contextmenu',e=>e.preventDefault());
-function fitApp(){if(fitScreen())relayout()}
+// 2回タップと2本指での拡大を止める(iPhone は viewport の指定だけでは止まらない)
+{const typing=e=>e.target.closest&&e.target.closest('#ask'),no={passive:false};let t0=0;
+ addEventListener('touchend',e=>{const t=performance.now();if(!typing(e)&&!(e.target.closest&&e.target.closest('.fld'))&&t-t0<500&&e.cancelable)e.preventDefault();t0=t},no);
+ addEventListener('touchstart',e=>{if(e.touches.length>1&&!typing(e)&&e.cancelable)e.preventDefault()},no);
+ addEventListener('touchmove',e=>{if((e.touches.length>1||e.scale&&e.scale!==1)&&e.cancelable)e.preventDefault()},no);
+ for(const n of['gesturestart','gesturechange','gestureend'])document.addEventListener(n,e=>e.preventDefault(),no);
+ addEventListener('dblclick',e=>{if(!typing(e))e.preventDefault()},no);
+ addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},no)}
+// 文字を打っている間はキーボードで画面の高さが変わるので、並べなおさない
+function fitApp(){if(ask.on)return;if(fitScreen())relayout()}
 // 端末の向きや大きさが変わったら、今の画面を並べなおす
 function relayout(){if(!cur)return;sizeCv();if($('#modal').classList.contains('on'))fitModal();if(cur==='race'&&Rc){const s=Rc.shown;drawHud();Rc.full=undefined;Rc.rank=0;Rc.gapAt=0;Rc.tip='';if(s&&$('#modal').classList.contains('on')&&Rc.rw)resultModal()}
  else if(cur==='draft'&&G0.room&&G0.room.phase==='draft'){draftBase();D.pkey='';drawHead();drawPlayers();if(!D.busy){const d=D.sent,s=D.sel,h=D.hand;draftHand({hand:h,machine:D.machine});D.sent=d;if(d)$('#dCards').innerHTML='';else if(s)selectCard(s.uid);drawFoot()}}
  else if(cur==='settings')drawSettings();else refresh()}
-addEventListener('resize',fitApp);fitApp();
+addEventListener('resize',fitApp);addEventListener('orientationchange',()=>setTimeout(fitApp,300));fitApp();
 (function loop(){if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}requestAnimationFrame(loop)})();
 </script>
 <script src="assets/world3d.js"></script>

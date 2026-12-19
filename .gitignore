@@ -1,0 +1,8 @@
+# 公開に必要なものだけを入れる
+/*
+!/.gitignore
+!/.gitattributes
+!/package.json
+!/start.js
+!/パーツドラフト・ミニレース/
+!/みんなのねこの庭/

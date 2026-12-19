@@ -37,24 +37,24 @@ const send=(pid,m)=>{const c=clients.get(pid);if(c&&c.conn)c.conn.send(m)};
 function newRoom(mode,maxPlayers){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,send,now:Date.now()});rooms.set(code,r);return r}
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'プレイヤー';
 // 今週のベストタイム。サーバーが計算した結果だけを載せる。月曜 0:00(日本時間)に新しくなる
-let week=0;const best=new Map(),weekOf=t=>Math.floor((t+9*36e5-4*864e5)/6048e5);
-function record(r,now){if(weekOf(now)!==week){week=weekOf(now);best.clear()}for(const c of r.race.cars){const s=r.seats.find(s=>s.seat===c.seat);if(!s||s.bot||c.fin===null)continue;const k=clients.get(s.playerId),id=k&&k.fr?k.fr.uid:s.playerId,o=best.get(id);if(!o||c.fin<o.t)best.set(id,{t:c.fin,name:s.name,avatar:s.avatar})}
+let week=0;const bests=Logic.COURSES.map(()=>new Map()),weekOf=t=>Math.floor((t+9*36e5-4*864e5)/6048e5);
+function record(r,now){if(weekOf(now)!==week){week=weekOf(now);for(const b of bests)b.clear()}const best=bests[r.course];for(const c of r.race.cars){const s=r.seats.find(s=>s.seat===c.seat);if(!s||s.bot||c.fin===null)continue;const k=clients.get(s.playerId),id=k&&k.fr?k.fr.uid:s.playerId,o=best.get(id);if(!o||c.fin<o.t)best.set(id,{t:c.fin,name:s.name,avatar:s.avatar})}
  if(best.size>300){const a=[...best].sort((a,b)=>a[1].t-b[1].t).slice(0,200);best.clear();for(const[k,v]of a)best.set(k,v)}}
-function top(uid){if(weekOf(Date.now())!==week)best.clear();return[...best].sort((a,b)=>a[1].t-b[1].t).slice(0,50).map(([k,v])=>({...v,me:k===uid}))}
+function top(uid,course){const best=bests[course];if(weekOf(Date.now())!==week)for(const b of bests)b.clear();return[...best].sort((a,b)=>a[1].t-b[1].t).slice(0,50).map(([k,v])=>({...v,me:k===uid}))}
 // 同時接続は全体で500、1つの接続から1秒に60通まで。別サイトのページからの接続は受けない
 let online=0;
 server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();sock.on('error',()=>{});
  let origin=null;try{origin=req.headers.origin&&new URL(req.headers.origin).host}catch{origin='?'}
  if(online>=500||rooms.size>=300||origin&&origin!==req.headers.host)return sock.destroy();online++;sock.once('close',()=>online--);
  const conn=accept(req,sock,text=>{const t=Date.now();quota=Math.min(60,quota+(t-qt)*.06);qt=t;if(--quota<0)return;let m;try{m=JSON.parse(text)}catch{return}try{handle(m)}catch(e){console.error(e)}},()=>{if(me&&me.conn===conn){me.conn=null;friends.off(me);if(me.room)me.room.offline(pid,Date.now());else clients.delete(pid)}});
- const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(4,m.flame|0))};
+ const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(7,m.flame|0))};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
   if(m.type==='hello'){if(pid||!/^p_\w{1,40}$/.test(m.pid))return;pid=m.pid;me=clients.get(pid)||{room:null};const old=me.conn;me.conn=conn;if(old)old.end();me.name=clean(m.name);look(m);clients.set(pid,me);
    conn.send({type:'welcome',now});if(me.room&&!(rooms.get(me.room.code)===me.room&&me.room.rejoin(pid,now)))me.room=null;return}
   if(!pid||me.conn!==conn)return;
   if(friends.on(me,pid,m,x=>conn.send({...x,now:Date.now()})))return;
   if(m.type==='profile'){me.name=clean(m.name);look(m);return}
-  if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;conn.send({type:'board',list:top(me.uid),now});return}
+  if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));conn.send({type:'board',course:k,list:top(me.uid,k),now});return}
   const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
   if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4))));
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));

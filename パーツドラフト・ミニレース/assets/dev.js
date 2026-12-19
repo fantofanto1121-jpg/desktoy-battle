@@ -31,7 +31,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(
  case'lv':P.level=Math.max(1,Math.min(999,P.level+n));P.exp=0;done('Lv.'+P.level+' にしました');break;
  case'rp':P.rp=Math.max(0,P.rp+n);P.rank=rankOf(P.rp).id;done(rankName(P.rp)+' にしました');break;
  case'all':P.cars=CARS.map((_,i)=>i);P.flames=FLAMES.map((_,i)=>i);P.rings=RINGS.map((_,i)=>i);done('車、演出、台をすべて出しました');break;
- case'col':for(const p of Logic.PARTS)P.col[p.id]=15;done('パーツ図鑑をすべて埋めました');break;
+ case'col':for(const p of Logic.PARTS)P.col[p.id]=15;bodyCol(P.col);done('パーツ図鑑をすべて埋めました');break;
  case'day':P.box='';P.md=P.mw=null;done('今日の分をやり直せます');break;
  case'race':G0.last='dev';devAct.c=n;invitePick.on=false;Net.drop&&Net.drop();Net.local({mode:'match',botJoin:200,course:n});break;
  case'tg':{Dev.s[v]=Dev.s[v]?0:1;Dev.keep();const g=$(`[data-act="dev:tg:${v}"]`);$('.tgOn',g).style.opacity=Dev.s[v]?1:0;$('.knob',g).style.transform=`translateX(${Dev.s[v]?26:0}px)`;break}

@@ -56,7 +56,7 @@ const add=(k,n=1)=>P.cnt[k]=(P.cnt[k]||0)+n;
 const MLV=[1,3,6,10,15,21,28,36,45,55],mlv=id=>MLV.filter(n=>(P.use[id]||0)>=n).length;
 const medalN=()=>Object.values(P.ta).reduce((a,v)=>a+(v.m||0),0);
 const winK=k=>Logic.COURSES.map((_,i)=>P.cnt['win'+i]||0).sort((a,b)=>b-a)[k-1],winMin=()=>winK(4);   // 多い順に k 番目のコースの1位の数
-const spec=p=>({partId:p[0],rarity:p[1],q:0});
+const spec=p=>({partId:p[0],rarity:Logic.BY[p[0]].r||p[1],q:0});
 
 /* ---------- ミッション。日付から決まるので、全員が同じ内容になる ---------- */
 const MD=[['race',2,'レースを2回完走する'],['race',3,'レースを3回完走する'],['top2',1,'レースで2位までに入る'],['win',1,'レースで1位になる'],['perfect',3,'PERFECTを3回出す'],['perfect',5,'PERFECTを5回出す'],['boost',15,'ブーストを15回使う'],['drift',12,'ドリフトを12回決める'],['trick',4,'ジャンプの技を4回決める'],['smash',3,'フルパワーで3回はじき飛ばす'],['ta',2,'試走を2回走る'],['match',2,'ランダムマッチで2回走る']];
@@ -77,8 +77,8 @@ const ACH=[
  {id:'humble',ic:'チェック',t:'NとRのパーツだけで1位',f:()=>P.cnt.humble,n:[1,5,20],ti:['目利き','隠れた実力者','無印の王'],un:[1,'flame',5]},
  {id:'medal',ic:'ランキング',t:'試走でとったメダル',f:medalN,n:[4,10,16],ti:['挑戦者','タイムハンター','最速の証'],un:[2,'flame',7]},
  {id:'medal2',ic:'ランキング',t:'12のコースでとったメダル',f:medalN,n:[24,36,48],ti:['メダル集め','スピードマスター','全コース最速']},
- {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,40,96],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
- {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.length,n:[6,10,17],ti:['車好き','目のこえた収集家','伝説のガレージ']},
+ {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,45,COLM],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
+ {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.length,n:[6,14,CARS.length],ti:['車好き','目のこえた収集家','伝説のガレージ']},
  {id:'mast',ic:'アカウント',t:'熟練度5以上のパーツ',f:()=>Logic.PARTS.filter(p=>mlv(p.id)>=5).length,n:[1,5,12],ti:['こだわり派','万能工具','整備の達人']},
  {id:'gp',ic:'ショップ',t:'週末グランプリの優勝',f:()=>P.cnt.gp,n:[1,5,20],ti:['週末の主役','カップの常連','グランプリ王']}];
 const ACR=[{coin:500},{coin:1500,gem:20},{coin:4000,gem:60}];
@@ -121,9 +121,10 @@ function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.f
  Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
  page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${medalN()} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
-function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],my=myBodies(),W=100,H=98;let b=T(195,102,'ボディをえらぶ',19,WH,'middle',{D:1});
- ps.forEach((p,i)=>{const x=40+W*(i%3)+5*(i%3),y=118+(H+6)*(i/3|0),on=p.id===now,o=my.includes(p.id);b+=`<g class="round" data-act="${o?'taSet:'+p.id+':N':'taLock:'+p.id}">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${o?1:.42}">`+fit(partKey({partId:p.id}),x+18,y-6,64)+T(x+W/2,y+63,p.name,11,WH,'middle',{e:sq(p.name,11,92)})+Logic.STATS.map((k,j)=>T(x+8+23*j,y+77,SHORT[k][0],8,NL,'start',{w:800})+T(x+8+23*j,y+91,p.base[k],12,p.base[k]>=7?YE:WH,'start',{D:1})).join('')+'</g>'+(o?'':icon('ロック',x+76,y+5,.3,YE,DK))+'</g>'});
- modal(64,700,b+btn('close',44,650,302,48,'とじる','navy')+closeX(64))}
+let taR=null;
+function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],my=myBodies(),W=100,H=98;if(taR===null)taR=RARS.indexOf(Logic.BY[now].r);let b=T(195,132,'ボディをえらぶ',19,WH,'middle',{D:1})+G(40,148,310/358,`<g transform="translate(-16 0)">${rarSeg(0,taR,'taR',q=>{const l=ps.filter(p=>p.r===q);return[l.filter(p=>my.includes(p.id)).length,l.length]})}</g>`);
+ ps.filter(p=>p.r===RARS[taR]).forEach((p,i)=>{const x=40+W*(i%3)+5*(i%3),y=198+(H+6)*(i/3|0),on=p.id===now,o=my.includes(p.id);b+=`<g class="round" data-act="${o?'taSet:'+p.id+':N':'taLock:'+p.id}">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${o?1:.42}">`+fit(partKey({partId:p.id}),x+18,y-6,64)+T(x+W/2,y+63,p.name,11,WH,'middle',{e:sq(p.name,11,92)})+Logic.STATS.map((k,j)=>T(x+8+23*j,y+77,SHORT[k][0],8,NL,'start',{w:800})+T(x+8+23*j,y+91,p.base[k],12,p.base[k]>=7?YE:WH,'start',{D:1})).join('')+'</g>'+(o?'':icon('ロック',x+76,y+5,.3,YE,DK))+'</g>'});
+ modal(94,488,b+btn('close',44,520,302,48,'とじる','navy')+closeX(94))}
 function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.filter(p=>p.slot===slot),now=P.taP[slot];let b=T(195,166,CAT[slot]+'をえらぶ',19,WH,'middle',{D:1}),y=186;for(const p of ps){const qs=slot==='body'?['N']:owned(p.id);b+=R(40,y,310,136,16,now[0]===p.id?OR:WH,`fill-opacity="${now[0]===p.id?.16:.05}" ${st(now[0]===p.id?OR:WH,1.5,now[0]===p.id?1:.14)}`)+fit(partKey({partId:p.id}),46,y+10,76)+T(84,y+104,p.name,11,WH,'middle',{e:sq(p.name,11,76)})+T(84,y+122,'熟練 '+mlv(p.id),10,NL,'middle',{w:800});
    if(slot==='body'){const e=Logic.effect(spec([p.id,'N']));b+=Logic.STATS.map((k,i)=>T(138+96*(i%2),y+46+30*(i>>1),`${Logic.STAT_NAME[k]} ${e[k]}`,13)).join('')+`<g data-act="taSet:${p.id}:N">${R(40,y,310,136,16,WH,'opacity="0"')}</g>`}
    else qs.forEach((q,i)=>{const e=Logic.effect(spec([p.id,q])),on=now[0]===p.id&&now[1]===q,yy=y+6+31*i;b+=`<g class="round" data-act="taSet:${p.id}:${q}">`+R(130,yy,214,28,9,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(140,yy+19,q,12,on?WH:NL,'start',{D:1})+T(336,yy+19,Logic.STATS.filter(k=>e[k]).map(k=>SHORT[k]+(e[k]>0?'+':'')+e[k]).join('  '),12,WH,'end')+'</g>'});y+=142}
@@ -145,6 +146,6 @@ Object.assign(DRAW,{goal:drawGoal,ta:drawTa});
 function actDepth(k,v){switch(k){
  case'goal':go('goal');return true;case'mTab':mTab=+v;drawGoal();return true;case'mGet':{const[w,i]=v.split(':');mGet(+w,+i);return true}case'aGet':aGet(v);return true;
  case'titles':titleModal();return true;case'tSet':P.title=v;save();closeModal();drawGarage();return true;
- case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taS':taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
+ case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
  case'taGo':taStart();return true;case'taBack':goHome('ta');return true}return false}

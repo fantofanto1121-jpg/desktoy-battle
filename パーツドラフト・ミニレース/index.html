@@ -141,25 +141,38 @@ const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();l
 // ゲームのルール。画面に依存しない。server.js もこの script をそのまま読み込んで使う。
 const Logic=(()=>{
 'use strict';
-// 実在の車をモデルにした車。名前を変えるときは、この表だけを直せばよい。 [記号, 短い名前, 長い名前, [最高速, 加速, グリップ, 安定]]
+// 実在の車をモデルにした車。名前を変えるときは、この表だけを直せばよい。 [記号, 短い名前, 長い名前, [最高速, 加速, グリップ, 安定], レア度]
+// 保存データが並び順を使うので、新しい車はいちばん後ろに足す。レア度が高いほど、1周が少しずつ速い
 const REAL=[
- ['ae86','AE86','トヨタ スプリンタートレノ AE86',[5,6,8,4]],
- ['r34','スカイラインGT-R','日産 スカイラインGT-R R34',[6,6,6,4]],
- ['fd3s','RX-7','マツダ RX-7 FD3S',[6,6,6,3]],
- ['nsx','NSX','ホンダ NSX',[6,5,6,4]],
- ['p911','911ターボ','ポルシェ 911ターボ',[6,7,4,4]],
- ['f40','F40','フェラーリ F40',[7,6,3,4]],
- ['countach','カウンタック','ランボルギーニ カウンタック',[7,5,4,4]],
- ['mustang','マスタング','フォード マスタング',[6,7,4,5]],
- ['mini','ミニ','ミニ クーパー',[5,7,7,4]],
- ['beetle','ビートル','フォルクスワーゲン ビートル',[5,6,6,6]],
- ['jimny','ジムニー','スズキ ジムニー',[5,7,4,7]],
- ['bus','ワーゲンバス','フォルクスワーゲン タイプ2',[5,5,5,8]]];
+ ['ae86','AE86','トヨタ スプリンタートレノ AE86',[5,7,8,4],'R'],
+ ['r34','スカイラインGT-R','日産 スカイラインGT-R R34',[6,7,6,5],'SR'],
+ ['fd3s','RX-7','マツダ RX-7 FD3S',[6,7,7,3],'SR'],
+ ['nsx','NSX','ホンダ NSX',[7,5,6,4],'SR'],
+ ['p911','911ターボ','ポルシェ 911ターボ',[6,8,4,4],'SR'],
+ ['f40','F40','フェラーリ F40',[7,7,4,4],'SSR'],
+ ['countach','カウンタック','ランボルギーニ カウンタック',[8,5,4,4],'SSR'],
+ ['mustang','マスタング','フォード マスタング',[6,7,4,5],'SR'],
+ ['mini','ミニ','ミニ クーパー',[5,6,7,5],'N'],
+ ['beetle','ビートル','フォルクスワーゲン ビートル',[5,6,6,6],'N'],
+ ['jimny','ジムニー','スズキ ジムニー',[5,7,5,8],'R'],
+ ['bus','ワーゲンバス','フォルクスワーゲン タイプ2',[5,7,4,8],'R'],
+ ['s360','スバル360','スバル 360',[5,6,5,4],'N'],
+ ['fiat500','フィアット500','フィアット 500',[5,6,6,4],'N'],
+ ['carry','キャリイ','スズキ キャリイ',[5,6,4,6],'N'],
+ ['wagonr','ワゴンR','スズキ ワゴンR',[5,6,5,6],'N'],
+ ['prius','プリウス','トヨタ プリウス',[5,5,6,7],'N'],
+ ['roadster','ロードスター','ユーノス ロードスター',[5,7,7,5],'R'],
+ ['s15','シルビア','日産 シルビア S15',[6,6,7,3],'R'],
+ ['ek9','シビック','ホンダ シビック タイプR EK9',[6,6,6,4],'R'],
+ ['supra','スープラ','トヨタ スープラ A80',[7,5,5,4],'SR'],
+ ['gc8','インプレッサ','スバル インプレッサ 22B',[6,7,6,6],'SR'],
+ ['gt40','GT40','フォード GT40',[7,7,5,5],'SSR'],
+ ['t2000gt','2000GT','トヨタ 2000GT',[7,6,7,5],'SSR']];
 const PARTS=[
- {id:'body_wedge',slot:'body',name:'ウェッジ',base:{top:7,accel:5,grip:4,stab:5}},
- {id:'body_sprinter',slot:'body',name:'スプリンター',base:{top:6,accel:6,grip:5,stab:5}},
- {id:'body_box',slot:'body',name:'ボックス',base:{top:4,accel:5,grip:5,stab:7}},
- ...REAL.map(([k,name,full,[top,accel,grip,stab]])=>({id:'body_'+k,slot:'body',name,full,real:k,base:{top,accel,grip,stab}})),
+ {id:'body_wedge',slot:'body',r:'R',name:'ウェッジ',base:{top:7,accel:4,grip:4,stab:5}},
+ {id:'body_sprinter',slot:'body',r:'N',name:'スプリンター',base:{top:5,accel:6,grip:6,stab:5}},
+ {id:'body_box',slot:'body',r:'N',name:'ボックス',base:{top:5,accel:5,grip:5,stab:7}},
+ ...REAL.map(([k,name,full,[top,accel,grip,stab],r])=>({id:'body_'+k,slot:'body',r,name,full,real:k,base:{top,accel,grip,stab}})),
  {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[]},
  {id:'tire_offroad',slot:'tire',name:'オフロード',main:{stat:'grip',value:1},sub:[{stat:'stab',value:1}]},
  {id:'tire_slick',slot:'tire',name:'スリック',main:{stat:'top',value:1},sub:[{stat:'grip',value:1}]},
@@ -219,9 +232,10 @@ const BODY0=['body_wedge','body_sprinter','body_box'];
 const garage=a=>PARTS.filter(p=>p.slot==='body'&&(BODY0.includes(p.id)||Array.isArray(a)&&a.includes(p.id))).map(p=>p.id);
 // まわってきた手札に持っていない車があったら、くせはそのままで、持っている車に替える
 function ownHand(hand,cars,mine,seed){const r=rng(seed),used=[mine];for(const c of hand)if(cars.includes(c.partId))used.push(c.partId);
- return hand.map(c=>{if(cars.includes(c.partId))return c;const l=cars.filter(k=>!used.includes(k)),q=l.length?l:cars,partId=q[Math.floor(r()*q.length)];used.push(partId);return{...c,partId}})}
+ return hand.map(c=>{if(cars.includes(c.partId))return c;const l=cars.filter(k=>!used.includes(k)),q=l.length?l:cars,partId=q[Math.floor(r()*q.length)];used.push(partId);return{...c,partId,rarity:BY[partId].r}})}
+// ボディのレア度は、その車のもの。車を決めていない席(ボット)には、レアな車ほど出にくくする
 function deal(seed,round,seat,cars){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]&&(round>1||!cars||cars.includes(p.id))),out=[];
- for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}
+ for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);if(round===1&&!cars){let w=r()*100,q='N';for(const t of RO){w-=RW[t];if(w<0){q=t;break}}const l=pool.filter(p=>p.r===q);k=pool.indexOf(l[k%l.length])}while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}if(round===1)rarity=BY[partId].r;
   out.push({uid:`c_${round}${seat}${i}`,partId,rarity,q:Math.floor(r()*QUIRK.length)})}return out}
 function autoPick(hand){let b=hand[0];for(const c of hand)if(mainValue(c)>mainValue(b))b=c;return b}
 // ボットの選び方: コースを走らせてみて、いちばん速くなる1枚(今のままが速ければ null)
@@ -935,8 +949,8 @@ drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
 {let k=0;const go=()=>{if(!k++)Load.ready()};R3.load().then(()=>Promise.all([R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.needCourse(HC).catch(()=>{HC=0})])).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Dela Gothic One'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'M PLUS Rounded 1c'",'あなたミナケンソラ').catch(()=>{})}
-// 残りの車は、ホームが出てから1台ずつ読んでおく
-setTimeout(async()=>{for(const[k]of Logic.REAL)await R3.needCar(k).catch(()=>{})},4000);
+// 残りの車は、ホームが出てから1台ずつ読んでおく。持っている車が先
+setTimeout(async()=>{for(const k of[...myBodies(),...Object.keys(R3.XCAR)])await R3.needCar(k).catch(()=>{})},2500);
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();
 </script>

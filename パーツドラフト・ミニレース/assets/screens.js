@@ -226,7 +226,7 @@ const LEGAL=[['利用規約','h'],['このゲームについて','t'],['パー�
  ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
  ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは「データ引き継ぎ」のコードを控えておいてください。'],
  ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、レベル、持ちもの、記録、設定、フレンドの一覧。これらはお使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],
- ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ブーストの操作を送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
+ ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ハンドルとブーストの操作を送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
  ['ランキング','t'],['対戦を完走すると、名前、絵、タイムが「みんな」のランキングに載ります。月曜の0時か、サーバーの入れ替えのときに消えます。'],
  ['使っていないもの','t'],['広告、行動の追跡、クッキー、位置情報、カメラ、マイクは使っていません。文字の表示にGoogle Fontsを、公開にRenderを使っており、接続元の情報がそれぞれに伝わります。'],
  ['お子さまへ','t'],['名前には、本名や学校の名前を入れないでください。チャットの機能はありません。']];
@@ -237,7 +237,7 @@ function afterRace(rank){const out=[],me=Rc.view[Rc.you],fin=Rc.race.cars.find(c
  let bonus=0,n=0;for(const s of Logic.SLOTS){const c=me.parts[s],v=c?learn(c.partId,c.rarity):0;if(v){bonus+=v;n++}}if(n)out.push(`新しいパーツ ${n}つ +${bonus}`);const cn=Rc.race.course;
  if(fin){const d=new Date(),was=P.best.filter(b=>b.c===cn)[0];P.best.push({c:cn,t:fin,r:rank,d:`${d.getMonth()+1}月${d.getDate()}日`,p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[me.parts[s].partId,me.parts[s].rarity]]))});P.best.sort((a,b)=>a.t-b.t);P.best=P.best.filter((b,i)=>P.best.slice(0,i).filter(x=>x.c===b.c).length<10);if(was&&fin<was.t)out.unshift('自己ベスト更新')}
  if(G0.last==='match'){const a=rankOf(P.rp),an=rankName(P.rp),v=RP[rank-1];P.rp=Math.max(0,P.rp+v);const b=rankOf(P.rp);P.rank=b.id;out.push(v>0&&rankName(P.rp)!==an?rankName(P.rp)+' にあがりました':`ランク ${v>0?'+':''}${v}`);if(b.p>a.p&&!(P.top>=b.p)){addMail({ic:'ランキング',t:b.n+'ランクになりました',b:`おめでとうございます。${b.n}ランクに上がりました。ごほうびを受け取ってください。`,coin:b.coin,gem:b.gem})}P.top=Math.max(P.top||0,a.p,b.p)}
- if(G0.last==='gp'){const r=new Logic.Race(Rc.race.machines,Rc.race.course);for(const i of Rc.race.inputs)r.addInput({...i});while(!r.done()&&r.tick<12000)r.step();gpScore(r.order())}
+ if(G0.last==='gp'){const r=new Logic.Race(Rc.race.machines,Rc.race.course,Rc.race.laps,Rc.race.seed);for(const i of Rc.race.inputs)r.addInput({...i});while(!r.done()&&r.tick<12000)r.step();gpScore(r.order())}
  if(rank===1)setTimeout(()=>confetti(60,260),200);out.push(...countRace(rank));return out}
 
 /* ---------- 操作 ---------- */

@@ -12,20 +12,25 @@ const LOOK=[
  {top:[.30,.54,.86],hor:[.87,.93,.99],sun:[1.02,1.00,.96],amb:[.60,.67,.80],side:[.90,.94,.99],kerb:[[.80,.16,.16],[.97,.97,.98]]}];
 const SUN=(()=>{const v=[-.50,.70,-.46],l=Math.hypot(...v);return v.map(x=>x/l)})();
 const PAINT=[[.80,.07,.05],[.98,.36,.03],[.02,.50,.42],[.96,.64,.04],[.03,.20,.70]];
-// 車ごとの色、タイヤの位置 [横, 前後, 大きさ]、ウイングを付ける所 [高さ, 前後, 大きさ](自前の羽がある車には付けない)
+// 車ごとの色 c(ないものは選んだ色)と金属っぽさ m、タイヤ t:[横, 前後, 大きさ, 幅, ホイールの割合]、ウイングを付ける所 w:[高さ, 前後, 大きさ](自前の羽がある車には付けない)
 const XCAR={
- ae86:{c:[.88,.88,.86],t:[[.791,1.446,.922],[.791,-1.266,.922]],w:[1.06,-2.0,.90]},
- r34:{c:[.05,.17,.62],t:[[.798,1.543,.926],[.798,-1.255,.926]]},
- fd3s:{c:[.92,.60,.02],t:[[.797,1.295,.929],[.797,-1.3,.929]]},
- nsx:{c:[.70,.03,.03],t:[[.808,1.297,.898],[.808,-1.36,.898]]},
- p911:{c:[.50,.52,.55],t:[[.812,1.297,.947],[.812,-1.177,.947]]},
- f40:{c:[.78,.025,.02],t:[[.82,1.245,.895],[.82,-1.205,.895]]},
- countach:{c:[.90,.88,.84],t:[[.82,1.19,.895],[.82,-1.26,.895]]},
- mustang:{c:[.06,.14,.36],t:[[.783,1.545,.935],[.783,-1.28,.935]],w:[.98,-1.95,.92]},
- mini:{c:[.72,.04,.03],t:[[.744,1.265,.865],[.744,-1.252,.865]],w:[1.66,-1.15,.80]},
- beetle:{c:[.35,.62,.66],t:[[.751,1.424,1.011],[.751,-1.311,1.011]],w:[1.22,-1.50,.70]},
- jimny:{c:[.62,.72,.06],t:[[.714,1.322,1.062],[.714,-1.31,1.062]],w:[1.97,-1.45,.80]},
- bus:{c:[.10,.48,.46],t:[[.753,1.272,.948],[.753,-1.272,.948]],w:[2.02,-1.60,.86]}};
+ wedge:{t:[[.822,1.32,.9474,.923,.71],[.805,-1.28,.9605,1.095,.71]],w:[.9,-1.72,1]},
+ sprinter:{t:[[.8,1.25,.9211,.925,.68],[.8,-1.22,.9211,.949,.68]],w:[.98,-1.62,.95]},
+ box:{t:[[.8,1.28,.9737,.852,.66],[.8,-1.25,.9737,.852,.66]],w:[1.71,-1.55,.9]},
+ comet:{t:[[.78,1.25,.9211,.885,.64],[.785,-1.2,.9211,.901,.64]]},
+ arrow:{t:[[.818,1.36,.9605,.964,.72],[.8,-1.32,.9868,1.126,.72]],w:[.8,-1.82,1.04]},
+ ae86:{c:[.8,.8,.78],t:[[.791,1.4577,.8921,.863,.64],[.791,-1.2543,.8921,.863,.64]],w:[1.1,-2.0,.9]},
+ r34:{c:[.03,.12,.5],m:.55,t:[[.8106,1.4963,.9118,1.066,.7],[.8106,-1.302,.9118,1.066,.7]]},
+ fd3s:{c:[.9,.56,.015],t:[[.8046,1.3322,.8898,1.024,.69],[.8046,-1.2626,.8898,1.051,.69]]},
+ nsx:{c:[.72,.02,.02],t:[[.7875,1.2653,.8289,1.013,.68],[.8001,-1.3913,.8704,1.117,.68]]},
+ p911:{c:[.46,.48,.52],m:.5,t:[[.787,1.3462,.8749,.969,.66],[.8153,-1.1303,.9036,1.206,.66]]},
+ f40:{c:[.74,.018,.015],t:[[.805,1.235,.8289,1.117,.71],[.8,-1.215,.8684,1.365,.71]]},
+ countach:{c:[.86,.84,.8],t:[[.82,1.175,.8026,1.034,.66],[.805,-1.29,.9079,1.371,.66]]},
+ mustang:{c:[.03,.085,.26],m:.5,t:[[.788,1.545,.8809,.909,.63],[.788,-1.2803,.8809,.909,.63]],w:[1.0,-2.02,.92]},
+ mini:{c:[.62,.022,.018],t:[[.7589,1.2524,.8321,.828,.58],[.7589,-1.2722,.8321,.828,.58]],w:[1.38,-.98,.74]},
+ beetle:{c:[.28,.52,.55],t:[[.7458,1.3956,.9664,.71,.62],[.7458,-1.3164,.9664,.71,.62]],w:[1.3,-1.3,.6]},
+ jimny:{c:[.58,.64,.07],t:[[.782,1.2995,1.0441,.751,.6],[.782,-1.288,1.0441,.751,.6]],w:[1.78,-1.32,.7]},
+ bus:{c:[.07,.38,.37],t:[[.7791,1.2508,.9205,.725,.6],[.7791,-1.2932,.9205,.725,.6]],w:[1.9,-1.55,.78]}};
 let gl=null,cv=null,P={},B={},T={},M={},uv=null,ok=false,err='',loading=null,data=null,aw=1,ah=1,rs=1;
 let FB=null,crs=0,tab=null,tabN=0,tab0=-80,props=[],things=null,VP=new Float32Array(16),cam={sx:0,sy:0,x:0,y:0,z:0,R:[1,0,0],U:[0,1,0],F:[0,0,1],fx:1,fy:1};
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,mixn=(a,b,t)=>a+(b-a)*t,sm=Logic.smooth;
@@ -88,19 +93,27 @@ void main(){vec2 q=uq.xy;float t=uq.z;vec4 c;
  else{c=vec4(k.rgb,k.a*(1.-smoothstep(.6,1.,abs(q.x))));}
  o=vec4(fog(c.rgb,w)*c.a,c.a);}`],
 // 立体(車、台、作業車など)
-mesh:[`in vec3 p;in vec2 ma;in vec3 n;in vec3 c;uniform mat4 VP,MM;uniform float uS;out vec3 w,N,C,L;out float ao;flat out int mt;void main(){vec4 a=MM*vec4(p*uS,1.);w=a.xyz;L=p*uS;N=mat3(MM)*n;C=c;ao=ma.y;mt=int(ma.x+.5);gl_Position=VP*a;}`,
-FOG+`in vec3 w,N,C,L;in float ao;flat in int mt;out vec4 o;uniform vec3 uTop,uSide,uPaint;uniform float uAl,uBr,uShade;
-vec3 env(vec3 r){float y=r.y;vec3 s=mix(uHor*1.04,uTop,smoothstep(.02,.75,y));s+=vec3(1.,.95,.85)*smoothstep(.30,.36,y)*smoothstep(.52,.42,y)*.35;vec3 g=mix(uSide*.42,vec3(.17,.18,.21),.55);g=mix(uHor*.75,g,smoothstep(0.,-.20,y));return mix(g,s,smoothstep(-.03,.03,y));}
-void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.&&mt!=3)n=n-2.*dot(n,V)*V*.5;float nl=max(0.,dot(n,uSunD)),nv=max(0.,dot(n,V));vec3 R=reflect(-V,n);float fr=pow(1.-nv,5.);vec3 amb=uAmb*(.62+.48*n.y)+uSide*.14*max(0.,-n.y+.3);float A=ao;vec3 c;float sp=pow(max(0.,dot(R,uSunD)),180.);float sun=nl*uShade*smoothstep(.10,.5,A);
- if(mt==0||mt==5){vec3 b=mt==0?uPaint:vec3(.93,.93,.90);c=b*(amb*A*.95+uSun*sun*.98);c+=env(R)*(.045+.55*fr)*A*(mt==0?1.:.7);c+=(sp*1.7+pow(max(0.,dot(R,uSunD)),24.)*.16)*uShade*A;}
- else if(mt==2){c=mix(vec3(.018,.028,.045),env(R)*.95,.14+.72*fr)*(.45+.55*A)+sp*1.6*uShade;}
- else if(mt==3){c=env(R)*vec3(.78,.80,.84)*(.30+.75*A)+sp*1.2+vec3(.05)*A;}
- else if(mt==4){c=vec3(.55,.02,.02)*(amb+uSun*sun)+vec3(1.,.10,.05)*(.22+uBr*1.5)+env(R)*.07;}
+mesh:[`in vec3 p;in vec2 ma;in vec3 n;in vec3 c;uniform mat4 VP,MM;uniform float uS;uniform vec3 uK;out vec3 w,N,C,L;out float ao;flat out int mt;void main(){L=p*uS;if(uK.z>0.){float r=length(L.yz);L.yz*=(.38-(.38-r)*uK.x)/r;L.x*=uK.y;}vec4 a=MM*vec4(L,1.);w=a.xyz;N=mat3(MM)*n;C=c;ao=ma.y;mt=int(ma.x+.5);gl_Position=VP*a;}`,
+FOG+`in vec3 w,N,C,L;in float ao;flat in int mt;out vec4 o;uniform vec3 uTop,uSide,uPaint;uniform float uAl,uBr,uShade,uMet,uGl;
+// まわりの景色のうつりこみ。空、雲のすじ、遠くの木立、地面
+vec3 env(vec3 r){float y=r.y,a=atan(r.x,r.z);vec3 s=mix(uHor*1.05,uTop*1.02,smoothstep(.02,.80,y));s+=vec3(1.,.97,.92)*smoothstep(.22,.34,y+.05*sin(a*3.+1.))*smoothstep(.62,.46,y+.05*sin(a*2.))*.42;s+=uSun*.35*pow(max(0.,dot(r,uSunD)),8.);
+ float tr=.045+.030*sin(a*5.)+.018*sin(a*13.+1.)+.010*sin(a*31.);vec3 t=uSide*.26+uHor*.10;vec3 g=mix(uHor*.55,mix(uSide*.34,vec3(.15,.16,.19),.6),smoothstep(0.,-.30,y));s=mix(t,s,smoothstep(tr-.02,tr+.03,y));return mix(g,s,smoothstep(-.025,.015,y));}
+vec3 soft(vec3 r){return mix(mix(uSide*.30,vec3(.16,.17,.20),.5),mix(uHor,uTop,smoothstep(0.,.9,r.y)),smoothstep(-.35,.35,r.y));}
+void main(){vec3 n=normalize(N),V=normalize(uCam-w),gn=normalize(cross(dFdx(w),dFdy(w)));if(dot(gn,V)<0.)gn=-gn;bool bk=dot(n,gn)<-.05;if(bk)n=-n;if(dot(n,V)<0.)n=normalize(n-dot(n,V)*V*1.02);float nl=max(0.,dot(n,uSunD)),nv=max(0.,dot(n,V));vec3 R=reflect(-V,n);float fr=pow(1.-nv,5.);vec3 amb=uAmb*(.62+.48*n.y)+uSide*.14*max(0.,-n.y+.3);float A=ao;vec3 c;float rs=max(0.,dot(R,uSunD)),sp=pow(rs,420.)*2.2+pow(rs,60.)*.10;float sun=nl*uShade*smoothstep(.10,.5,A);float F=.04+.96*fr,oc=smoothstep(.15,.75,A);
+ if(uGl>.5){float al=mt==2?.50:.10;vec3 q=env(R)*(mt==2?F*1.15+.02:F+.03)+sp*uShade*.9;vec3 ti=mt==2?vec3(.030,.040,.045)*(uAmb+uSun*nl):vec3(.5)*(uAmb+uSun*nl);al=max(al,min(1.,F));o=vec4(fog(ti*al+q,w),al)*uAl;return;}
+ if(bk&&(mt==0||mt==5||mt==14)){c=vec3(.045,.047,.055)*(amb+uSun*sun*.6);}
+ else if(mt==0||mt==5||mt==14){vec3 b=mt==0?uPaint:mt==14?C:vec3(.90,.90,.87);float me=mt==0?uMet:0.;c=b*(amb*A*.95+uSun*sun*.98)*(1.-.30*me);c+=b*me*(soft(R)*.55*A+uSun*pow(rs,9.)*.75*uShade)*(.35+.65*nv);c+=env(R)*F*oc+sp*uShade*oc;}
+ else if(mt==2){c=mix(vec3(.018,.028,.045),env(R)*.95,.14+.72*fr)*(.45+.55*A)+sp*uShade;}
+ else if(mt==3){c=env(R)*vec3(.80,.82,.85)*(.25+.80*A)+sp*uShade*A+vec3(.03)*A;}
+ else if(mt==12){c=C*(amb*A*.75+uSun*sun*.75)+C*(soft(R)*.55+env(R)*.18)*A+C*uSun*pow(rs,14.)*.5*uShade*A;}
+ else if(mt==4){float g=.5+.5*abs(fract(L.y*34.)-.5)*2.;c=vec3(.52,.012,.015)*(amb*A+uSun*sun)*g+vec3(1.,.07,.04)*(.07+uBr*1.5)+env(R)*F*1.1*oc+sp*uShade;}
+ else if(mt==11){float g=.6+.4*abs(fract(L.y*34.)-.5)*2.;c=vec3(.95,.34,.02)*(amb*A+uSun*sun)*g+env(R)*F*1.1*oc+sp*uShade;}
  else if(mt==6){c=vec3(.95,.93,.82)*(.55+.5*nl)+env(R)*.25;}
  else if(mt==9){c=vec3(1.,.66,.12)*(amb*.8+uSun*sun*.75)+env(R)*vec3(1.,.74,.28)*(.42+.4*fr)+sp*1.6;}
- else if(mt==8){c=vec3(.052,.054,.062)*(amb*A*1.5+uSun*sun*1.6)+env(R)*.035*A;}
- else if(mt==1){c=vec3(.07,.075,.09)*(amb*A+uSun*sun)+env(R)*(.03+.25*fr)*A;}
- else{c=C*(amb*A*.95+uSun*sun*.95)+env(R)*(.02+.14*fr)*A;}
+ else if(mt==8){c=vec3(.045,.047,.054)*(amb*A*1.5+uSun*sun*1.6)+soft(R)*(.02+.12*fr)*A;}
+ else if(mt==1){c=vec3(.05,.053,.062)*(amb*A+uSun*sun)+env(R)*(.02+.18*fr)*A*A;}
+ else if(mt==13){c=C*(amb*A+uSun*sun);}
+ else{c=C*(amb*A*.95+uSun*sun*.95)+env(R)*(.02+.16*fr)*A;}
  o=vec4(fog(c,w),1.)*uAl;}`],
 // 車をのせる台。uN は台の種類
 disc:[`in vec3 p,n;uniform mat4 VP;uniform vec3 uO;uniform float uA;out vec3 w,N,L;void main(){L=p;w=p+uO;N=n;gl_Position=VP*vec4(w,1.);}`,
@@ -157,18 +170,21 @@ function atlas(){const c=document.createElement('canvas');c.width=c.height=2048;
  for(const k in uv)uv[k]=uv[k].slice(0,4).map(v=>v/2048).concat(uv[k].slice(4));return c}
 async function load(){if(loading)return loading;return loading=(async()=>{
  if(!window.R3DATA)await new Promise((y,n)=>{const s=document.createElement('script');s.src='assets/race3d_data.js';s.onload=y;s.onerror=()=>n(Error('絵の読み込みに失敗'));document.head.append(s)});
- data=window.R3DATA;IM={};await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));const b=atob(data.mesh);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);data.bin=u.buffer;return true})().catch(e=>{loading=null;err=e.message;throw e})}
+ data=window.R3DATA;IM={};await needCar('sprinter');await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));const b=atob(data.mesh);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);data.bin=u.buffer;return true})().catch(e=>{loading=null;err=e.message;throw e})}
 function boot(canvas){if(cv)return ok;cv=canvas;gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});if(!gl){err='この端末では、立体の画面を描けません';return false}
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();ok=false});cv.addEventListener('webglcontextrestored',()=>{FB=null;build();useCourse(crs)});build();return ok}
-// 実在の車をモデルにした車は、1台ずつ別の js(assets/car/)に分けて、使う前に読み込む
+// 車は、1台ずつ別の js(assets/car/)に分けて、使う前に読み込む。スプリンターだけは、代わりに出す車なので必ず先に読む
 const XC={},wait={};
-function addCar(n,mx,vn,k,b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);XC[n]=[u.buffer,mx,0,vn,vn*16,k];if(ok)putMesh(n,...XC[n])}
+// 車の形は右半分だけを持っていて、ここで左半分をうつして作る。q: [右半分, 左右でちがう部品, ホイール] それぞれ [点の数, ふつうの面, ガラスの面]
+function addCar2(n,mx,q,b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);let o=0;const B=q.map(([v,i,g])=>{const r=[u.subarray(o,o+v*16),new Uint16Array(u.buffer,o+v*16,i+g),v,i,g];o+=v*16+((i+g)*2+3&~3);return r});
+ const join=(id,L)=>{const vn=L.reduce((a,x)=>a+x[2],0),k=L.reduce((a,x)=>a+x[3],0),g=L.reduce((a,x)=>a+x[4],0),a=new ArrayBuffer(vn*16+(k+g)*2),V=new Uint8Array(a,0,vn*16),I=new Uint16Array(a,vn*16);let vo=0,io=0,go=k;for(const[v,ix,c,i,gi,m]of L){V.set(v,vo*16);if(m){const p=new Int16Array(a,vo*16,c*8),e=new Int8Array(a,vo*16,c*16);for(let j=0;j<c;j++){p[j*8]=-p[j*8];e[j*16+8]=-e[j*16+8]}}for(let j=0;j<i+gi;j+=3){const t=j<i?io+j:go+j-i;I[t]=ix[j]+vo;I[t+1]=ix[j+(m?2:1)]+vo;I[t+2]=ix[j+(m?1:2)]+vo}vo+=c;io+=i;go+=gi}XC[id]=[a,mx,0,vn,vn*16,k,g];if(ok)putMesh(id,...XC[id])};
+ join(n,[B[0],[...B[0],1],B[1]]);if(B[2])join('rim_'+n,[B[2]])}
 function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=new Promise((y,e)=>{const s=document.createElement('script');s.src='assets/car/'+n+'.js';s.onload=y;s.onerror=()=>{wait[n]=null;s.remove();e(Error('車の読み込みに失敗'))};document.head.append(s)}))}
 function build(){P={};for(const n in SH)P[n]=prog(n);M={};for(const[n,...q]of data.hd)putMesh(n,data.bin,...q);for(const n in XC)putMesh(n,...XC[n]);buildRest()}
-function putMesh(n,bin,mx,vo,vn,io,k){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const a=gl.createBuffer(),pr=P.mesh.at;gl.bindBuffer(gl.ARRAY_BUFFER,a);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bin,vo,vn*16),gl.STATIC_DRAW);const at=(l,c,t,nm,o)=>{if(l===undefined)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,nm,16,o)};
-  at(pr.p,3,gl.SHORT,true,0);at(pr.n,3,gl.BYTE,true,8);at(pr.c,3,gl.UNSIGNED_BYTE,true,12);const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bin,io,k*2),gl.STATIC_DRAW);
+function putMesh(n,bin,mx,vo,vn,io,k,kg=0){const vao=gl.createVertexArray();gl.bindVertexArray(vao);const a=gl.createBuffer(),pr=P.mesh.at;gl.bindBuffer(gl.ARRAY_BUFFER,a);gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(bin,vo,vn*16),gl.STATIC_DRAW);const at=(l,c,t,nm,o)=>{if(l===undefined)return;gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,nm,16,o)};
+  at(pr.p,3,gl.SHORT,true,0);at(pr.n,3,gl.BYTE,true,8);at(pr.c,3,gl.UNSIGNED_BYTE,true,12);const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(bin,io,(k+kg)*2),gl.STATIC_DRAW);
   // 材質の番号はそのまま、影は 0〜1 にしたいので、別の入れ物に分けて渡す
-  const s=new Uint8Array(bin,vo,vn*16),f=new Float32Array(vn*2);for(let i=0;i<vn;i++){f[i*2]=s[i*16+6];f[i*2+1]=s[i*16+7]/255}const c=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);gl.enableVertexAttribArray(pr.ma);gl.vertexAttribPointer(pr.ma,2,gl.FLOAT,false,0,0);M[n]={vao,s:mx,n:k}}
+  const s=new Uint8Array(bin,vo,vn*16),f=new Float32Array(vn*2);for(let i=0;i<vn;i++){f[i*2]=s[i*16+6];f[i*2+1]=s[i*16+7]/255}const c=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);gl.enableVertexAttribArray(pr.ma);gl.vertexAttribPointer(pr.ma,2,gl.FLOAT,false,0,0);M[n]={vao,s:mx,n:k,g:kg}}
 function buildRest(){
  B={road:dyn(P.road,[['p',3],['q',2]],COLS.length*170),rail:dyn(P.rail,[['p',3],['q',2]],4*170),dec:dyn(P.decal,[['p',3],['q',4],['c',4]],4*700,true),spr:dyn(P.spr,[['p',3],['t',2],['c',4]],4*2600,true)};
  const grid=(b,cs,g)=>{const a=[];for(let r=0;r<169;r++)for(const[i,j]of g)a.push(r*cs+i,r*cs+j,(r+1)*cs+i,(r+1)*cs+i,r*cs+j,(r+1)*cs+j);gl.bindVertexArray(b.vao);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(a),gl.STATIC_DRAW);b.per=g.length*6};
@@ -228,21 +244,24 @@ const MM=new Float32Array(16);
 function mat(x,y,z,yaw,pitch,roll,s=1,sx=1){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
  // 前 = z。roll は前向きの軸、pitch は右向きの軸(正で前が上がる)、yaw は上向きの軸(正で右へ)
  const f=[sy*cp,sp,cy*cp],r0=[cy,0,-sy],u0=crossv(f,r0),r=[0,1,2].map(i=>r0[i]*cr+u0[i]*sr),u=[0,1,2].map(i=>u0[i]*cr-r0[i]*sr);for(let i=0;i<3;i++){MM[i]=r[i]*s*sx;MM[4+i]=u[i]*s;MM[8+i]=f[i]*s}MM[3]=MM[7]=MM[11]=0;MM[12]=x;MM[13]=y;MM[14]=z;MM[15]=1;return{r,u,f}}
-function mesh(n,o={}){const m=M[n];if(!m)return;const u=P.mesh.u;gl.uniformMatrix4fv(u.MM,false,MM);gl.uniform1f(u.uS,m.s);gl.uniform3fv(u.uPaint,o.paint||PAINT[0]);gl.uniform1f(u.uAl,o.al??1);gl.uniform1f(u.uBr,o.br||0);gl.uniform1f(u.uShade,o.sh??1);gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
-const WH_=[1,1,1],TIRE={wedge:[[.86,1.32],[.86,-1.28]],sprinter:[[.84,1.25],[.84,-1.22]],box:[[.85,1.28],[.85,-1.25]],comet:[[.81,1.25],[.81,-1.2]],arrow:[[.87,1.36],[.89,-1.32]]},WINGP={wedge:[.90,-1.72,1],sprinter:[.98,-1.62,.95],box:[1.71,-1.55,.9],arrow:[.80,-1.82,1.04]};
+function mesh(n,o={}){const m=M[n];if(!m)return;const u=P.mesh.u;gl.uniformMatrix4fv(u.MM,false,MM);gl.uniform1f(u.uS,m.s);gl.uniform3fv(u.uPaint,o.paint||PAINT[0]);gl.uniform1f(u.uAl,o.al??1);gl.uniform1f(u.uBr,o.br||0);gl.uniform1f(u.uShade,o.sh??1);gl.uniform1f(u.uMet,o.me||0);gl.uniform1f(u.uGl,o.gl||0);gl.uniform3fv(u.uK,o.k||K0);gl.bindVertexArray(m.vao);if(o.gl)gl.drawElements(gl.TRIANGLES,m.g,gl.UNSIGNED_SHORT,m.n*2);else gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_SHORT,0)}
+const K0=[0,0,0];
+const WH_=[1,1,1];
 // 車1台。k: {d,u,h,yaw,pitch,roll,body,tire,wing,color,spin,steer,al,br}
 // まだ届いていない車は、届くまでスプリンターの形で走らせる
-function bodyOf(id){const b=id.replace('body_','');if(!XCAR[b]||M[b])return b;needCar(b).catch(()=>{});return'sprinter'}
-function car(k){const o=at(k.d,k.u,k.h),y=o[3]+k.yaw,b=bodyOf(k.body),xc=XCAR[b],q={paint:xc?xc.c:PAINT[k.color],al:k.al??1,br:k.br};const X=o[0],Y=o[1],Z=o[2];const ax=mat(X,Y,Z,y,k.pitch,k.roll);mesh(b,q);const loc=(x,yy,z)=>[0,1,2].map(i=>[X,Y,Z][i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z);
- const w=xc?xc.w:WINGP[b];if(w&&k.wing){const p=loc(0,w[0],w[1]);mat(p[0],p[1],p[2],y,k.pitch,k.roll,w[2]);mesh(k.wing,q)}
- const tr=k.tire,base=MM.slice();for(const[i,[x,z,S=1]]of(xc?xc.t:TIRE[b]).entries())for(const s of[1,-1]){const c=loc(x*s,(tr==='tire_offroad'?.40:.38)*S,z),st=i===0?k.steer*.42:0;mat(0,0,0,y,k.pitch,k.roll);const r=[MM[0],MM[1],MM[2]],u=[MM[4],MM[5],MM[6]],f=[MM[8],MM[9],MM[10]],cs=Math.cos(st),sn=Math.sin(st),f1=f.map((v,j)=>v*cs+r[j]*sn),r1=r.map((v,j)=>v*cs-f[j]*sn),ca=Math.cos(k.spin*s),sa=Math.sin(k.spin*s);
+function bodyOf(id){const b=id.replace('body_','');if(M[b])return b;needCar(b).catch(()=>{});return'sprinter'}
+function car(k,ps=0){const o=at(k.d,k.u,k.h),y=o[3]+k.yaw,b=bodyOf(k.body),xc=XCAR[b],q={paint:xc.c||PAINT[k.color],me:xc.m||0,al:k.al??1,br:k.br};const X=o[0],Y=o[1],Z=o[2];const ax=mat(X,Y,Z,y,k.pitch,k.roll);if(ps){if(M[b]?.g){q.gl=1;mesh(b,q)}return}mesh(b,q);const loc=(x,yy,z)=>[0,1,2].map(i=>[X,Y,Z][i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z);
+ const w=xc.w;if(w&&k.wing){const p=loc(0,w[0],w[1]);mat(p[0],p[1],p[2],y,k.pitch,k.roll,w[2]);mesh(k.wing,q)}
+ const tr=k.tire.replace('tire','rub'),off=k.tire==='tire_offroad';for(const[i,[x,z,S=1,wd=1,rq=.63]]of xc.t.entries())for(const s of[1,-1]){const c=loc(x*s,(off?.40:.38)*S,z),st=i===0?k.steer*.42:0;mat(0,0,0,y,k.pitch,k.roll);const r=[MM[0],MM[1],MM[2]],u=[MM[4],MM[5],MM[6]],f=[MM[8],MM[9],MM[10]],cs=Math.cos(st),sn=Math.sin(st),f1=f.map((v,j)=>v*cs+r[j]*sn),r1=r.map((v,j)=>v*cs-f[j]*sn),ca=Math.cos(k.spin*s),sa=Math.sin(k.spin*s);
    // 左側は半回転させて、ホイールの表を外に向ける
-   const R1=r1.map(v=>v*s),F1=f1.map(v=>v*s),u2=u.map((v,j)=>v*ca+F1[j]*sa),f2=F1.map((v,j)=>v*ca-u[j]*sa);for(let j=0;j<3;j++){MM[j]=R1[j]*S;MM[4+j]=u2[j]*S;MM[8+j]=f2[j]*S;MM[12+j]=c[j]}mesh(tr,q)}
+   const R1=r1.map(v=>v*s),F1=f1.map(v=>v*s),u2=u.map((v,j)=>v*ca+F1[j]*sa),f2=F1.map((v,j)=>v*ca-u[j]*sa);for(let j=0;j<3;j++){MM[j]=R1[j]*S;MM[4+j]=u2[j]*S;MM[8+j]=f2[j]*S;MM[12+j]=c[j]}mesh(tr,{...q,k:[(1-rq)/.37,wd,1]});mesh('rim_'+b,q)}
  return ax}
+// 車をまとめて描く。ガラスはすけて見えるので、全部の車のあとに重ねる
+function carsOf(l){for(const k of l)car(k);if(!l.length)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);for(const k of l)car(k,1);gl.depthMask(true);gl.disable(gl.BLEND)}
 // 台。g: {d,u,n(種類),a(向き),car(車の影の濃さ)}
 function ring(g){const p=P.disc,o=at(g.d,g.u);common(p,0);gl.uniform3f(p.u.uO,o[0],o[1]+.01,o[2]);gl.uniform1i(p.u.uN,g.n);gl.uniform1f(p.u.uA,o[3]+g.a);gl.uniform1f(p.u.uCar,g.car);bindT(p,'tGr',T.g[0],1);gl.bindVertexArray(B.disc.v);gl.drawArrays(gl.TRIANGLES,0,B.disc.n)}
 /* 立体だけを、背景なしで1枚の絵にする(メニューの絵を作る道具が使う)。o: {w,h,cars,meshes,ring,cam} */
-function shot(o){const c=document.createElement('canvas');c.width=o.w;c.height=o.h;aw=0;const D=window.devicePixelRatio;size(o.w/Math.min(D,2),o.h/Math.min(D,2));camera(o.cam.pos,o.cam.look,0,o.cam.fov,o.cam.sh);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,aw,ah);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);if(o.ring)ring(o.ring);common(P.mesh,0);for(const k of o.cars||[])car(k);for(const m of o.meshes||[]){const q=at(m.d,m.u);mat(q[0],q[1]+(m.h||0),q[2],q[3]+(m.yaw||0),m.pitch||0,m.roll||0,m.s||1);mesh(m.n,{paint:m.paint})}
+function shot(o){const c=document.createElement('canvas');c.width=o.w;c.height=o.h;aw=0;const D=window.devicePixelRatio;size(o.w/Math.min(D,2),o.h/Math.min(D,2));camera(o.cam.pos,o.cam.look,0,o.cam.fov,o.cam.sh);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,aw,ah);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);if(o.ring)ring(o.ring);common(P.mesh,0);carsOf(o.cars||[]);for(const m of o.meshes||[]){const q=at(m.d,m.u);mat(q[0],q[1]+(m.h||0),q[2],q[3]+(m.yaw||0),m.pitch||0,m.roll||0,m.s||1);mesh(m.n,{paint:m.paint,k:m.k})}
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,FB.b);const b=new Uint8ClampedArray(aw*ah*4);gl.readPixels(0,0,aw,ah,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.bindFramebuffer(gl.FRAMEBUFFER,null);const x=c.getContext('2d'),I=x.createImageData(aw,ah);for(let y=0;y<ah;y++)for(let i=0;i<aw;i++){const s=((ah-1-y)*aw+i)*4,e=(y*aw+i)*4,A=b[s+3]/255||1;for(let j=0;j<3;j++)I.data[e+j]=b[s+j]/A;I.data[e+3]=b[s+3]}x.putImageData(I,0,0);return c}
 /* 1コマを描く。v: {D(自分の道のり), t(秒), cam:{pos,look,roll,fov}, cars[], carts[], nuts(d,x) の判定, skids, parts, blur, flash} */
 function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(v.cam.pos,v.cam.look,v.cam.roll,v.cam.fov,v.cam.sh);
@@ -272,8 +291,8 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
  lp(things.nuts,(q,d,l)=>{if(v.got(d,q.x))return;const o=at(d,q.x,.95+.12*Math.sin(t*3+d));mat(o[0],o[1],o[2],o[3]+t*2.6+d*.35,0,0,1.25);mesh('nut')},2,150);
  for(const c of v.carts){const o=at(c.d,c.x,c.h||0);mat(o[0],o[1]+(c.h?1:0),o[2],o[3]+(c.yaw||0),c.pitch||0,c.roll||0);if(c.h){const q=[MM[4],MM[5],MM[6]];for(let j=0;j<3;j++)MM[12+j]-=q[j]}mesh('cart',{br:.35+.35*Math.sin(t*9)})}
  if(v.ring){ring(v.ring);common(P.mesh,t)}
- for(const k of v.cars)if((k.al??1)>=1)car(k);
- const gh=v.cars.filter(k=>(k.al??1)<1);if(gh.length){gl.enable(gl.BLEND);for(const k of gh)car(k)}
+ carsOf(v.cars.filter(k=>(k.al??1)>=1));
+ const gh=v.cars.filter(k=>(k.al??1)<1);if(gh.length){gl.enable(gl.BLEND);for(const k of gh){car(k);car(k,1)}}
  // 木、看板、観客。遠い方から
  sb.n=0;const li=[];for(let i=0;i<near.length;i+=2){const p=near[i],d=near[i+1];if(p.m&&!p.ban&&p.n!=='flag')continue;li.push([d-(p.face?.5:0),p])}li.sort((a,b)=>b[0]-a[0]);
  for(const[d0,p]of li){const d=d0+(p.face?.5:0);
@@ -285,4 +304,4 @@ function frame(v){if(!ok||gl.isContextLost())return;const t=v.t,D=v.camD;camera(
  const a=sb.n;v.parts(bill,quad,at);gl.enable(gl.BLEND);gl.depthMask(false);drawS(0,sb.n,1);
  // 仕上げ
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);const p=P.post;gl.useProgram(p.p);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,.5+(c[0]-195)/(VH*aw/ah),1-c[1]/VH);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
-return{addCar,needCar,XCAR,load,boot,useCourse,size,frame,shot,get course(){return crs},at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();
+return{addCar2,needCar,XCAR,load,boot,useCourse,size,frame,shot,get course(){return crs},at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();

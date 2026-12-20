@@ -8,7 +8,8 @@ const PORT=+process.env.PORT||8106;
 const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null}});
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json; charset=utf-8','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'};
 const cache=new Map();   // 起動中に変わらないので、圧縮した結果を持っておく
-const server=http.createServer((q,s)=>{if(q.method!=='GET'&&q.method!=='HEAD'){s.writeHead(405);return s.end()}let p;try{p=decodeURIComponent(new URL(q.url,'http://x').pathname)}catch{s.writeHead(400);return s.end()}
+const members=require('../common/members.js')({game:'race',guard:require('./guard.js')(Logic)});
+const server=http.createServer((q,s)=>{{let p='';try{p=new URL(q.url,'http://x').pathname}catch{}if(members(q,s,p))return}if(q.method!=='GET'&&q.method!=='HEAD'){s.writeHead(405);return s.end()}let p;try{p=decodeURIComponent(new URL(q.url,'http://x').pathname)}catch{s.writeHead(400);return s.end()}
  if(p==='/healthz'){s.writeHead(200,{'Content-Type':'text/plain'});return s.end('ok')}
  if(p==='/')p='/index.html';const f=path.normalize(path.join(__dirname,p));
  if(p!=='/index.html'&&!f.startsWith(path.join(__dirname,'assets')+path.sep)){s.writeHead(404);return s.end()}

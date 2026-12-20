@@ -9,17 +9,20 @@ Object.assign(CAT_D,{
  odd:['ふたつの色の目をもつ子','片方は空、もう片方は夕日の色。会えた日は、いいことがあると言われている。'],gold:['福をはこぶねこ','池にうつるすがたが、お日さまのように光る。かつおぶしには目がない。'],star:['夜だけ現れるふしぎなねこ','毛なみに星がまたたいている。灯籠の明かりを目じるしに、空からおりてくる。']});
 
 /* ---------- たからもの: ハートが4つになるとくれる ---------- */
-const TRE_AT=20,TRE={mike:['金の鈴','首輪に付けていた、いちばんの宝物。ふると、すんだ音がする。'],kuro:['夜色の羽根','塀の上でひろった羽根。光にあてると、青く光って見える。'],shiro:['白い椿','雪の日に、そっと置いていった花。ふしぎと枯れない。'],hachi:['大きなまつぼっくり','いちばん高い木の、てっぺんから落としてきたもの。'],chatora:['ふたごのどんぐり','食べようとして、あきらめたらしい。少し歯形がある。'],saba:['青い貝がら','耳にあてると、波の音がする。海まで行ってきたのかもしれない。'],
+/*@rules*/const TRE_AT=20;/*@end*/const TRE={mike:['金の鈴','首輪に付けていた、いちばんの宝物。ふると、すんだ音がする。'],kuro:['夜色の羽根','塀の上でひろった羽根。光にあてると、青く光って見える。'],shiro:['白い椿','雪の日に、そっと置いていった花。ふしぎと枯れない。'],hachi:['大きなまつぼっくり','いちばん高い木の、てっぺんから落としてきたもの。'],chatora:['ふたごのどんぐり','食べようとして、あきらめたらしい。少し歯形がある。'],saba:['青い貝がら','耳にあてると、波の音がする。海まで行ってきたのかもしれない。'],
  sabi:['まっかなもみじ','自分の毛なみと、いちばん近い色を選んできた。'],kiji:['竹とんぼ','むかし、この庭で遊んだ子がくれたもの。今でもよく飛ぶ。'],cream:['みっつのビー玉','眠くなるまで、ころがして遊んでいた。'],blue:['青いボタン','どこかの上着から取れたもの。持ち主を、ずっと探している。'],siam:['青い石の指輪','「似合うでしょ」と言っているような顔で、置いていった。'],ushi:['牛乳びん','中身はもちろん、もう飲んだあと。'],
  chashiro:['食べかけのどら焼き','半分こしようと思って、とっておいてくれた。'],fold:['四つ葉のクローバー','はちに植えて、大事に運んできた。耳より葉っぱのほうが立派。'],bengal:['太陽のこはく','何万年も前の葉っぱが入っている。冒険のおみやげ。'],ame:['ブリキの車','ねじをまくと、カタカタ走る。追いかけるのも、乗るのも好き。'],chin:['さくら色の香水びん','ふたをあけると、春の庭のにおいがする。'],rag:['空色のリボン','ほどけても、ほどけても、むすんでほしいと持ってくる。'],
  maine:['木の実のリース','森の仲間が作ってくれたもの。玄関にぴったり。'],aby:['古いかぎ','どの扉のかぎなのか、まだだれも知らない。'],pastel:['こんぺいとう','雨あがりの虹を、ひとつぶずつ集めたような色。'],odd:['二色の砂時計','上と下で砂の色がちがう。ながめていると、時間を忘れる。'],gold:['福の小判','そばに置くと、にぼしに困らないという言い伝えがある。'],star:['星のかけら','夜になると、ほんのり光る。流れ星の落とし物。']};
+/*@rules*/
 const visitsOf=id=>((ownG().visits||{})[id]||0),hasTre=id=>visitsOf(id)>=TRE_AT,treCount=()=>Logic.CATS.filter(c=>hasTre(c.id)).length;
+/*@end*/
 const treImg=(id,x,y,s,e='')=>IMG('tr_'+id,x-.2*s,y-.2*s,1.4*s,1.4*s,e);
 const catName=c=>(P.nick&&P.nick[c.id])||c.name;
 const RARE=['','めずらしい','まぼろし'],RCOL=['','#4E86B5','#C2892B'];
 
 /* ---------- もくひょう ---------- */
 {const o=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};P.nick=o(P.nick);P.goal=o(P.goal);P.cnt=o(P.cnt);P.day=o(P.day)}
+/*@rules*/
 const sumV=o=>Object.values(o||{}).reduce((a,n)=>a+n,0);
 const GOALS=[
  ['met','会ったねこ','肉球',[8,16,24],()=>Logic.CATS.filter(c=>visitsOf(c.id)).length,'ひき'],
@@ -35,6 +38,7 @@ const GOALS=[
 const PRIZE=[[100,0],[250,2],[500,8]];
 const DAILY=[['pet','ねこを5回なでる',5,'pet'],['photo','写真を1まい撮る',1,'photo'],['gift','おみやげを3こ受け取る',3,'gift'],['place','庭に物を2つ置く',2,'place'],['come','ねこが4回遊びに来る',4,'come'],['pet2','ねこを10回なでる',10,'pet']];
 const DAY_PRIZE=[50,0];
+/*@end*/
 function dayNow(){const d=today();if(P.day.d!==d)P.day={d,c:{},got:[],v0:sumV(ownG().visits),all:0};if(!P.day.c)P.day.c={};if(!Array.isArray(P.day.got))P.day.got=[];return P.day}
 function dayList(){let h=7;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const l=DAILY.slice(),o=[];while(o.length<3){h=(h*1103515245+12345)>>>0;const x=l.splice((h>>>8)%l.length,1)[0];if(!o.some(q=>q[3]===x[3]))o.push(x)}return o}
 const dayVal=k=>k==='come'?Math.max(0,sumV(ownG().visits)-(dayNow().v0||0)):dayNow().c[k]||0;
@@ -54,12 +58,12 @@ function goalTab(y){let b='';const d=dayNow(),L3=dayList();b+=T(22,y+12,'きょ�
  {const cy=y+174,ok=d.got.length>=3&&!d.all;b+=T(34,cy+31,'3つとも終わらせる',13.5,d.all?MUTE:INK)+(d.all?T(356,cy+31,'受け取りました',11.5,MUTE,'end',{w:800}):ok?sbtn('dayGet:all',270,cy+9,88,32,'うけとる','green',13):prizeS(252,cy+31,[100,2]))}
  y+=h+28;b+=T(22,y+6,'庭のもくひょう',15)+T(370,y+6,`${GOALS.reduce((a,g)=>a+goalTier(g),0)} / ${GOALS.length*3}`,13,GRND,'end');y+=18;
  const l=GOALS.slice().sort((a,b)=>goalReady(b)-goalReady(a)||(goalTier(a)===3)-(goalTier(b)===3));
- for(const g of l){const t=goalTier(g),done=t===3,to=g[3][Math.min(2,t)],v=g[4](),ok=goalReady(g);b+=SW(16,y+3,358,76,18)+R(16,y,358,76,18,PAPER,ok?st('#6E9B57',2.5):'')+C(46,y+38,20,done?'#F3DFA8':CREAM)+icon(g[2],34.6,y+26.6,.475,done?'#A8751F':GRND)+T(78,y+27,g[1],14,INK,'start',{e:sq(g[1],14,166)})+[0,1,2].map(k=>C(258+13*k,y+22,4.5,k<t?'#D9A63A':GROOVE)).join('')+bar(78,y+37,170,10,done?1:v/to)+T(78,y+64,done?`${fmt(v)}${g[5]}、ぜんぶ達成`:`${fmt(Math.min(v,to))} / ${fmt(to)}${g[5]}`,11.5,MUTE,'start',{w:800})+(done?T(358,y+60,'達成',13,'#A8751F','end'):ok?sbtn('goalGet:'+g[0],270,y+36,90,32,'うけとる','green',13):prizeS(g[3]&&PRIZE[t][1]?258:300,y+62,PRIZE[t],12));y+=86}
- return[b,y]}
+ let y1=0,b1='';for(const g of l){if(TB&&g===l[3]){y1=y;b1=b;b='';y=10}const t=goalTier(g),done=t===3,to=g[3][Math.min(2,t)],v=g[4](),ok=goalReady(g);b+=SW(16,y+3,358,76,18)+R(16,y,358,76,18,PAPER,ok?st('#6E9B57',2.5):'')+C(46,y+38,20,done?'#F3DFA8':CREAM)+icon(g[2],34.6,y+26.6,.475,done?'#A8751F':GRND)+T(78,y+27,g[1],14,INK,'start',{e:sq(g[1],14,166)})+[0,1,2].map(k=>C(258+13*k,y+22,4.5,k<t?'#D9A63A':GROOVE)).join('')+bar(78,y+37,170,10,done?1:v/to)+T(78,y+64,done?`${fmt(v)}${g[5]}、ぜんぶ達成`:`${fmt(Math.min(v,to))} / ${fmt(to)}${g[5]}`,11.5,MUTE,'start',{w:800})+(done?T(358,y+60,'達成',13,'#A8751F','end'):ok?sbtn('goalGet:'+g[0],270,y+36,90,32,'うけとる','green',13):prizeS(g[3]&&PRIZE[t][1]?258:300,y+62,PRIZE[t],12));y+=86}
+ if(TB)return[b1+G(374,0,1,b),Math.max(y,y1)];return[b,y]}
 
 /* ---------- たからもの ---------- */
-function treTab(y){const n=treCount();let b=panel(16,y,358,56)+treImg('mike',26,y+9,38)+T(72,y+25,'もらったたからもの',13)+T(358,y+25,`${n} / ${Logic.CATS.length}`,15,GRND,'end')+bar(72,y+34,286,11,n/Logic.CATS.length);y+=72;b+=T(22,y+8,'ハートが4つになったねこが、ひとつずつ持ってきてくれます',11.5,MUTE,'start',{w:800});y+=22;
- Logic.CATS.forEach((c,i)=>{const x=16+122*(i%3),cy=y+138*(i/3|0),ok=hasTre(c.id),v=visitsOf(c.id);b+=`<g class="round" data-act="tre:${c.id}">`+SW(x,cy+4,114,128,18)+R(x,cy,114,128,18,ok?PAPER:'#F1ECE1',st(ok?OL:EDGE,ok?2.5:1.5))+(ok?R(x+7,cy+7,100,84,13,'#F8ECD0')+treImg(c.id,x+19,cy+11,76)+T(x+57,cy+111,TRE[c.id][0],11.5,INK,'middle',{e:sq(TRE[c.id][0],11.5,102)}):`<g opacity=".2" filter="url(#sil)">${treImg(c.id,x+19,cy+11,76)}</g>`+T(x+57,cy+111,v?`あと${TRE_AT-v}回`:'？',11.5,MUTE,'middle',{w:800}))+(v?avatar(c.breed,x+82,cy-7,.31):'')+'</g>'});return[b,y+138*Math.ceil(Logic.CATS.length/3)+6]}
+function treTab(y){const n=treCount();const R1=WW-32,[n3,x3]=cols(122,114);let b=panel(16,y,R1,56)+treImg('mike',26,y+9,38)+T(72,y+25,'もらったたからもの',13)+T(R1,y+25,`${n} / ${Logic.CATS.length}`,15,GRND,'end')+bar(72,y+34,R1-72,11,n/Logic.CATS.length);y+=72;b+=T(22,y+8,'ハートが4つになったねこが、ひとつずつ持ってきてくれます',11.5,MUTE,'start',{w:800});y+=22;
+ Logic.CATS.forEach((c,i)=>{const x=x3(i),cy=y+138*(i/n3|0),ok=hasTre(c.id),v=visitsOf(c.id);b+=`<g class="round" data-act="tre:${c.id}">`+SW(x,cy+4,114,128,18)+R(x,cy,114,128,18,ok?PAPER:'#F1ECE1',st(ok?OL:EDGE,ok?2.5:1.5))+(ok?R(x+7,cy+7,100,84,13,'#F8ECD0')+treImg(c.id,x+19,cy+11,76)+T(x+57,cy+111,TRE[c.id][0],11.5,INK,'middle',{e:sq(TRE[c.id][0],11.5,102)}):`<g opacity=".2" filter="url(#sil)">${treImg(c.id,x+19,cy+11,76)}</g>`+T(x+57,cy+111,v?`あと${TRE_AT-v}回`:'？',11.5,MUTE,'middle',{w:800}))+(v?avatar(c.breed,x+82,cy-7,.31):'')+'</g>'});return[b,y+138*Math.ceil(Logic.CATS.length/n3)+6]}
 function treModal(id){const c=Logic.CB[id],v=visitsOf(id),y=212;if(!hasTre(id)){toast(v?`${catName(c)}があと${TRE_AT-v}回遊びに来ると、もらえます`:'まだ会っていないねこのたからものです');return}
  modal('tre',y,400,R(44,y+20,302,182,18,'#F8ECD0')+treImg(id,119,y+32,152)+T(195,y+234,TRE[id][0],20,INK,'middle')+para(195,y+260,TRE[id][1],12.5,280,INK,21,'middle')+avatar(c.breed,58,y+296,.36)+T(106,y+321,`${catName(c)}にもらいました`,13,MUTE,'start',{w:800})+btn('close',44,y+342,302,42,'とじる','green',16)+closeX(y))}
 
@@ -71,7 +75,9 @@ function nickOk(id){const c=Logic.CB[id],n=String(nickModal.v||'').replace(/[<>&
 function catNews(id,n){const c=Logic.CB[id];preCat(id);if(!canGet())return S.notifyVisit&&toast(c.name+'が遊びに来ました');
  if(n===TRE_AT){toast(`${catName(c)}から「${TRE[id][0]}」をもらいました`);Snd.play('gift')}else if(n===1){toast(`はじめまして、${c.name}です`);Snd.play('gift')}else if(S.notifyVisit)toast(catName(c)+'が遊びに来ました');badge();if(cur==='book')drawBook()}
 // 引き継ぎで使う、あつめた記録の確かめ
+/*@rules*/
 function cleanCollect(o){const n=(v,m)=>Number.isFinite(+v)?Math.max(0,Math.min(m,Math.round(+v))):0,r={nick:{},goal:{},cnt:{},day:{}},q=k=>o&&o[k]&&typeof o[k]==='object'?o[k]:{};for(const c of Logic.CATS){const v=q('nick')[c.id];if(typeof v==='string'){const s=v.replace(/[<>&"\u0000-\u001f]/g,'').trim().slice(0,8);if(s)r.nick[c.id]=s}}
  for(const g of GOALS){const v=n(q('goal')[g[0]],3);if(v)r.goal[g[0]]=v}for(const k of['pet','photo','gift','place']){const v=n(q('cnt')[k],1e6);if(v)r.cnt[k]=v}
  const d=q('day');if(/^\d{4}-\d{1,2}-\d{1,2}$/.test(d.d)){r.day={d:d.d,c:{},got:(Array.isArray(d.got)?d.got:[]).filter(x=>DAILY.some(y=>y[0]===x)).slice(0,3),v0:n(d.v0,1e7),all:d.all?1:0};for(const k of['pet','photo','gift','place'])r.day.c[k]=n(q('day').c&&d.c[k],1e5)}return r}
+/*@end*/
 {const m=/^[^<>&"]{1,8}$/;for(const k in P.nick)if(!CAT_D[k]||typeof P.nick[k]!=='string'||!m.test(P.nick[k]))delete P.nick[k]}

@@ -159,6 +159,8 @@ const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();l
  return{to(v){goal=Math.max(goal,v)},ready(){goal=Math.max(goal,.85);   // 下に描いたホーム画面の文字がそろうまで待つ(最長6秒)
   const fin=()=>{goal=1;end=true};setTimeout(fin,6000);requestAnimationFrame(()=>requestAnimationFrame(()=>document.fonts?document.fonts.ready.then(fin):fin()))},fail(){document.getElementById('ldMsg').textContent='読み込めませんでした。画面を開きなおしてください'}}})();
 </script>
+<script src="../common/save.js"></script>
+<script src="../common/account.js"></script>
 <script src="assets/assets.js" onerror="Load.fail()"></script>
 <script>Load.to(.6)</script>
 
@@ -472,8 +474,11 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,
 const NL='#A6B2D8',OR='#FF7A1A',ORD='#D2520A',ORL='#FFB15C',YE='#FFC62E',TE='#19B3A0',RE='#E8403A',WH='#FFFFFF',INK='#141A33',PL='#4CE08A',DK='#0A0F24';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const DEF={id:'4827-1903',name:'ハヤト',avatar:1,level:24,exp:640,coins:12450,gems:320,rank:'gold',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true}};
-const P=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('mr_player'))||{}}catch{}return{...DEF,...s,settings:{...DEF.settings,...(s.settings||{})}}})();
-const save=()=>{try{localStorage.setItem('mr_player',JSON.stringify(P))}catch{}};
+// 保存の形と印は common/save.js
+const P=(()=>{const s=Keep.read('mr_player')||{};return{...DEF,...s,settings:{...DEF.settings,...(s.settings||{})}}})();
+const save=()=>{if(!save.off)Keep.write('mr_player',P)};
+// 変わったときのほかに、10秒ごとと、画面を閉じるときにも保存する
+setInterval(()=>{if(cur!=='race')save()},10000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const S=P.settings;
 const vib=p=>{if(S.vibration&&navigator.vibrate)navigator.vibrate(p)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -623,7 +628,7 @@ function coinUp(from){tween(from,P.coins,600,v=>{const t=$('#hCoin text');if(t)t
 /* ---------- 設定 ---------- */
 const ROWS=[['サウンド',222,[['サウンド','#E8403A','BGM','slider','bgm'],['サウンド',OR,'効果音','slider','se'],['振動','#8F5BFF','振動','toggle','vibration']]],
  ['操作',394,[['操作',TE,'ブーストボタン','seg','boostButton',['右','左'],['right','left']],['ゴール旗','#3F6DF0','レースの視点','seg','camera',['近く','高め'],['follow','top']],['チェック','#1E9E4A','自動で準備完了','toggle','autoReady']]],
- ['アカウント',566,[['メール','#D9930C','お知らせ通知','toggle','notice'],['アカウント','#5E6780','データ引き継ぎ','go','move'],['ロック','#5E6780','利用規約・プライバシー','go','legal']]]];
+ ['アカウント',566,[['メール','#D9930C','お知らせ通知','toggle','notice'],['アカウント','#5E6780','会員登録とデータ','go','move'],['ロック','#5E6780','利用規約・プライバシー','go','legal']]]];
 function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/2,k=Math.min(.98,w/358);return G(CX+8+(w+10)*n-16*k,y0*k+(n?14:54)+OY*.7,k,b)},sec=[];let s=panel(16-EX,104,358+2*EX,86)+Lf(avatar(P.avatar,28,115,.54)+T(102,140,P.name,18)+T(102,160,'ID '+P.id,11,NL,'start',{w:800})+(titleOf()?T(102,178,titleOf(),11,YE):''))
   +Rt(at('ランクエンブレム/'+rankOf(P.rp).n,254,112,.5)+`<g class="round" data-act="edit">`+R(306,132,56,30,15,'url(#edit)',st(WH,1))+T(334,152,'編集',13,WH,'middle')+'</g>');const me=s;
  for(const[t,y,rows]of ROWS){s='';sec.push('');s+=T(22-EX,y,t,13,NL,'start',{D:1})+panel(16-EX,y+10,358+2*EX,46*rows.length,20);
@@ -980,7 +985,7 @@ function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&cur==='race'&&!e.repeat){Snd.init();boost()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 // 2回タップと2本指での拡大を止める(iPhone は viewport の指定だけでは止まらない)
-{const typing=e=>e.target.closest&&e.target.closest('#ask'),no={passive:false};let t0=0;
+{const typing=e=>e.target.closest&&e.target.closest('#ask,#mem'),no={passive:false};let t0=0;
  addEventListener('touchend',e=>{const t=performance.now();if(!typing(e)&&!(e.target.closest&&e.target.closest('.fld'))&&t-t0<500&&e.cancelable)e.preventDefault();t0=t},no);
  addEventListener('touchstart',e=>{if(e.touches.length>1&&!typing(e)&&e.cancelable)e.preventDefault()},no);
  addEventListener('touchmove',e=>{if((e.touches.length>1||e.scale&&e.scale!==1)&&e.cancelable)e.preventDefault()},no);
@@ -988,7 +993,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
  addEventListener('dblclick',e=>{if(!typing(e))e.preventDefault()},no);
  addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},no)}
 // 文字を打っている間はキーボードで画面の高さが変わるので、並べなおさない
-function fitApp(){if(ask.on)return;if(fitScreen())relayout()}
+function fitApp(){if(ask.on||document.getElementById('mem'))return;if(fitScreen())relayout()}
 // 端末の向きや大きさが変わったら、今の画面を並べなおす
 function relayout(){if(!cur)return;sizeCv();if($('#modal').classList.contains('on'))fitModal();if(cur==='race'&&Rc){const s=Rc.shown;drawHud();Rc.full=undefined;Rc.rank=0;Rc.gapAt=0;Rc.tip='';if(s&&$('#modal').classList.contains('on')&&Rc.rw)resultModal()}
  else if(cur==='draft'&&G0.room&&G0.room.phase==='draft'){draftBase();D.pkey='';drawHead();drawPlayers();if(!D.busy){const d=D.sent,s=D.sel,h=D.hand;draftHand({hand:h,machine:D.machine});D.sent=d;if(d)$('#dCards').innerHTML='';else if(s)selectCard(s.uid);drawFoot()}}

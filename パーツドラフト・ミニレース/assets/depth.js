@@ -45,7 +45,9 @@ function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o)
 const stageArt=(x,y,rx,ry,n)=>img('ring'+n,x-rx*1.03,y-rx*.50,rx*2.06,rx*1.1);
 
 /* ---------- 数えもの。ミッションと実績は、ここの数字だけを見る ---------- */
+/*@rules*/
 const CNT=['race','win','top2','match','boost','perfect','ta','gp','humble','newpart','drift','trick','smash',...Logic.COURSES.map((_,i)=>'win'+i)];
+/*@end*/
 {const D0={cnt:{},ta:{},taP:null,taC:0,md:null,mw:null,ach:{},title:'',use:{},seen:0};for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
  for(const k of CNT)if(!P.cnt[k])P.cnt[k]={race:P.stat.races,win:P.stat.wins,gp:P.stat.gp}[k]||0;
  for(const b of P.best){if(b.c===undefined)b.c=0;if(b.old===undefined&&!b.v2)b.v2=1}
@@ -53,9 +55,11 @@ const CNT=['race','win','top2','match','boost','perfect','ta','gp','humble','new
  if(!P.v3){P.v3=1;P.best=[];for(const k in P.ta){delete P.ta[k].t;delete P.ta[k].p;delete P.ta[k].i}if(P.seen)addMail({ic:'ガレージ',t:'レースが新しくなりました',b:'自分でハンドルを切って走るようになりました。左右になぞって曲がり、カーブでドリフト、ジャンプ台で技を決めてゲージをためます。走り方が変わったので、前のタイムの記録は消えています。メダルはそのまま残っています。',coin:500,gem:20})}
  if(!P.seen){P.seen=1;addMail({ic:'ガレージ',t:'新しい遊びが増えました',b:'コースは12あります。走るコースによって、速いパーツが変わります。ホームの「試走」では1人でタイムに挑戦でき、メダルがもらえます。「目標」には毎日のミッションと実績があります。',coin:500,gem:20})}save()}
 const add=(k,n=1)=>P.cnt[k]=(P.cnt[k]||0)+n;
+/*@rules*/
 const MLV=[1,3,6,10,15,21,28,36,45,55],mlv=id=>MLV.filter(n=>(P.use[id]||0)>=n).length;
 const medalN=()=>Object.values(P.ta).reduce((a,v)=>a+(v.m||0),0);
 const winK=k=>Logic.COURSES.map((_,i)=>P.cnt['win'+i]||0).sort((a,b)=>b-a)[k-1],winMin=()=>winK(4);   // 多い順に k 番目のコースの1位の数
+/*@end*/
 const spec=p=>({partId:p[0],rarity:Logic.BY[p[0]].r||p[1],q:0});
 
 /* ---------- ミッション。日付から決まるので、全員が同じ内容になる ---------- */
@@ -68,6 +72,7 @@ function missions(w){const k=w?'mw':'md',key=w?weekKey():today();if(!P[k]||P[k].
 const allRw=w=>w?{coin:3000,gem:40}:{gem:10};
 
 /* ---------- 実績。最後の段で称号がもらえる ---------- */
+/*@rules*/
 const ACH=[
  {id:'race',ic:'タイマー',t:'完走した回数',f:()=>P.cnt.race,n:[10,50,200],ti:['走り屋','ベテラン','鉄人']},
  {id:'win',ic:'王冠',t:'1位になった回数',f:()=>P.cnt.win,n:[5,25,100],ti:['期待の新人','エース','伝説のレーサー']},
@@ -82,6 +87,7 @@ const ACH=[
  {id:'mast',ic:'アカウント',t:'熟練度5以上のパーツ',f:()=>Logic.PARTS.filter(p=>mlv(p.id)>=5).length,n:[1,5,12],ti:['こだわり派','万能工具','整備の達人']},
  {id:'gp',ic:'ショップ',t:'週末グランプリの優勝',f:()=>P.cnt.gp,n:[1,5,20],ti:['週末の主役','カップの常連','グランプリ王']}];
 const ACR=[{coin:500},{coin:1500,gem:20},{coin:4000,gem:60}];
+/*@end*/
 const canClaim=()=>[0,1].reduce((a,w)=>{const m=missions(w),g=P[w?'mw':'md'].got;return a+m.filter(x=>!x.got&&x.v>=x.n).length+(g.length===3?1:0)},0)+ACH.reduce((a,x)=>a+((P.ach[x.id]||0)<x.n.length&&x.f()>=x.n[P.ach[x.id]||0]?1:0),0);
 let mTab=0;const gbar=(x,y,w,p,h=9)=>R(x,y,w,h,h/2,WH,'opacity=".16"')+(p>0?R(x,y,Math.max(h,w*Math.min(1,p)),h,h/2,'url(#st)'):'');
 function drawGoal(){const head=bigSeg(102,['きょう','今週','実績'],mTab,'mTab');let y=8,b='';
@@ -99,7 +105,9 @@ const myTitles=()=>ACH.flatMap(a=>a.ti.slice(0,P.ach[a.id]||0).map((t,k)=>[a.id+
 function titleModal(){const l=[['','なし'],...myTitles()],rows=Math.ceil(l.length/2),h=Math.min(640,150+rows*46),y=Math.round((844-h)/2);modal(y,h,T(195,y+40,'称号をえらぶ',19,WH,'middle',{D:1})+l.map(([k,t],i)=>{const x=40+156*(i%2),yy=y+62+(Math.min(46,(h-150)/rows))*(i>>1),on=P.title===k;return`<g class="round" data-act="tSet:${k}">`+R(x,yy,154,Math.min(38,(h-150)/rows-5),12,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(x+77,yy+Math.min(38,(h-150)/rows-5)/2+5,t,13,WH,'middle',{e:sq(t,13,140)})+'</g>'}).join('')+btn('close',44,y+h-68,302,46,'とじる','navy')+closeX(y))}
 
 /* ---------- 試走(タイムアタック)。1周だけ、自分の記録を相手に走る ---------- */
+/*@rules*/
 const MEDT=[[27.5,25,23.2,21.8],[28,25.8,23.8,22.3],[27,24.8,23.4,22.2],[28,25.5,23.2,21.6],[27,24.8,23.5,22.6],[27.3,25.1,24,23.2],[27.4,25.2,24,22.4],[26.5,24.3,23.2,22.2],[26.7,24.5,23.1,21.6],[26.8,24.6,23.2,21.7],[27.2,25,23.6,22.3],[27.4,25.2,23.5,22.1]],MEDN=['ブロンズ','シルバー','ゴールド','プラチナ'],MEDC=[['#D9925A','#8A4F22'],['#D3DAE6','#76819A'],['#F2C84B','#94690F'],['#BFE9E4','#4F8F8C']],MEDR=[{coin:300},{coin:600},{coin:1000,gem:10},{coin:2000,gem:30}];
+/*@end*/
 const medal=(x,y,s,i,on=true)=>G(x,y,s,`<path d="M-11 -22 L-3 -4 L3 -4 L11 -22 L4 -22 L0 -13 L-4 -22 Z" fill="${on?'#B5473F':'#34468A'}" ${st('#0A0F24',1.4)}/>`+C(0,6,13,on?MEDC[i][0]:'#1B2550',st(on?MEDC[i][1]:'#34468A',2.4))+(on?C(0,6,9,'none',st(MEDC[i][1],1.2))+`<path d="M0 0 l1.9 3.8 4.2 .6 -3 3 .7 4.2 -3.8 -2 -3.8 2 .7 -4.2 -3 -3 4.2 -.6 Z" fill="${MEDC[i][1]}"/>`+`<path d="M-8 1 Q-6 -4 -1 -5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".75"/>`:T(0,11,'?',12,'#4C5FA8','middle')));
 const owned=id=>RARS.filter((q,i)=>P.col[id]>>i&1);
 if(!P.taP||!Logic.SLOTS.every(s=>P.taP[s]&&Logic.BY[P.taP[s][0]]))P.taP={body:['body_sprinter','N'],tire:['tire_normal','N'],engine:['eng_turbo','N'],wing:['wing_low','N']};

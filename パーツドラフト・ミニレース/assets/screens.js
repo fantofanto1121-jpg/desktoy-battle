@@ -3,6 +3,7 @@
    部品(R, C, T, btn など)と保存データ P は index.html のものを使う。 */
 
 /* ---------- 中身のデータ ---------- */
+/*@rules*/
 const REAL_D={
  ae86:{base:1040,coin:9000,d:'白と黒の2トーン。持ち上がるライトと軽い体で、峠の下りを得意にした1980年代のクーペ。'},
  r34:{base:1180,coin:22000,d:'まるい4つのテールランプと大きな羽。4つのタイヤで路面をつかむ、日本を代表するスポーツカー。'},
@@ -44,6 +45,7 @@ const RINGS=[{n:'スチール'},{n:'チェッカー',coin:2500},{n:'ウッド',c
 const PACKS=[{coin:1500,gem:50},{coin:5000,gem:150},{coin:12000,gem:320}];
 const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:400,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1000,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:2000,coin:5000,gem:100}];
 const RP=[40,15,-5,-20],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
+/*@end*/
 const PART_D={body_ae86:'曲がることにかけては一級品。カーブの多いコースで光る。',body_r34:'最高速、加速、グリップがそろった万能ボディ。',body_fd3s:'軽くてするどい。安定だけは低いので、部品でおぎなおう。',body_nsx:'どこでも速い、くせのないバランス型。',body_p911:'出だしの加速がとても高い。カーブの押さえは部品で。',body_f40:'最高速と加速がどちらも高い。グリップは低め。',body_countach:'長い直線で前に出る。カーブでは早めに準備を。',body_mustang:'出だしの加速がとても高い、直線の主役。',body_mini:'小さい体でよく曲がり、出だしも軽い。最高速は低め。',body_beetle:'加速、グリップ、安定がそろい、はじめてでも走らせやすい。',body_jimny:'安定がとても高く、加速もいい。ぬかるみに強い。',body_s360:'出だしが軽い小さな車。安定は低めなので、部品でおぎなおう。',body_fiat500:'加速とグリップがそろう。小さくてよく曲がる。',body_carry:'加速と安定が高め。カーブの押さえは部品で。',body_wagonr:'加速と安定がそろった、あつかいやすいボディ。',body_prius:'安定とグリップが高い。落ち着いて走りたい人に。',body_roadster:'加速とグリップがどちらも高い。カーブの多いコースで光る。',body_s15:'グリップが高く、最高速もある。安定だけは低い。',body_ek9:'最高速、加速、グリップがそろった元気なボディ。',body_supra:'最高速がとても高い。カーブが少ないコースの主役。',body_gc8:'弱点がない。加速がよく、ぬかるみでもくずれない。',body_gt40:'最高速と加速がどちらも高く、安定もある。',body_t2000gt:'最高速もグリップも高い。どのコースでも速い。',
  body_bus:'安定がいちばん高い。ぶつかってもゆれない、どっしり型。',
  body_arrow:'最高速と加速が高い、まっすぐ型。カーブの押さえは部品で。',body_comet:'弱いところがなく、どのコースでも速い。',
@@ -53,7 +55,9 @@ const PART_D={body_ae86:'曲がることにかけては一級品。カーブの�
  wing_low:'空気をすべらせて最高速を上げる。カーブの押さえは10秒ごと。',wing_high:'車体を路面に押しつけて曲がる。カーブの押さえは8秒ごと。',wing_double:'2枚の羽で安定も大きく上がる。カーブの押さえは6秒ごと。'};
 
 // 車のレア度は1つだけなので、図鑑の印もその1つにそろえる
+/*@rules*/
 function bodyCol(c){for(const p of Logic.PARTS)if(p.r)c[p.id]=c[p.id]?1<<RARS.indexOf(p.r):0}
+/*@end*/
 /* 足りない項目を足す。前の版で保存したデータもそのまま使える */
 {const r4=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000),D0={car:0,cars:[0,1,2],flame:0,flames:[0],ring:0,rings:[0],best:[],stat:{races:0,wins:0,gp:0},rp:1180,gp:null,friends:[],box:'',mails:null};
  for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
@@ -71,9 +75,11 @@ delete DEF.newId;
 
 // レースで使えるボディ。ガレージで手に入れた車と同じ
 const myBodies=()=>P.cars.map(i=>Room.LOOKS[i]&&Room.LOOKS[i].body).filter(b=>Logic.BY[b]);
+/*@rules*/
 const COLM=Logic.PARTS.reduce((a,p)=>a+(p.r?1:4),0),colN=()=>Object.values(P.col).reduce((a,v)=>a+[1,2,4,8].filter(b=>v&b).length,0);
 const power=c=>CARS[c].base+10*colN();
 const rankOf=p=>RANKS.filter(r=>p>=r.p).pop();
+/*@end*/
 // ランクは3段ずつに分ける。プラチナの上は500ポイントごとに星が増える
 const rankName=p=>{const r=rankOf(p),n=RANKS[RANKS.indexOf(r)+1];return n?r.n+' '+['III','II','I'][Math.min(2,Math.floor((p-r.p)/(n.p-r.p)*3))]:r.n+(p>=2500?' 星'+Math.floor((p-2000)/500):'')};
 const unread=()=>P.mails.filter(m=>!m.read).length;
@@ -243,33 +249,40 @@ function invitePick(){const l=P.friends.filter(f=>Fr.on.has(f.id)).slice(0,5),h=
 
 /* ---------- データ引き継ぎ ---------- */
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
-const sumOf=s=>{let h=7;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
-const KEYS=['id','uid','name','avatar','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen'];
-const exportCode=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;const b=b64(JSON.stringify(o));return'MR1.'+b+'.'+sumOf(b)};
-function importCode(s){s=String(s).replace(/\s/g,'');const m=/^MR1\.([\w-]+)\.(\w+)$/.exec(s);if(!m||sumOf(m[1])!==m[2])return null;let o;try{o=JSON.parse(unb64(m[1]))}catch{return null}
+const KEYS=['id','uid','name','avatar','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top'];
+const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},exportCode=()=>'MR2.'+Keep.seal('mr_move',pickSave()).slice(3);
+function importCode(s){s=String(s).replace(/\s/g,'');const o=s.startsWith('MR2.')&&Keep.open('mr_move','K1.'+s.slice(4));return o?cleanSave(o):null}
+/*@rules*/
+// 受け取った記録を、決まった形と範囲にそろえる。サーバーの検査(guard.js)も同じものを使う
+function cleanSave(o){
  const n=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d,ids=(v,len)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<len)])],str=(v,l)=>String(v??'').slice(0,l);
  try{const r={id:/^\d{4}-\d{4}$/.test(o.id)?o.id:P.id,uid:/^\w{8,40}$/.test(o.uid)?o.uid:P.uid,name:str(o.name,8)||'ハヤト',avatar:n(o.avatar,0,4,1),level:n(o.level,1,999,1),exp:n(o.exp,0,99999,0),coins:n(o.coins,0,1e8,0),gems:n(o.gems,0,1e6,0),rp:n(o.rp,0,99999,0),box:str(o.box,12),cars:ids([1,2,...(o.cars||[])],CARS.length),flames:ids(o.flames,FLAMES.length),rings:ids(o.rings,RINGS.length)};
   r.car=r.cars.includes(o.car)?o.car:0;r.flame=r.flames.includes(o.flame)?o.flame:0;r.ring=r.rings.includes(o.ring)?o.ring:0;r.rank=rankOf(r.rp).id;r.col={};for(const p of Logic.PARTS)r.col[p.id]=n(o.col&&o.col[p.id],0,15,0);bodyCol(r.col);r.stat={races:n(o.stat?.races,0,1e6,0),wins:n(o.stat?.wins,0,1e6,0),gp:n(o.stat?.gp,0,1e6,0)};
   const okp=q=>Logic.SLOTS.every(s=>q&&Array.isArray(q[s])&&Logic.BY[q[s][0]]&&RARS.includes(q[s][1]));r.best=(Array.isArray(o.best)?o.best:[]).filter(x=>x&&x.t>0&&okp(x.p)).slice(0,40).map(x=>({c:n(x.c,0,Logic.COURSES.length-1,0),t:+x.t,r:n(x.r,1,4,1),d:str(x.d,12),p:x.p}));r.friends=(Array.isArray(o.friends)?o.friends:[]).filter(f=>f&&/^\d{4}-\d{4}$/.test(f.id)).slice(0,50).map(f=>({id:f.id,name:str(f.name,8),face:n(f.face,0,4,0)}));
-  r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]?a[k]:S0[k];r.gp=null;
+  r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]&&(typeof S0[k]!=='string'||/^[a-z]{1,12}$/.test(a[k]))?a[k]:S0[k];r.top=n(o.top,0,99999,0);{const g=o.gp;r.gp=g&&typeof g==='object'?{key:str(g.key,20),runs:n(g.runs,0,9,0),race:n(g.race,0,3,0),pts:{},best:n(g.best,0,4,0),log:(Array.isArray(g.log)?g.log:[]).slice(0,3).map(l=>Object.fromEntries(['me','b0','b1','b2','b3','b4'].filter(k=>l&&Number.isFinite(l[k])).map(k=>[k,n(l[k],0,3,0)])))}:null}
   r.cnt={};for(const k of CNT)r.cnt[k]=n(o.cnt&&o.cnt[k],0,1e7,0);r.use={};for(const p of Logic.PARTS)r.use[p.id]=n(o.use&&o.use[p.id],0,1e6,0);r.ach={};for(const a of ACH)r.ach[a.id]=n(o.ach&&o.ach[a.id],0,a.n.length,0);r.title=/^[a-z0-9]+:\d$/.test(o.title)?o.title:'';r.seen=1;r.taC=n(o.taC,0,Logic.COURSES.length-1,0);r.taP=okp(o.taP)?Object.fromEntries(Logic.SLOTS.map(s=>[s,[o.taP[s][0],o.taP[s][1]]])):null;r.ta={};
-  for(let i=0;i<Logic.COURSES.length;i++){const x=o.ta&&o.ta[i];if(x&&x.t>0&&okp(x.p))r.ta[i]={t:+x.t,m:n(x.m,0,4,0),p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[x.p[s][0],x.p[s][1]]])),i:(Array.isArray(x.i)?x.i:[]).filter(q=>Array.isArray(q)&&q.length<4&&q.every(Number.isFinite)).slice(0,900)}}
+  for(let i=0;i<Logic.COURSES.length;i++){const x=o.ta&&o.ta[i];if(x&&!x.t&&x.m)r.ta[i]={m:n(x.m,0,4,0)};else if(x&&x.t>0&&okp(x.p))r.ta[i]={t:+x.t,m:n(x.m,0,4,0),p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[x.p[s][0],x.p[s][1]]])),i:(Array.isArray(x.i)?x.i:[]).filter(q=>Array.isArray(q)&&q.length<4&&q.every(Number.isFinite)).slice(0,900)}}
   for(const k of['md','mw']){const x=o[k];r[k]=x&&x.base&&Array.isArray(x.got)?{key:str(x.key,16),base:Object.fromEntries(CNT.map(c=>[c,n(x.base[c],0,1e7,0)])),got:x.got.filter(q=>[0,1,2,9].includes(q))}:null}
-  return r}catch{return null}}
+  return r}catch(e){return null}}
+/*@end*/
 async function copy(s,msg){let ok=false;try{await navigator.clipboard.writeText(s);ok=true}catch{const t=document.createElement('textarea');t.value=s;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}toast(ok?msg:'コピーできませんでした。長押しで選んでください')}
-function drawMove(){const b=panel(16,8,358,262)+T(32,38,'この端末のデータを持ち出す',15)+para(32,62,'下のコードをコピーして、新しい端末の「データ引き継ぎ」に貼りつけてください。コードを知っている人は誰でもデータを読み込めるので、ほかの人には見せないでください。',11.5,326,NL,18)+btn('moveCopy',32,208,326,46,'コードをコピー','primary',18)
- +panel(16,288,358,236)+T(32,318,'ほかの端末のデータを読み込む',15)+btn('moveLoad',32,460,326,46,'読み込む','teal',18)+T(195,548,'読み込むと、この端末の今のデータは置きかわります',11,NL,'middle',{w:800});
- page('move','データ引き継ぎ','tab:4',-1,104,580,b);const box=$('#move .zin');const a=(top,id,ro,ph)=>{const t=document.createElement('textarea');t.id=id;t.className='inp area';t.readOnly=ro;t.placeholder=ph;t.spellcheck=false;t.setAttribute('aria-label',ph||'引き継ぎコード');t.style.cssText=`left:32px;top:${top}px;width:326px;height:${ro?66:106}px`;box.append(t);return t};a(132,'mvOut',true,'').value=exportCode();field(a(336,'mvIn',false,'ここにコードを貼りつける'),'引き継ぎコードを貼りつけてください')}
+const hm=t=>{const d=new Date(t);return`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+function memPanel(y){const m=Acct.me,h=152;return panel(16,y,358,h)+(m?T(32,y+30,m.out?'もう一度ログインしてください':'会員',15,m.out?YE:WH)+T(358,y+30,m.email,12,NL,'end',{w:800,e:sq(m.email,12,m.out?110:270)})+para(32,y+54,Dev.s.on?'開発者モードの間は、サーバーに保存しません。閉じると、サーバーの記録に戻ります。':m.at?'最後にサーバーへ保存した時刻  '+hm(m.at)+'\n1分ごとと、ゲームを閉じるときに自動で保存します。':'まだサーバーに保存していません。',11.5,326,NL,18)+(m.out?btn('mem:in',32,y+92,326,46,'ログイン','primary',17):btn('memNow',32,y+92,104,44,'今すぐ保存','teal',13.5)+btn('memOut',143,y+92,104,44,'ログアウト','navy',13.5)+btn('mem:del',254,y+92,104,44,'会員をやめる','navy',13.5))
+ :T(32,y+30,'会員登録',15)+para(32,y+54,Acct.ready&&!Acct.on?'ただいま準備中です。今の記録は、この端末に自動で保存しています。':'記録をサーバーに自動で保存して、ほかの端末でも続きから遊べます。登録しなくても、この端末には自動で保存します。',11.5,326,NL,18)+(Acct.on?btn('mem:up',32,y+92,158,46,'会員登録','primary',17)+btn('mem:in',200,y+92,158,46,'ログイン','navy',17):btn('none',32,y+92,326,46,'準備中','ghost',17)))}
+function drawMove(){const y0=164,b=memPanel(0)+G(0,y0,1,panel(16,8,358,262)+T(32,38,'この端末のデータを持ち出す',15)+para(32,62,'下のコードをコピーして、新しい端末のこの画面に貼りつけてください。コードを知っている人は誰でもデータを読み込めるので、ほかの人には見せないでください。',11.5,326,NL,18)+btn('moveCopy',32,208,326,46,'コードをコピー','primary',18)
+ +panel(16,288,358,236)+T(32,318,'ほかの端末のデータを読み込む',15)+btn('moveLoad',32,460,326,46,'読み込む','teal',18)+T(195,548,'読み込むと、この端末の今のデータは置きかわります',11,NL,'middle',{w:800}));
+ page('move','会員登録とデータ','tab:4',-1,104,580+y0,b);const box=$('#move .zin');const a=(top,id,ro,ph)=>{const t=document.createElement('textarea');t.id=id;t.className='inp area';t.readOnly=ro;t.placeholder=ph;t.spellcheck=false;t.setAttribute('aria-label',ph||'引き継ぎコード');t.style.cssText=`left:32px;top:${top}px;width:326px;height:${ro?66:106}px`;box.append(t);return t};a(132+y0,'mvOut',true,'').value=exportCode();field(a(336+y0,'mvIn',false,'ここにコードを貼りつける'),'引き継ぎコードを貼りつけてください')}
 
 /* ---------- 利用規約・プライバシー ---------- */
 const LEGAL=[['利用規約','h'],['このゲームについて','t'],['パーツドラフト・ミニレースは、無料で遊べるゲームです。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
  ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
- ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは「データ引き継ぎ」のコードを控えておいてください。'],
- ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、レベル、持ちもの、記録、設定、フレンドの一覧。これらはお使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],
- ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ハンドルとブーストの操作を送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
+ ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは、会員登録をするか、「会員登録とデータ」のコードを控えておいてください。書きかえた記録は、元に戻すことがあります。'],
+ ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、レベル、持ちもの、記録、設定、フレンドの一覧。会員でない人の記録は、お使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],
+ ['会員登録をしたとき','t'],['メールアドレスとパスワードは、GoogleのFirebaseが預かります。このゲームの運営者にパスワードは見えません。名前、レベル、持ちもの、記録、設定、フレンドの一覧は、GoogleのFirestoreに保存します。「会員をやめる」を押すと、登録とサーバーの記録を消します。'],
+ ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ハンドルとブーストの操作を送ります。会員は、ゲームの記録も自動で送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
  ['ランキング','t'],['対戦を完走すると、名前、絵、タイムが「みんな」のランキングに載ります。月曜の0時か、サーバーの入れ替えのときに消えます。'],
- ['使っていないもの','t'],['広告、行動の追跡、クッキー、位置情報、カメラ、マイクは使っていません。文字の表示にGoogle Fontsを、公開にRenderを使っており、接続元の情報がそれぞれに伝わります。'],
- ['お子さまへ','t'],['名前には、本名や学校の名前を入れないでください。チャットの機能はありません。']];
+ ['使っていないもの','t'],['広告、行動の追跡、クッキー、位置情報、カメラ、マイクは使っていません。文字の表示にGoogle Fontsを、会員の記録にFirebaseを、公開にRenderを使っており、接続元の情報がそれぞれに伝わります。'],
+ ['お子さまへ','t'],['13さいより下の人は、会員登録をおうちの人にしてもらってください。名前には、本名や学校の名前を入れないでください。チャットの機能はありません。']];
 function drawLegal(){let y=14,b='';for(const[s,k]of LEGAL){if(k==='h'){y+=10;b+=R(16,y,358,40,12,'url(#rb)',st(WH,1,.15))+T(32,y+27,s,17,WH,'start',{D:1});y+=64}else if(k==='t'){b+=R(22,y-11,4,14,2,OR)+T(34,y+1,s,14);y+=24}else{const l=wrap(s,12.5,338);b+=l.map((x,i)=>T(24,y+i*21,x,12.5,'#D5DBEF','start',{w:800})).join('');y+=l.length*21+16}}page('legal','規約とプライバシー','tab:4',-1,104,y+30,b)}
 
 /* ---------- レースのあと ---------- */
@@ -304,6 +317,8 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'invite':invitePick();break;case'pickBack':invitePick.on=false;if(G0.room)lobby();else closeModal();break;
  case'move':go('move');break;case'legal':go('legal');break;case'moveCopy':copy(exportCode(),'コードをコピーしました');break;
  case'moveLoad':{const r=importCode($('#mvIn').value);if(!r){toast('コードが正しくないようです');break}actMore.data=r;modal(290,250,avatar(r.avatar,161,306,.57)+T(195,402,`${r.name}  Lv.${r.level}`,17,WH,'middle')+T(195,426,'このデータに置きかえますか?',12.5,NL,'middle',{w:800})+btn('close',44,456,145,52,'やめる','navy')+btn('moveGo',201,456,145,52,'置きかえる','primary'));break}
- case'moveGo':Object.assign(P,actMore.data);save();location.reload();break}}
+ case'moveGo':Object.assign(P,actMore.data);save();location.reload();break;case'mem':Acct.open(v);break;case'memOut':Acct.out();break;case'memNow':Acct.sync(true).then(ok=>{toast(ok?'保存しました':'保存できませんでした');drawMove()});break}}
+Acct.init({state:pickSave,adopt(o){const r=cleanSave(o);if(!r)return;Object.assign(P,r);save();save.off=true;location.reload()},safe:()=>cur!=='race'&&cur!=='draft'&&!G0.room,paused:()=>!!Dev.s.on||!!save.off,toast,changed(){if(cur==='move'&&!document.getElementById('mem'))drawMove()},about:o=>`${o.name}  Lv.${o.level}  コイン ${fmt(o.coins)}`,
+ theme:{shade:'rgba(6,9,24,.9)',card:'#1B2658',ink:'#FFFFFF',mute:'#A6B2D8',line:'#34468A',field:'#0A0F24',main:'#FF7A1A',mainInk:'#FFFFFF',sub:'#34468A',subInk:'#FFFFFF',bad:'#E8403A',link:'#FFC62E',font:"'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif"}});
 setInterval(()=>Fr.poll(),8000);
 setInterval(()=>{if(cur==='home'){const[a,b]=gpText(),e=$('#gpA'),f=$('#gpB');if(e&&e.textContent!==a)e.textContent=a;if(f&&f.textContent!==b)f.textContent=b}if(cur==='gp'&&!$('#modal').classList.contains('on'))drawGp()},30000);

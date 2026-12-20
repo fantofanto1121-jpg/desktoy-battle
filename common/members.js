@@ -1,0 +1,47 @@
+// 会員のデータをサーバー(Firebase の Firestore)に保存する。追加パッケージは使わない。
+// ログインは Firebase Authentication が受け持ち、パスワードはこのサーバーを通らない。
+// 保存のたびに guard.js が前の記録とくらべ、遊んで増えるはずのない分を取りのぞく。
+// 必要な環境変数: FIREBASE_SERVICE_ACCOUNT(サービスアカウントのJSON。秘密)、FIREBASE_API_KEY(ウェブAPIキー)
+'use strict';
+const crypto=require('crypto'),zlib=require('zlib'),fs=require('fs'),path=require('path');
+const b64=b=>Buffer.from(b).toString('base64url');
+module.exports=({game,guard})=>{
+ let sa=null;{const v=process.env.FIREBASE_SERVICE_ACCOUNT;if(v)try{sa=JSON.parse(v.trim()[0]==='{'?v:Buffer.from(v,'base64').toString('utf8'));if(!sa.project_id||!sa.client_email||!sa.private_key)throw 0}catch{sa=null;console.error('FIREBASE_SERVICE_ACCOUNT を読めません。サービスアカウントのJSONを、そのまま入れてください')}}
+ const apiKey=(process.env.FIREBASE_API_KEY||'').trim(),on=!!(sa&&apiKey),T=/^http:\/\/localhost:\d+$/.test(process.env.FIREBASE_TEST_BASE||'')?process.env.FIREBASE_TEST_BASE:'';   // 手元の確認用
+ const U={token:T?T+'/oauth':'https://oauth2.googleapis.com/token',certs:T?T+'/certs':'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com',fs:(T||'https://firestore.googleapis.com')+'/v1'};
+ const get=(u,o)=>fetch(u,{...o,signal:AbortSignal.timeout(8000)}),err=(code,why)=>Object.assign(new Error(why),{code,why});
+ let tk=null,tkEnd=0,tkJob=null;
+ const access=()=>{if(tk&&Date.now()<tkEnd)return tk;return tkJob=tkJob||(async()=>{try{const t=Math.floor(Date.now()/1000),h=b64('{"alg":"RS256","typ":"JWT"}')+'.'+b64(JSON.stringify({iss:sa.client_email,scope:'https://www.googleapis.com/auth/datastore',aud:'https://oauth2.googleapis.com/token',iat:t,exp:t+3600})),j=h+'.'+crypto.sign('RSA-SHA256',Buffer.from(h),sa.private_key).toString('base64url');
+  const r=await get(U.token,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion:j})});if(!r.ok)throw err(503,'down');const o=await r.json();tk=o.access_token;tkEnd=Date.now()+(o.expires_in-120)*1000;return tk}finally{tkJob=null}})()};
+ let certs={},certEnd=0;
+ async function who(t){const p=String(t||'').split('.');if(p.length!==3)throw err(401,'login');let h,c;try{h=JSON.parse(Buffer.from(p[0],'base64url'));c=JSON.parse(Buffer.from(p[1],'base64url'))}catch{throw err(401,'login')}
+  if(Date.now()>certEnd||!Object.hasOwn(certs,h.kid)&&Date.now()>certEnd-3000000){const r=await get(U.certs);if(!r.ok)throw err(503,'down');certs=await r.json();certEnd=Date.now()+3600000}
+  const now=Date.now()/1000;if(h.alg!=='RS256'||!Object.hasOwn(certs,h.kid)||!crypto.verify('RSA-SHA256',Buffer.from(p[0]+'.'+p[1]),certs[h.kid],Buffer.from(p[2],'base64url')))throw err(401,'login');
+  if(c.aud!==sa.project_id||c.iss!=='https://securetoken.google.com/'+sa.project_id||!(c.exp>now-30)||!(c.iat<now+300)||typeof c.sub!=='string'||!/^[\w-]{1,128}$/.test(c.sub))throw err(401,'login');return c.sub}
+ const root=()=>`projects/${sa.project_id}/databases/(default)/documents`,doc=(u,g=game)=>`${root()}/saves/${g}_${u}`;
+ const api=async(u,o={})=>get(U.fs+'/'+u,{...o,headers:{Authorization:'Bearer '+await access(),'Content-Type':'application/json'}});
+ const cache=new Map(),lock=new Map();   // 会員 -> 最後に保存した記録
+ async function load(u){if(cache.has(u))return cache.get(u);const r=await api(doc(u));let d=null;if(r.ok){const j=await r.json(),f=j.fields;d={state:JSON.parse(zlib.gunzipSync(Buffer.from(f.d.bytesValue,'base64'))),meta:JSON.parse(f.m.stringValue),rev:+f.rev.integerValue,t:+f.t.integerValue,ut:j.updateTime}}else if(r.status!==404)throw err(503,'down');
+  keep(u,d);return d}
+ const keep=(u,d)=>{cache.delete(u);cache.set(u,d);if(cache.size>400)cache.delete(cache.keys().next().value)};
+ async function store(u,d,was){const r=await api(doc(u)+'?'+(was?'currentDocument.updateTime='+encodeURIComponent(was.ut):'currentDocument.exists=false'),{method:'PATCH',body:JSON.stringify({fields:{d:{bytesValue:zlib.gzipSync(JSON.stringify(d.state)).toString('base64')},m:{stringValue:JSON.stringify(d.meta)},rev:{integerValue:String(d.rev)},t:{integerValue:String(d.t)}}})});
+  if(!r.ok){cache.delete(u);if(r.status===409||r.status===400||r.status===404)throw err(409,'again');throw err(503,'down')}d.ut=(await r.json()).updateTime;keep(u,d)}
+ // 同じ会員の保存は、順番に1つずつ
+ const turn=(u,f)=>{const p=(lock.get(u)||Promise.resolve()).then(f,f);lock.set(u,p);p.catch(()=>{}).finally(()=>{if(lock.get(u)===p)lock.delete(u)});return p};
+ async function act(p,m){const u=await who(m.token);return turn(u,async()=>{const now=Date.now();
+  if(p==='/api/load'){cache.delete(u);const d=await load(u);return d?{rev:d.rev,t:d.t,sid:d.meta.sid,state:d.state}:{rev:0}}
+  if(p==='/api/leave'){const r=await api(`${root()}:commit`,{method:'POST',body:JSON.stringify({writes:['race','cat'].map(g=>({delete:doc(u,g)}))})});if(!r.ok)throw err(503,'down');cache.delete(u);return{ok:1}}
+  let was=await load(u);if(!m.state||typeof m.state!=='object')throw err(400,'bad');const same=()=>was&&m.sid&&was.meta.sid===m.sid||(was?was.rev:0)===m.rev;   // 同じ端末なら、返事を受け取りそこねていても続けて保存できる
+  if(!same()){cache.delete(u);was=await load(u);if(!same())return was?{why:'old',rev:was.rev,t:was.t,state:was.state}:{rev:0,why:'none'}}
+  if(was&&now-was.t<2000)throw err(429,'wait');
+  const g=guard(was,m.state,now),d={state:g.state,meta:{...g.meta,sid:/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:(was?was.rev:0)+1,t:now};await store(u,d,was);if(g.fixed.length)console.log('記録を直しました',game,g.fixed.join(' '));return g.fixed.length?{why:'fixed',rev:d.rev,t:now,state:g.state}:{rev:d.rev,t:now}})}
+ const files={'/common/save.js':1,'/common/account.js':1};for(const k in files){const b=fs.readFileSync(path.join(__dirname,path.basename(k)));files[k]={b,gz:zlib.gzipSync(b),tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"'}}
+ const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
+ // 扱ったら true を返す
+ return(q,s,p)=>{if(q.method==='GET'&&Object.hasOwn(files,p)){const f=files[p],h={'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache',ETag:f.tag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff'};if(q.headers['if-none-match']===f.tag){s.writeHead(304,h);s.end();return true}const gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');if(gz)h['Content-Encoding']='gzip';s.writeHead(200,h);s.end(gz?f.gz:f.b);return true}
+  if(!p.startsWith('/api/'))return false;const out=(c,o)=>{if(s.headersSent)return;s.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});s.end(JSON.stringify(o))};
+  if(p==='/api/account'&&q.method==='GET'){out(200,on?{on:1,key:apiKey,...(T?{base:T}:{})}:{on:0});return true}
+  if(q.method!=='POST'||!['/api/save','/api/load','/api/leave'].includes(p)){out(404,{why:'none'});return true}
+  if(!on){out(503,{why:'off'});return true}let o=null;try{o=q.headers.origin&&new URL(q.headers.origin).host}catch{o='?'}if(o&&o!==q.headers.host){out(403,{why:'origin'});return true}
+  const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0],n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>120){out(429,{why:'wait'});return true}
+  const a=[];let len=0;q.on('data',c=>{len+=c.length;if(len>600000){out(413,{why:'big'});q.destroy()}else a.push(c)});q.on('error',()=>{});q.on('end',async()=>{try{let m;try{m=JSON.parse(Buffer.concat(a).toString('utf8'))}catch{throw err(400,'bad')}out(200,await act(p,m))}catch(e){if(!e.code||typeof e.code!=='number'){console.error(e);out(500,{why:'down'})}else out(e.code,{why:e.why})}});return true}};

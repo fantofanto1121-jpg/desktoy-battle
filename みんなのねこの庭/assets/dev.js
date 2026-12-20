@@ -1,11 +1,11 @@
 /* 開発者モード。設定の見出しを続けて7回押すと開く。
-   変えるのは自分の庭だけ。友だちとルームを開いている間と、ほかの人の庭では使えない。 */
+   変えるのは自分の庭だけ。会員のサーバーの記録には入らない。友だちとルームを開いている間と、ほかの人の庭では使えない。 */
 const Dev=(()=>{const K='nn_dev',B='nn_dev_bak';let s={};try{s=JSON.parse(localStorage.getItem(K))||{}}catch{}
  const keep=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch{}};
  const bak=()=>{try{return JSON.parse(localStorage.getItem(B))}catch{return null}};
  return{s,keep,bak,
-  open(){s.on=1;saveNow();try{localStorage.setItem(B,JSON.stringify({t:Date.now(),d:localStorage.getItem('nn_save')}))}catch{}keep()},
-  load(d){Net.stop();clearTimeout(saveT);saveNow.off=true;localStorage.setItem('nn_save',d);location.reload()}}})();
+  open(){s.on=1;saveNow();try{localStorage.setItem(B,JSON.stringify({t:Date.now(),d:Keep.raw('nn_save')}))}catch{}keep()},
+  load(d){Net.stop();clearTimeout(saveT);const o=typeof d==='string'?Keep.open('nn_save',d)||Keep.legacy(d):d;if(!o){toast('控えを読めませんでした');Net.local();return}saveNow.off=true;Keep.write('nn_save',o);location.reload()}}})();
 const devDayNow=()=>{window.devDay=Dev.s.on&&Dev.s.day||''};devDayNow();
 
 function drawDev(){let y=8,b='';const g=ownG(),DK=['','day','eve','night'];
@@ -18,7 +18,7 @@ function drawDev(){let y=8,b='';const g=ownG(),DK=['','day','eve','night'];
  b+=btn('dev:skip',32,y+h-50,158,36,'12時間すすめる','green',13.5)+btn('dev:home',200,y+h-50,158,36,'みんな帰す','cream',13.5);y+=h+18;
  H('集めるもの');box([['ずかん',`会ったねこ ${Logic.CATS.filter(c=>visitsOf(c.id)).length} / ${n}`,bt(['met','全員に会う'])],['ハートとたからもの',`たからもの ${treCount()} / ${n}`,bt(['heart','いっぱいにする'])],['ごほうびとおねがい','今日の分を、受け取る前に戻します',bt(['day','やり直す'])]]);
  H('表示');box([['時間帯','庭とホームの見た目だけが変わります',cy=>seg(362,cy-15,['自動','昼','夕','夜'],Math.max(0,DK.indexOf(Dev.s.day||'')),'dev:time')],['動きの速さを出す','画面の上に fps を表示',cy=>toggle(304,cy-16,Dev.s.fps,'dev:fps')]]);
- const k=Dev.bak(),d=k&&new Date(k.t);H('データ');box([['開発者モードを開く前',d?`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} のデータ`:'控えがありません',bt([k?'back':'none','元に戻す'])],['はじめから','名前、ID、友だち、設定は残ります',bt(['reset','最初に戻す','cream'])],['開発者モード','変えたデータはそのまま残ります',bt(['off','閉じる','cream'])]]);
+ const k=Dev.bak(),d=k&&new Date(k.t);H('データ');box([['開発者モードを開く前',d?`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} のデータ`:'控えがありません',bt([k?'back':'none','元に戻す'])],['はじめから','名前、ID、友だち、設定は残ります',bt(['reset','最初に戻す','cream'])],['開発者モード',Acct.me?'会員の記録は、開く前の形に戻ります':'変えたデータはそのまま残ります',bt(['off','閉じる','cream'])]]);
  page('dev','開発者モード','tab:4',-1,104,y,b)}
 DRAW.dev=drawDev;
 
@@ -43,8 +43,8 @@ function devAct(a){const[k,v]=a.split(':'),n=+v;switch(k){
  case'back':devAsk('元のデータに戻しますか?','開いたあとに変えた分は消えます','backGo','戻す');break;
  case'backGo':{const b=Dev.bak();if(b&&b.d)Dev.load(b.d);break}
  case'reset':devAsk('最初に戻しますか?','庭、ねこ、持ちものが、はじめの状態になります','resetGo','戻す');break;
- case'resetGo':{const o={};for(const q of['id','uid','pid','name','avatarBreed','friends','settings'])o[q]=P[q];Dev.load(JSON.stringify(o));break}
- case'off':Dev.s.on=Dev.s.fps=0;Dev.s.day='';Dev.keep();devDayNow();daylight();drawSettings();show('settings');toast('開発者モードを閉じました')}}
+ case'resetGo':{const o={};for(const q of['id','uid','pid','name','avatarBreed','friends','settings'])o[q]=P[q];Dev.load(o);break}
+ case'off':Dev.s.on=Dev.s.fps=0;Dev.s.day='';Dev.keep();devDayNow();daylight();drawSettings();show('settings');toast('開発者モードを閉じました');if(Acct.me)Acct.reload()}}
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else a0(a)};
  const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(`<g data-act="dev:tap">${R(124,48,142,50,0,WH,'opacity="0"')}</g>`,124,48,CX+4,2)+(Dev.s.on?mv(Rt(btn('dev:open',282,56,92,32,'開発者','cream',12.5)),282,56,CX+150,14):''))}}
 

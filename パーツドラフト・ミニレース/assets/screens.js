@@ -43,8 +43,9 @@ const CORD=CARS.map((_,i)=>i).sort((a,b)=>Logic.RO.indexOf(CARS[a].r)-Logic.RO.i
 const FLAMES=[{n:'ツインファイア'},{n:'ロケット',coin:4000},{n:'ミントスモーク',coin:4000},{n:'さくら吹雪',gem:80},{n:'スターダスト',gem:120},{n:'スパーク',un:'NとRだけで5勝'},{n:'いなずま',un:'PERFECT 150回'},{n:'にじのリボン',un:'メダル16枚'}];
 const RINGS=[{n:'スチール'},{n:'チェッカー',coin:2500},{n:'ウッド',coin:2500},{n:'しばふ',gem:50},{n:'カーペット',coin:6000},{n:'ゴールド',un:'図鑑40種類'}];
 const PACKS=[{coin:1500,gem:50},{coin:5000,gem:150},{coin:12000,gem:320}];
-const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:400,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1000,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:2000,coin:5000,gem:100}];
-const RP=[40,15,-5,-20],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
+const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:600,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1800,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:4000,coin:5000,gem:100}];
+// 1位から4位までの増減。上のランクほど、上がりにくく下がりやすい
+const RPT=[[30,10,-5,-15],[25,8,-10,-20],[20,5,-12,-25],[15,0,-15,-30]],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
 /*@end*/
 const PART_D={body_ae86:'曲がることにかけては一級品。カーブの多いコースで光る。',body_r34:'最高速、加速、グリップがそろった万能ボディ。',body_fd3s:'軽くてするどい。安定だけは低いので、部品でおぎなおう。',body_nsx:'どこでも速い、くせのないバランス型。',body_p911:'出だしの加速がとても高い。カーブの押さえは部品で。',body_f40:'最高速と加速がどちらも高い。グリップは低め。',body_countach:'長い直線で前に出る。カーブでは早めに準備を。',body_mustang:'出だしの加速がとても高い、直線の主役。',body_mini:'小さい体でよく曲がり、出だしも軽い。最高速は低め。',body_beetle:'加速、グリップ、安定がそろい、はじめてでも走らせやすい。',body_jimny:'安定がとても高く、加速もいい。ぬかるみに強い。',body_s360:'出だしが軽い小さな車。安定は低めなので、部品でおぎなおう。',body_fiat500:'加速とグリップがそろう。小さくてよく曲がる。',body_carry:'加速と安定が高め。カーブの押さえは部品で。',body_wagonr:'加速と安定がそろった、あつかいやすいボディ。',body_prius:'安定とグリップが高い。落ち着いて走りたい人に。',body_roadster:'加速とグリップがどちらも高い。カーブの多いコースで光る。',body_s15:'グリップが高く、最高速もある。安定だけは低い。',body_ek9:'最高速、加速、グリップがそろった元気なボディ。',body_supra:'最高速がとても高い。カーブが少ないコースの主役。',body_gc8:'弱点がない。加速がよく、ぬかるみでもくずれない。',body_gt40:'最高速と加速がどちらも高く、安定もある。',body_t2000gt:'最高速もグリップも高い。どのコースでも速い。',
  body_bus:'安定がいちばん高い。ぶつかってもゆれない、どっしり型。',
@@ -59,7 +60,7 @@ const PART_D={body_ae86:'曲がることにかけては一級品。カーブの�
 function bodyCol(c){for(const p of Logic.PARTS)if(p.r)c[p.id]=c[p.id]?1<<RARS.indexOf(p.r):0}
 /*@end*/
 /* 足りない項目を足す。前の版で保存したデータもそのまま使える */
-{const r4=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000),D0={car:0,cars:[0,1,2],flame:0,flames:[0],ring:0,rings:[0],best:[],stat:{races:0,wins:0,gp:0},rp:1180,gp:null,friends:[],box:'',mails:null};
+{const r4=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000),D0={car:0,cars:[0,1,2],flame:0,flames:[0],ring:0,rings:[0],best:[],stat:{races:0,wins:0,gp:0},rp:0,gp:null,friends:[],box:'',mails:null};
  for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
  if(!P.uid){P.uid=[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');if(P.id==='4827-1903')P.id=r4()+'-'+r4()}
  P.newId=()=>{P.id=r4()+'-'+r4();save()};
@@ -67,9 +68,9 @@ function bodyCol(c){for(const p of Logic.PARTS)if(p.r)c[p.id]=c[p.id]?1<<RARS.in
  for(const p of Logic.PARTS){if(!(P.col[p.id]>=0))P.col[p.id]=0;if(P.use&&!(P.use[p.id]>=0))P.use[p.id]=0}   // あとから増えたパーツ
  bodyCol(P.col);
  if(!P.mails)P.mails=[
-  {id:1,ic:'ホーム',t:'ようこそ、ガレージへ',b:'はじめまして、整備士のミナです。あなたの車は、下の「ガレージ」でいつでも選べます。4つのパーツを選んで、仲間と回して、いちばん速い1台を作ってください。お祝いを入れておきました。',coin:1000,gem:50},
-  {id:2,ic:'ゴール旗',t:'週末グランプリのご案内',b:'毎週 金曜 10:00 から日曜の夜まで、3レースの合計点できそう大会を開きます。2位までに入ると、SRパーツを図鑑に登録できます。出場は1回の週末に3回までです。',coin:500},
-  {id:3,ic:'ガレージ',t:'パーツ図鑑ができました',b:'レースで使ったパーツは、レアごとに図鑑へ登録されます。はじめて登録したときは、レアに合わせたコインが届きます。ぜんぶ集まるのを楽しみにしています。',gem:10}];
+  {id:1,ic:'ホーム',t:'ようこそ、ガレージへ',b:'はじめまして、整備士のミナです。あなたの車は、下の「ガレージ」でいつでも選べます。4つのパーツを選んで、仲間と回して、いちばん速い1台を作ってください。',read:0},
+  {id:2,ic:'ゴール旗',t:'週末グランプリのご案内',b:'毎週 金曜 10:00 から日曜の夜まで、3レースの合計点できそう大会を開きます。2位までに入ると、SRパーツを図鑑に登録できます。出場は1回の週末に3回までです。',read:0},
+  {id:3,ic:'ガレージ',t:'パーツ図鑑ができました',b:'レースで使ったパーツは、レアごとに図鑑へ登録されます。はじめて登録したときは、レアに合わせたコインが届きます。ぜんぶ集まるのを楽しみにしています。',read:0}];
  save()}
 delete DEF.newId;
 
@@ -78,10 +79,10 @@ const myBodies=()=>P.cars.map(i=>Room.LOOKS[i]&&Room.LOOKS[i].body).filter(b=>Lo
 /*@rules*/
 const COLM=Logic.PARTS.reduce((a,p)=>a+(p.r?1:4),0),colN=()=>Object.values(P.col).reduce((a,v)=>a+[1,2,4,8].filter(b=>v&b).length,0);
 const power=c=>CARS[c].base+10*colN();
-const rankOf=p=>RANKS.filter(r=>p>=r.p).pop();
+const rankOf=p=>RANKS.filter(r=>p>=r.p).pop(),rpOf=p=>RPT[RANKS.indexOf(rankOf(p))];
 /*@end*/
 // ランクは3段ずつに分ける。プラチナの上は500ポイントごとに星が増える
-const rankName=p=>{const r=rankOf(p),n=RANKS[RANKS.indexOf(r)+1];return n?r.n+' '+['III','II','I'][Math.min(2,Math.floor((p-r.p)/(n.p-r.p)*3))]:r.n+(p>=2500?' 星'+Math.floor((p-2000)/500):'')};
+const rankName=p=>{const r=rankOf(p),n=RANKS[RANKS.indexOf(r)+1];return n?r.n+' '+['III','II','I'][Math.min(2,Math.floor((p-r.p)/(n.p-r.p)*3))]:r.n+(p>=r.p+500?' 星'+Math.floor((p-r.p)/500):'')};
 const unread=()=>P.mails.filter(m=>!m.read).length;
 function addMail(m){P.mails.unshift({id:Date.now()+Math.random(),...m});P.mails=P.mails.slice(0,30);save()}
 const part=(id,r)=>({partId:id,rarity:r});
@@ -179,7 +180,7 @@ function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ラン
   bl.forEach((r,i)=>{const body=Logic.BY[r.p.body[0]];b+=R(16,y,358,74,16,i?WH:OR,`fill-opacity="${i?.06:.18}" ${st(i?WH:OR,i?1:1.5,i?.14:.8)}`)+T(40,y+46,i+1,22,i<3?YE:NL,'middle',{D:1})+carArt(Math.max(0,Room.LOOKS.findIndex(l=>l.body===body.id)),62,y+10,.32)+T(172,y+33,ftime(r.t),17,WH,'start',{D:1})+T(172,y+53,r.d+' ・ '+r.r+'位',11,NL,'start',{w:800})+Logic.SLOTS.slice(1).map((s,k)=>{const q=r.p[s];return R(276+32*k,y+19,29,36,8,`url(#ra-${q[1]})`)+R(278+32*k,y+21,25,32,6,`url(#rb-${q[1]})`)+fit(partKey(part(q[0])),278+32*k,y+24,25)}).join('');y+=82})}
  if(rTab<2){b=cTabs(6)+G(0,118,1,b);y+=118}
  if(rTab===2){const r=rankOf(P.rp),i=RANKS.indexOf(r),n=RANKS[i+1];b+=rays(195,96,180,['#F0B58A','#F2F5FA','#FFF0A6','#E9FFFB'][i],.12)+`<g class="emb">${at('ランクエンブレム/'+r.n,117,12,1.3)}</g>`+T(195,208,rankName(P.rp),21,WH,'middle',{D:1})+T(195,226,fmt(P.rp)+' ポイント',12,YE,'middle')+R(44,234,302,14,7,DK)+R(44,234,Math.max(14,302*(n?(P.rp-r.p)/(n.p-r.p):1)),14,7,'url(#bo)')+T(195,266,n?`${n.n}まで あと ${fmt(n.p-P.rp)}`:'いちばん上のランクです',12,NL,'middle',{w:800});
-  b+=panel(16,282,358,66,18)+T(32,306,'ランダムマッチの順位で増減します',12.5)+RP.map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
+  b+=panel(16,282,358,66,18)+T(32,306,r.n+'ランクでの、ランダムマッチの増減',12.5)+rpOf(P.rp).map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
   for(let k=3;k>=0;k--){const q=RANKS[k],on=k===i;b+=R(16,y,358,66,16,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${k<=i?1:.45}">${at('ランクエンブレム/'+q.n,28,y+5,.43)}</g>`+T(94,y+29,q.n,15)+T(94,y+49,fmt(q.p)+' ポイントから',11,NL,'start',{w:800})+(q.gem?prize(356-prizeW(q),y+39,q):T(356,y+39,'はじまり',12,NL,'end'));y+=74}}
  page('ranking','ランキング','',3,150,y+10,b,head)}
 const rowOf=(y,n,av,nm,v,me)=>R(16,y,358,44,14,me?OR:WH,`fill-opacity="${me?.22:.06}" ${st(me?OR:WH,1,me?.8:.14)}`)+T(40,y+28,n,15,NL,'middle',{D:1})+avatar(me?myFace():av,60,y+4,.3)+T(106,y+28,nm,14,WH,'start',{e:sq(nm,14,130)})+T(358,y+28,v,14,YE,'end',{D:1});
@@ -259,7 +260,7 @@ const picOk=s=>typeof s==='string'&&s.length<=12000&&/^\/9j\/[A-Za-z0-9+/]+={0,2
 // 受け取った記録を、決まった形と範囲にそろえる。サーバーの検査(guard.js)も同じものを使う
 function cleanSave(o){
  const n=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d,ids=(v,len)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<len)])],str=(v,l)=>String(v??'').slice(0,l);
- try{const r={id:/^\d{4}-\d{4}$/.test(o.id)?o.id:P.id,uid:/^\w{8,40}$/.test(o.uid)?o.uid:P.uid,name:str(o.name,8)||'ハヤト',avatar:n(o.avatar,0,4,1),pic:picOk(o.pic)?o.pic:'',picOn:o.picOn&&picOk(o.pic)?1:0,level:n(o.level,1,999,1),exp:n(o.exp,0,99999,0),coins:n(o.coins,0,1e8,0),gems:n(o.gems,0,1e6,0),rp:n(o.rp,0,99999,0),box:str(o.box,12),cars:ids([1,2,...(o.cars||[])],CARS.length),flames:ids(o.flames,FLAMES.length),rings:ids(o.rings,RINGS.length)};
+ try{const r={id:/^\d{4}-\d{4}$/.test(o.id)?o.id:P.id,uid:/^\w{8,40}$/.test(o.uid)?o.uid:P.uid,name:str(o.name,8)||'ハヤト',avatar:n(o.avatar,0,4,1),pic:picOk(o.pic)?o.pic:'',picOn:o.picOn&&picOk(o.pic)?1:0,level:n(o.level,0,999,0),exp:n(o.exp,0,99999,0),coins:n(o.coins,0,1e8,0),gems:n(o.gems,0,1e6,0),rp:n(o.rp,0,99999,0),box:str(o.box,12),cars:ids([1,2,...(o.cars||[])],CARS.length),flames:ids(o.flames,FLAMES.length),rings:ids(o.rings,RINGS.length)};
   r.car=r.cars.includes(o.car)?o.car:0;r.flame=r.flames.includes(o.flame)?o.flame:0;r.ring=r.rings.includes(o.ring)?o.ring:0;r.rank=rankOf(r.rp).id;r.col={};for(const p of Logic.PARTS)r.col[p.id]=n(o.col&&o.col[p.id],0,15,0);bodyCol(r.col);r.stat={races:n(o.stat?.races,0,1e6,0),wins:n(o.stat?.wins,0,1e6,0),gp:n(o.stat?.gp,0,1e6,0)};
   const okp=q=>Logic.SLOTS.every(s=>q&&Array.isArray(q[s])&&Logic.BY[q[s][0]]&&RARS.includes(q[s][1]));r.best=(Array.isArray(o.best)?o.best:[]).filter(x=>x&&x.t>0&&okp(x.p)).slice(0,40).map(x=>({c:n(x.c,0,Logic.COURSES.length-1,0),t:+x.t,r:n(x.r,1,4,1),d:str(x.d,12),p:x.p}));r.friends=(Array.isArray(o.friends)?o.friends:[]).filter(f=>f&&/^\d{4}-\d{4}$/.test(f.id)).slice(0,50).map(f=>({id:f.id,name:str(f.name,8),face:n(f.face,0,4,0)}));
   r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]&&(typeof S0[k]!=='string'||/^[a-z]{1,12}$/.test(a[k]))?a[k]:S0[k];r.top=n(o.top,0,99999,0);{const g=o.gp;r.gp=g&&typeof g==='object'?{key:str(g.key,20),runs:n(g.runs,0,9,0),race:n(g.race,0,3,0),pts:{},best:n(g.best,0,4,0),log:(Array.isArray(g.log)?g.log:[]).slice(0,3).map(l=>Object.fromEntries(['me','b0','b1','b2','b3','b4'].filter(k=>l&&Number.isFinite(l[k])).map(k=>[k,n(l[k],0,3,0)])))}:null}
@@ -293,7 +294,7 @@ function drawLegal(){let y=14,b='';for(const[s,k]of LEGAL){if(k==='h'){y+=10;b+=
 function afterRace(rank){const out=[],me=Rc.view[Rc.you],fin=Rc.race.cars.find(c=>c.seat===Rc.you).fin;P.stat.races++;if(rank===1)P.stat.wins++;
  let bonus=0,n=0;for(const s of Logic.SLOTS){const c=me.parts[s],v=c?learn(c.partId,c.rarity):0;if(v){bonus+=v;n++}}if(n)out.push(`新しいパーツ ${n}つ +${bonus}`);const cn=Rc.race.course;
  if(fin){const d=new Date(),was=P.best.filter(b=>b.c===cn)[0];P.best.push({c:cn,t:fin,r:rank,d:`${d.getMonth()+1}月${d.getDate()}日`,p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[me.parts[s].partId,me.parts[s].rarity]]))});P.best.sort((a,b)=>a.t-b.t);P.best=P.best.filter((b,i)=>P.best.slice(0,i).filter(x=>x.c===b.c).length<10);if(was&&fin<was.t)out.unshift('自己ベスト更新')}
- if(G0.last==='match'){const a=rankOf(P.rp),an=rankName(P.rp),v=RP[rank-1];P.rp=Math.max(0,P.rp+v);const b=rankOf(P.rp);P.rank=b.id;out.push(v>0&&rankName(P.rp)!==an?rankName(P.rp)+' にあがりました':`ランク ${v>0?'+':''}${v}`);if(b.p>a.p&&!(P.top>=b.p)){addMail({ic:'ランキング',t:b.n+'ランクになりました',b:`おめでとうございます。${b.n}ランクに上がりました。ごほうびを受け取ってください。`,coin:b.coin,gem:b.gem})}P.top=Math.max(P.top||0,a.p,b.p)}
+ if(G0.last==='match'){const a=rankOf(P.rp),an=rankName(P.rp),v=rpOf(P.rp)[rank-1];P.rp=Math.max(0,P.rp+v);const b=rankOf(P.rp);P.rank=b.id;out.push(v>0&&rankName(P.rp)!==an?rankName(P.rp)+' にあがりました':`ランク ${v>0?'+':''}${v}`);if(b.p>a.p&&!(P.top>=b.p)){addMail({ic:'ランキング',t:b.n+'ランクになりました',b:`おめでとうございます。${b.n}ランクに上がりました。ごほうびを受け取ってください。`,coin:b.coin,gem:b.gem})}P.top=Math.max(P.top||0,a.p,b.p)}
  if(G0.last==='gp'){const r=new Logic.Race(Rc.race.machines,Rc.race.course,Rc.race.laps,Rc.race.seed);for(const i of Rc.race.inputs)r.addInput({...i});while(!r.done()&&r.tick<12000)r.step();gpScore(r.order())}
  if(rank===1)setTimeout(()=>confetti(60,260),200);out.push(...countRace(rank));return out}
 

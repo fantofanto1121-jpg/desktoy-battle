@@ -53,7 +53,7 @@ const CNT=['race','win','top2','match','boost','perfect','ta','gp','humble','new
  for(const b of P.best){if(b.c===undefined)b.c=0;if(b.old===undefined&&!b.v2)b.v2=1}
  // 走り方が新しくなったので、前の走りのタイムは消す(メダルと順位の数は残す)
  if(!P.v3){P.v3=1;P.best=[];for(const k in P.ta){delete P.ta[k].t;delete P.ta[k].p;delete P.ta[k].i}if(P.seen)addMail({ic:'ガレージ',t:'レースが新しくなりました',b:'自分でハンドルを切って走るようになりました。左右になぞって曲がり、カーブでドリフト、ジャンプ台で技を決めてゲージをためます。走り方が変わったので、前のタイムの記録は消えています。メダルはそのまま残っています。',coin:500,gem:20})}
- if(!P.seen){P.seen=1;addMail({ic:'ガレージ',t:'新しい遊びが増えました',b:'コースは12あります。走るコースによって、速いパーツが変わります。ホームの「試走」では1人でタイムに挑戦でき、メダルがもらえます。「目標」には毎日のミッションと実績があります。',coin:500,gem:20})}save()}
+ if(!P.seen){P.seen=1;addMail({ic:'ガレージ',t:'新しい遊びが増えました',b:'コースは12あります。走るコースによって、速いパーツが変わります。ホームの「試走」では1人でタイムに挑戦でき、メダルがもらえます。「目標」には毎日のミッションと実績があります。'})}save()}
 const add=(k,n=1)=>P.cnt[k]=(P.cnt[k]||0)+n;
 /*@rules*/
 const MLV=[1,3,6,10,15,21,28,36,45,55],mlv=id=>MLV.filter(n=>(P.use[id]||0)>=n).length;

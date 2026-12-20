@@ -3,17 +3,19 @@
 'use strict';
 const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const RELEASE=Date.UTC(2026,11,18),DAY=864e5,dayOf=t=>Math.floor((t+9*36e5)/DAY),weekOf=t=>Math.floor((t+9*36e5-4*DAY)/(7*DAY));
-// 回数では確かめられない分の上限。日ごと: 無料ボックス300、ミッション900。週ごと: ミッション7500、グランプリ7500。はじめ: メールとランクの賞品
-const DAYC=1700,DAYG=20,WEEKC=15500,WEEKG=170,LIFEC=11000,LIFEG=270,RACE_S=45,TA_S=17,BANK=30*3600;
+// 回数では確かめられない分の上限。日ごと: 無料ボックス300、ミッション900。週ごと: ミッション7500、グランプリ7500。はじめ: ランクの賞品
+const DAYC=1700,DAYG=20,WEEKC=15500,WEEKG=170,LIFEC=8000,LIFEG=160,RACE_S=45,TA_S=17,BANK=30*3600;
 module.exports=Logic=>{
  const src=['assets/screens.js','assets/depth.js'].flatMap(f=>[...read(f).matchAll(/\/\*@rules\*\/([\s\S]*?)\/\*@end\*\//g)].map(m=>m[1])).join('\n');
  const defS=/const DEF=(\{.*\});/.exec(read('index.html'))[1],DEF=()=>new Function('return '+defS)();
  const ASSETS=new Proxy({},{get:(_,k)=>/^UIアイコン\/[^\s<>"'&]{1,12}$/.test(String(k))});
  const make=new Function('Logic','P','DEF','ASSETS',src+';return{cleanSave,CARS,FLAMES,RINGS,NEWC,RARS,CNT,ACH,ACR,MEDT,MEDR,MLV,mlv,bodyCol,rankOf}');
  const rules=P=>make(Logic,P,DEF(),ASSETS),big=(a,b)=>Math.max(a||0,b||0),sum=o=>Object.values(o).reduce((a,v)=>a+v,0);
- const base=()=>{const d=DEF(),P={...d,uid:'',car:0,cars:[0,1,2],flame:0,flames:[0],ring:0,rings:[0],best:[],stat:{races:0,wins:0,gp:0},rp:1180,gp:null,friends:[],box:'',mails:[],col:{},cnt:{},ta:{},use:{},ach:{},md:null,mw:null,title:'',taC:0,taP:null,top:1000};for(const p of Logic.PARTS)P.col[p.id]=p.slot==='body'&&!Logic.garage().includes(p.id)?0:3;rules(P).bodyCol(P.col);return P};
- const expAll=(lv,e)=>{let s=e;for(let i=1;i<lv;i++)s+=Logic.need(i);return s};
- return(was,inp,now)=>{const o=was?was.state:base(),R=rules(o),fixed=[],no=w=>{if(!fixed.includes(w))fixed.push(w)},m=was?{...was.meta}:{bank:60,day:dayOf(RELEASE),week:weekOf(RELEASE),c:0,g:0,wc:0,wg:0,lc:LIFEC,lg:LIFEG,v:1};
+ // 2026年12月20日より前は、レベル24、ゴールド、12450コインで始まっていた。その記録で登録する人は、1月末まで前のはじまりから数える
+ const OLD={level:24,exp:640,coins:12450,gems:320,rp:1180,top:1000},OLDEND=Date.UTC(2027,0,31);
+ const base=(old)=>{const d=DEF(),P={...d,uid:'',car:0,cars:[0,1,2],flame:0,flames:[0],ring:0,rings:[0],best:[],stat:{races:0,wins:0,gp:0},rp:0,gp:null,friends:[],box:'',mails:[],col:{},cnt:{},ta:{},use:{},ach:{},md:null,mw:null,title:'',taC:0,taP:null,top:0,...(old?OLD:{})};for(const p of Logic.PARTS)P.col[p.id]=p.slot==='body'&&!Logic.garage().includes(p.id)?0:3;rules(P).bodyCol(P.col);return P};
+ const expAll=(lv,e)=>{let s=e;for(let i=0;i<lv;i++)s+=Logic.need(i);return s};
+ return(was,inp,now)=>{const old=!was&&now<OLDEND&&inp&&inp.level>=24,o=was?was.state:base(old),R=rules(o),fixed=[],no=w=>{if(!fixed.includes(w))fixed.push(w)},m=was?{...was.meta}:{bank:60,day:dayOf(RELEASE),week:weekOf(RELEASE),c:0,g:0,wc:0,wg:0,lc:old?11000:LIFEC,lg:old?270:LIFEG,v:1};
   const n=R.cleanSave(inp);if(!n)return{state:o,meta:m,fixed:['形']};const Q=rules(n),t0=was?was.t:RELEASE;
   // 遊べた時間の貯金。レースと試走の回数は、この時間の分まで
   m.bank=Math.min(BANK,m.bank+Math.max(0,now-t0)/1000);const d=dayOf(now)-m.day,w=weekOf(now)-m.week;
@@ -38,7 +40,7 @@ module.exports=Logic=>{
   for(const[k,L]of[['flames',R.FLAMES],['rings',R.RINGS]])n[k]=n[k].filter(i=>{if(o[k].includes(i)||!L[i].un)return true;const ok=R.ACH.some(x=>x.un&&x.un[1]+'s'===k&&x.un[2]===i&&n.ach[x.id]>x.un[0]);if(!ok)no('賞品');return ok});
   // レベルとランク
   if(expAll(n.level,n.exp)>expAll(o.level,o.exp)+120*r){no('レベル');n.level=o.level;n.exp=o.exp+70*r;while(n.exp>=Logic.need(n.level)){n.exp-=Logic.need(n.level);n.level++}}
-  if(n.rp>o.rp+40*D('match')){no('ランク');n.rp=o.rp+15*D('match')}n.rank=R.rankOf(n.rp).id;n.top=Math.min(n.top,big(o.top,R.rankOf(big(o.rp,n.rp)).p+40*D('match')));
+  if(n.rp>o.rp+30*D('match')){no('ランク');n.rp=o.rp+10*D('match')}n.rank=R.rankOf(n.rp).id;n.top=Math.min(n.top,big(o.top,R.rankOf(big(o.rp,n.rp)).p+30*D('match')));
   // お金: 増えてよい分 - 使った分
   let inC=300*r+40*a,inG=10*Math.max(0,n.level-o.level),outC=0,outG=0;
   for(const p of Logic.PARTS){for(let i=0;i<4;i++)if(n.col[p.id]>>i&1&&!((o.col[p.id]||0)>>i&1))inC+=R.NEWC[R.RARS[i]];const lv=u=>R.MLV.filter(v=>(u||0)>=v).length;for(let i=lv(o.use[p.id])+1;i<=lv(n.use[p.id]);i++)inC+=100*i}

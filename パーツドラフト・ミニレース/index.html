@@ -476,7 +476,7 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,
 /* ---------- 定数と保存データ ---------- */
 const NL='#A6B2D8',OR='#FF7A1A',ORD='#D2520A',ORL='#FFB15C',YE='#FFC62E',TE='#19B3A0',RE='#E8403A',WH='#FFFFFF',INK='#141A33',PL='#4CE08A',DK='#0A0F24';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:24,exp:640,coins:12450,gems:320,rank:'gold',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true}};
+const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true}};
 // 保存の形と印は common/save.js
 const P=(()=>{const s=Keep.read('mr_player')||{};return{...DEF,...s,settings:{...DEF.settings,...(s.settings||{})}}})();
 const save=()=>{if(!save.off)Keep.write('mr_player',P)};

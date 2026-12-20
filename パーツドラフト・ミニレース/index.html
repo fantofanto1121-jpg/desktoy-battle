@@ -288,7 +288,7 @@ const cartX=(k,seed)=>CARTX[mix(seed|0,k,31)%3],cartAt=(k,tick)=>k*CART_GAP+60+C
 class Race{
  constructor(machines,course=0,laps=LAPS,seed=0){this.machines=machines;this.course=course;this.laps=laps;this.seed=seed>>>0;this.total=LAP*laps;this.inputs=[];this.things=COURSES[course].things;this.reset()}
  reset(){this.tick=0;this.snaps=[];this.gone={};const n=this.machines.filter(m=>!m.ghost).length;this.cars=this.machines.map((m,i)=>{const s=stats(m.parts);return{seat:m.seat,s,wing:m.parts.wing&&m.parts.wing.partId,ghost:!!m.ghost,
-   bot:!!m.bot,policy:m.policy||'bot',skill:m.skill??.6,dist:0,pd:0,v:0,x:m.ghost?0:r4((i-(n-1)/2)*3.6),px:0,st:0,sm:0,tx:0,gauge:1,boost:0,mul:1,od:0,cd:0,down:false,seg:null,fin:null,
+   bot:!!m.bot,policy:m.policy||'bot',skill:m.skill??.6,cl:m.lv??1,dist:0,pd:0,v:0,x:m.ghost?0:r4((i-(n-1)/2)*3.6),px:0,st:0,sm:0,tx:0,gauge:1,boost:0,mul:1,od:0,cd:0,down:false,seg:null,fin:null,
    air:0,airT:0,trick:0,dr:0,dc:0,de:0,slip:0,spin:0,off:false,mud:false,combo:0,ct:0,best:0,fires:0,pads:0,nuts:0,drifts:0,tricks:0,smash:0,near:0,hits:0,pad:-1,padTick:-999,pp:-1,lc:0,
    e:{boost:-999,perfect:-999,od:-999,pad:-999,drift:-999,near:-999,trick:-999,jump:-999,land:-999,hit:-999,smash:-999,slip:-999,nut:-999,bump:-999,dash:-999,combo:-999},lv:0}})}
  snap(){this.snaps.push({tick:this.tick,gone:{...this.gone},cars:this.cars.map(c=>({...c,e:{...c.e}}))});if(this.snaps.length>40)this.snaps.shift()}
@@ -356,7 +356,7 @@ class Race{
    if(c.slip>0&&!on)cap*=1.06;
    if(c.mud&&!od)cap*=.5+.035*S.stab;if(c.off&&!od)cap*=.5+.025*S.stab;
    if(sharp)cap=Math.min(cap,(31+2.3*S.grip+(c.down?4:0)+(c.dr?5:0))*(on?1.14:1)*lim(.0115/Math.abs(k),.9,1.5));
-   if(c.bot&&c.policy==='bot')cap*=(.93+.06*c.skill)*(lead>0?1-lim((c.dist-lead)/800,-.09,.10):1);
+   if(c.bot&&c.policy==='bot'){const l=LEVELS[c.cl];cap*=(.93+.06*c.skill)*l.pace*(lead>0?1-lim((c.dist-lead)/800,-l.chase,l.wait):1)}
    const a=(6+1.3*S.accel)*(on?2.2:1);c.v=r4(c.v>cap?Math.max(cap,c.v-(c.mud||c.off?34:15)*DT):Math.min(c.v+a*DT,cap));
    c.pd=c.dist;c.dist=r4(c.dist+c.v*DT/(1-k*c.x));
    if(c.fin===null&&c.dist>=this.total){c.fin=r4((t-1+(this.total-c.pd)/(c.dist-c.pd))*DT);c.bot=true}
@@ -387,9 +387,12 @@ class Race{
 function predict(machine,course){if(!machine.body)return null;const r=new Race([{seat:1,parts:machine,bot:true,policy:'predict',skill:.85}],course,1,5);while(!r.done()&&r.tick<4000)r.step();return r.cars[0].fin*LAPS}
 // 部屋。ローカル対戦でもサーバーでも同じものを動かす。
 const BOTS=[{name:'ミナ',avatar:2,skill:.92},{name:'ケン',avatar:0,skill:.72},{name:'ソラ',avatar:3,skill:.5}];
-const PICK=20000,PASS=10000,BOT_SKILL=.6;
+const PICK=20000,PASS=10000;
+// CPUの強さ。sk:運転のうまさ(もとの値から) pace:速さ wait:前を走るときに待つ量 chase:おくれたときに追う量 pick:ドラフトでよい部品をえらぶ割合
+const LEVELS=[{n:'よわい',sk:s=>s*.45,pace:.96,wait:.10,chase:.04,pick:.1},{n:'ふつう',sk:s=>s,pace:1,wait:.10,chase:.09,pick:.6},{n:'つよい',sk:s=>.5+s*.5,pace:1.005,wait:.07,chase:.09,pick:.9},{n:'最強',sk:s=>.85+s*.15,pace:1.015,wait:.03,chase:.09,pick:1}];
+const level=v=>LEVELS[v]?+v:1;
 class Room{
- constructor(o){Object.assign(this,{code:o.code,seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
+ constructor(o){Object.assign(this,{code:o.code,seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.lv=level(o.lv);this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
   this.seats=[];this.phase='lobby';this.round=0;this.step=null;this.deadline=0;this.next=null;this.born=o.now;this.R=rng(mix(this.seed,77));this.closed=false;this.lastSnap=0}
  color(av){const used=this.seats.map(s=>s.color);return used.includes(av)||av>3?[1,2,0,3].find(c=>!used.includes(c)):av}
  addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
@@ -400,7 +403,7 @@ class Room{
  humans(){return this.seats.filter(s=>!s.playerId.startsWith('bot_'))}
  send(s,m,now){if(!s.playerId.startsWith('bot_')&&s.online)this.sendTo(s.playerId,{...m,now})}
  all(m,now){for(const s of this.seats)this.send(s,m,now)}
- state(now){for(const s of this.seats)this.send(s,{type:'roomState',you:s.seat,room:{course:this.course,pickC:this.pickC,code:this.code,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
+ state(now){for(const s of this.seats)this.send(s,{type:'roomState',you:s.seat,room:{course:this.course,pickC:this.pickC,lv:this.lv,code:this.code,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
    seats:this.seats.map(({seat,name,avatar,color,status,ready,online})=>({seat,name,avatar,color,status,ready,online}))}},now)}
  join(p,now){if(this.phase!=='lobby'||this.seats.length>=this.maxPlayers)return false;this.addSeat(p);this.state(now);return true}
  leave(pid,now){const s=this.of(pid);if(!s)return;if(this.phase==='lobby'){this.seats.splice(this.seats.indexOf(s),1);this.renum()}else{s.online=false;s.left=true;this.toBot(s,now)}
@@ -416,6 +419,7 @@ class Room{
   switch(m.type){
    case'ready':if(this.phase==='lobby'&&this.mode==='private'&&!this.next){s.ready=!s.ready;this.state(now)}break;
    case'setMax':if(this.phase==='lobby'&&!this.next&&s.seat===1&&m.maxPlayers>=Math.max(2,this.seats.length)&&m.maxPlayers<=4){this.maxPlayers=m.maxPlayers|0;this.state(now)}break;
+   case'setLv':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&LEVELS[m.lv]){this.lv=+m.lv;this.state(now)}break;
    case'setCourse':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&m.course>=-1&&m.course<COURSES.length){this.pickC=m.course|0;this.course=this.pickC<0?mix(this.seed,5)%COURSES.length:this.pickC;this.state(now)}break;
    case'pick':if(this.phase==='draft'&&this.step==='pick'&&s.status==='picking'&&!this.next){const c=s.hand.find(c=>c.uid===m.uid);if(c)this.take(s,c,now)}break;
    case'swap':if(this.phase==='draft'&&this.step==='pass'&&s.status==='picking'&&!this.next){const slot=SLOTS[this.round-1],c=!m.keep&&s.hand.find(c=>c.uid===m.takeUid);
@@ -431,7 +435,7 @@ class Room{
   this.state(now);for(const s of this.seats)this.send(s,{type:'pass',hand:s.hand,machine:s.machine},now)}
  startMsg(){return{type:'raceStart',startAt:this.startAt,seed:this.seed,course:this.course,machines:this.machines,inputs:this.race.inputs}}
  startRace(now){this.phase='race';this.step=null;this.startAt=now+4600;
-  this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.skill,parts:s.machine}));
+  this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.bot?LEVELS[this.lv].sk(s.skill??.6):s.skill,lv:this.lv,parts:s.machine}));
   this.race=new Race(this.machines,this.course,LAPS,this.seed);this.state(now);this.all(this.startMsg(),now)}
  update(now){if(this.closed)return;
   for(const s of this.seats)if(!s.online&&!s.bot&&now-s.offAt>30000)this.toBot(s,now);
@@ -445,8 +449,8 @@ class Room{
   }else if(this.phase==='draft'){
    const slot=SLOTS[this.round-1];
    for(const s of this.seats)if(s.status==='picking'){const late=now>=this.deadline+250;
-    if(this.step==='pick'){if(s.bot&&now>=s.botAt||late)this.take(s,s.bot&&this.R()<BOT_SKILL&&bestCard({...s.machine,[slot]:null},slot,s.hand,this.course)||autoPick(s.hand),now)}
-    else if(s.bot&&now>=s.botAt){const c=this.R()<BOT_SKILL&&bestCard(s.machine,slot,s.hand,this.course);if(c)s.machine={...s.machine,[slot]:c};s.status='done';this.state(now)}
+    if(this.step==='pick'){if(s.bot&&now>=s.botAt||late)this.take(s,s.bot&&this.R()<LEVELS[this.lv].pick&&bestCard({...s.machine,[slot]:null},slot,s.hand,this.course)||autoPick(s.hand),now)}
+    else if(s.bot&&now>=s.botAt){const c=this.R()<LEVELS[this.lv].pick&&bestCard(s.machine,slot,s.hand,this.course);if(c)s.machine={...s.machine,[slot]:c};s.status='done';this.state(now)}
     else if(late){s.status='done';this.send(s,{type:'machine',machine:s.machine},now);this.state(now)}}
    if(this.seats.every(s=>s.status==='done')){
     if(this.step==='pick')this.after(now,1000,t=>this.startPass(t));
@@ -458,7 +462,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,CART_GAP,CART_V,cartX,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,LEVELS,level,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -467,7 +471,7 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,
 /* ---------- 定数と保存データ ---------- */
 const NL='#A6B2D8',OR='#FF7A1A',ORD='#D2520A',ORL='#FFB15C',YE='#FFC62E',TE='#19B3A0',RE='#E8403A',WH='#FFFFFF',INK='#141A33',PL='#4CE08A',DK='#0A0F24';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DEF={id:'4827-1903',name:'ハヤト',avatar:1,level:24,exp:640,coins:12450,gems:320,rank:'gold',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',autoReady:false,notice:true}};
+const DEF={id:'4827-1903',name:'ハヤト',avatar:1,level:24,exp:640,coins:12450,gems:320,rank:'gold',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true}};
 const P=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('mr_player'))||{}}catch{}return{...DEF,...s,settings:{...DEF.settings,...(s.settings||{})}}})();
 const save=()=>{try{localStorage.setItem('mr_player',JSON.stringify(P))}catch{}};
 const S=P.settings;
@@ -651,8 +655,8 @@ const Net={ws:null,room:null,off:0,seen:false,
  raw(m){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))},
  send(m){if(this.room)this.room.on(this.pid,m,Date.now());else if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
 
-async function start(mode,o={}){G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,course:gpCourse(gpState().g.race)});return}const net=await Net.connect();
- if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4})}
+async function start(mode,o={}){G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}const net=await Net.connect();
+ if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,lv:S.cpu,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4,lv:S.cpu})}
  if(mode==='match'){if(net)Net.send({type:'quickMatch',cars:myBodies()});else Net.local({mode:'match',botJoin:650})}
  if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code,cars:myBodies()});else toast('サーバーにつながっていないため、ルームに入れません')}}
 function onMsg(m){switch(m.type){
@@ -669,9 +673,9 @@ function leaveRoom(){Net.send({type:'leave'});Net.stop();G0.room=null;closeModal
 function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r.mode==='match';let b='';
  for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=312+50*i;b+=R(44,y,302,44,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
   if(s)b+=avatar(s.avatar,50,y+4,.3)+T(96,y+28,s.seat===G0.you?'あなた':s.name,14)+T(334,y+27,s.ready||match?'準備完了':'準備中',12,s.ready||match?TE:NL,'end');
-  else b+=T(96,y+27,match?'さがしています':'空席(ボットが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
+  else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
  modal(206,match?326:430,T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?'コースは '+Logic.COURSES[r.course].name+'、対戦相手をさがしています':'番号をフレンドに伝えてください',11,NL,'start',{w:800})+(match?'':G0.you===1?sbtn('course',196,222,116,30,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))
-  +(match?'':T(44,299,'人数',13)+seg(346,278,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none'))+b
+  +(match?'':T(44,299,'人数',13)+seg(346,278,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none')+T(44,537,'CPU',13)+seg(346,516,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
   +(match?'':btn('ready',44,562,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))+closeX(206,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
 function courseModal(){const now=G0.room.pickC;invitePick.on=true;const cards=(x0,y0,n,w,h,g)=>Logic.COURSES.map((c,i)=>courseCard(i,x0+(w+g)*(i%n),y0+(h+g)*(i/n|0),w,h,i===now,'setC:'+i,'cm')).join(''),any=now<0?'primary':'teal';
@@ -951,7 +955,7 @@ const tabPop=()=>$(`#${cur} .tabOn`)?.animate([{transform:'scale(.8)'},{transfor
 function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'tab':goTab(+v);break;default:actMore(k,v);break;
  case'create':start('create');break;case'match':start('match');break;case'join':joinModal();break;case'key':joinModal.key(v);break;case'joinGo':joinModal.go();break;
- case'ready':Net.send({type:'ready'});break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'course':courseModal();break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
+ case'ready':Net.send({type:'ready'});break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'cpu':S.cpu=+v;save();if(cur==='gp'&&!G0.room)drawGp();else Net.send({type:'setLv',lv:+v});break;case'course':courseModal();break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
  case'edit':editModal();break;case'av':editModal.set(+v);break;case'editOk':editModal.ok();break;
  case'quit':modal(320,190,T(195,366,'ドラフトをやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;
  case'card':selectCard(v);break;case'decide':decide();break;case'keep':keep();break;

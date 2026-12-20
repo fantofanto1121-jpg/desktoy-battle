@@ -196,6 +196,7 @@ function drawGp(){const{open,left,g}=gpState(),me=[...gpTable()],mid=g.race>0,fu
  b+=panel(16-EX,556,358+2*EX,96)+GPR.map((r,i)=>{const x=28+86*i+(i-1.5)*EX*.45;return T(x+38,578,i+1+'位',13,i?WH:YE,'middle',{D:1})+(r.sr?R(x+24,585,28,28,8,'url(#ra-SR)')+R(x+26,587,24,24,6,'url(#rb-SR)')+T(x+38,603,'SR',10,WH,'middle',{D:1}):'')+T(x+38,r.sr?627:606,fmt(r.coin),12,YE,'middle')+(r.gem?T(x+38,643,'ジェム '+r.gem,10,'#9CC2FF','middle'):T(x+38,r.sr?641:622,'コイン',9.5,NL,'middle',{w:800}))}).join('');
  b+=T(195,672,'3レースの合計点で順位が決まります。1位10点、2位6点、3位3点、4位1点',10.5,NL,'middle',{w:800});const tbl=b;b='';
  b+=!open&&!mid?btn('none',16-EX,690,358+2*EX,60,'金曜 10:00 からエントリーできます','ghost',18):full?btn('none',16-EX,690,358+2*EX,60,'今週の出場は終わりました','ghost',18):btn('gpGo',16-EX,690,358+2*EX,60,GPN[g.race]+'を走る','primary',24,Logic.COURSES[gpCourse(g.race)].name+(g.race===0?' ・ 相手はCPUの3人':''));
+ if(!full&&(open||mid))b+=Lf(T(20-EX,667,'CPUの強さ',13))+seg(374+EX,646,Logic.LEVELS.map(l=>l.n),S.cpu,'cpu');
  const e=layer('gp');e.innerHTML=svg(bgS+(LS?mv(hero,195,104,hx,10)+mv(b,195,690,hx,300,Math.min(.95,(RX-LX-390)/358))+mv(tbl,374,356,RX-4,30,1.02):hero+tbl+b)+backBtn('tab:2'))}
 const GPM=[{k:'me',n:'',a:0},{k:'b2',n:'ミナ',a:2},{k:'b0',n:'ケン',a:0},{k:'b3',n:'ソラ',a:3}];
 function gpTable(){const g=gpState().g,last=g.log[g.log.length-1];return GPM.map(m=>({...m,a:m.k==='me'?P.avatar:m.a,p:g.log.reduce((a,l)=>a+GPT[l[m.k]],0)})).sort((a,b)=>b.p-a.p||(last?last[a.k]-last[b.k]:0))}

@@ -34,7 +34,7 @@ function accept(req,sock,onText,onClose){
 
 const rooms=new Map(),clients=new Map();   // 番号 -> 部屋、pid -> {conn, room}
 const send=(pid,m)=>{const c=clients.get(pid);if(c&&c.conn)c.conn.send(m)};
-function newRoom(mode,maxPlayers){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,send,now:Date.now()});rooms.set(code,r);return r}
+function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,lv,send,now:Date.now()});rooms.set(code,r);return r}
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'プレイヤー';
 // 今週のベストタイム。サーバーが計算した結果だけを載せる。月曜 0:00(日本時間)に新しくなる
 let week=0;const bests=Logic.COURSES.map(()=>new Map()),weekOf=t=>Math.floor((t+9*36e5-4*864e5)/6048e5);
@@ -58,7 +58,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));conn.send({type:'board',course:k,list:top(me.uid,k),now});return}
   const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
   if(/^(createRoom|joinRoom|quickMatch)$/.test(m.type))own(m);
-  if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4))));
+  if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4)),Logic.level(m.lv)));
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
   else if(m.type==='quickMatch')enter([...rooms.values()].find(r=>r.mode==='match'&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||newRoom('match',4));
   else if(me.room){me.room.on(pid,m,now);if(m.type==='leave')me.room=null}}});

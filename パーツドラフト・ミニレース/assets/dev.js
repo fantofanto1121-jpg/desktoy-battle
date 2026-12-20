@@ -41,7 +41,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(
  case'resetGo':{const o={};for(const q of['id','uid','name','avatar','pic','picOn','friends','settings'])o[q]=P[q];Dev.load(o);break}
  case'off':Dev.s.on=Dev.s.auto=Dev.s.fps=0;Dev.keep();drawSettings();show('settings',-1);toast('開発者モードを閉じました');devLeft()}}
 // 会員は、開発者モードで変えた分をサーバーの記録に戻す
-function devLeft(){if(Acct.me)Acct.reload()}
+function devLeft(){if(Acct.me)Acct.look(myLook()).then(()=>Acct.reload())}   // 名前とアイコンは、開発者モードの間に変えたものを残す
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else if(a==='again'&&G0.last==='dev'){const c=devAct.c;goHome();setTimeout(()=>devAct('race:'+c),300)}else a0(a)};
  const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(Lf(`<g data-act="dev:tap">${R(62,50,76,44,0,'#000','opacity="0"')}</g>`),66,50,CX+12,4)+(Dev.s.on?mv(Rt(sbtn('dev:open',258,60,116,32,'開発者モード','navy',12.5)),258,60,CX+90,14):''));};
  // 自動運転で走ったタイムは、自己ベストに残さない

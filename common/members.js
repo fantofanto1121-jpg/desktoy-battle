@@ -31,6 +31,8 @@ module.exports=({game,guard})=>{
  async function act(p,m){const u=await who(m.token);return turn(u,async()=>{const now=Date.now();
   if(p==='/api/load'){cache.delete(u);const d=await load(u);return d?{rev:d.rev,t:d.t,sid:d.meta.sid,state:d.state}:{rev:0}}
   if(p==='/api/leave'){const r=await api(`${root()}:commit`,{method:'POST',body:JSON.stringify({writes:['race','cat'].map(g=>({delete:doc(u,g)}))})});if(!r.ok)throw err(503,'down');cache.delete(u);return{ok:1}}
+  // 見た目だけの保存。ほかは、サーバーにある記録のまま
+  if(m.look&&typeof m.look==='object'){cache.delete(u);const w=await load(u);if(!w)return{rev:0,why:'none'};if(now-w.t<2000)throw err(429,'wait');const st={...w.state};for(const k of['name','avatar','pic','picOn'])if(Object.hasOwn(st,k)&&Object.hasOwn(m.look,k))st[k]=m.look[k];const g=guard(w,st,now),d={state:g.state,meta:{...g.meta,sid:w.rev===m.rev&&/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:w.rev+1,t:now};await store(u,d,w);return{rev:d.rev,t:now}}
   let was=await load(u);if(!m.state||typeof m.state!=='object')throw err(400,'bad');const same=()=>was&&m.sid&&was.meta.sid===m.sid||(was?was.rev:0)===m.rev;   // 同じ端末なら、返事を受け取りそこねていても続けて保存できる
   if(!same()){cache.delete(u);was=await load(u);if(!same())return was?{why:'old',rev:was.rev,t:was.t,state:was.state}:{rev:0,why:'none'}}
   if(was&&now-was.t<2000)throw err(429,'wait');

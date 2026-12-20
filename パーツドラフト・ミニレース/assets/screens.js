@@ -252,8 +252,16 @@ function invitePick(){const l=P.friends.filter(f=>Fr.on.has(f.id)).slice(0,5),h=
 /* ---------- データ引き継ぎ ---------- */
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
 const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top'];
-const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},exportCode=()=>{const o=pickSave();delete o.pic;delete o.picOn;return'MR2.'+Keep.seal('mr_move',o).slice(3)};   // 画像は長いので、コードには入れない
-function importCode(s){s=String(s).replace(/\s/g,'');const o=s.startsWith('MR2.')&&Keep.open('mr_move','K1.'+s.slice(4));const r=o?cleanSave(o):null;if(r){delete r.pic;delete r.picOn}return r}
+const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},codeBase=()=>{const o=pickSave();delete o.pic;return'MR2.'+Keep.seal('mr_move',o).slice(3)};
+// 引き継ぎコード。アイコンの画像は、後ろに「.P字数.画像」で付ける。コードが長くなりすぎないように、画像を小さく作りなおす
+let codePic={of:'',pic:''};
+async function makeCodePic(){const of=P.pic;if(codePic.of===of)return;let pic='';if(of)try{const i=new Image();i.src='data:image/jpeg;base64,'+of;await i.decode();const max=Math.max(2600,Math.min(6000,9400-codeBase().length)),c=document.createElement('canvas');
+ if(of.length<=max)pic=of;else for(const n of[192,160,128,96,64]){c.width=c.height=n;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,n,n);for(const q of[.85,.75,.65]){const s=c.toDataURL('image/jpeg',q).split(',')[1]||'';if(s.length<=max&&picOk(s)){pic=s;break}}if(pic)break}}catch{}codePic={of,pic}}
+const exportCode=()=>{const p=codePic.of===P.pic?codePic.pic.replace(/=+$/,'').replace(/\+/g,'-').replace(/\//g,'_'):'';return codeBase()+(p?`.P${p.length}.${p}`:'')};
+function importCode(s){s=String(s).replace(/\s/g,'');const m=/^MR2\.([\w-]+\.[\w-]{24})(?:\.(.*))?$/.exec(s),o=m&&Keep.open('mr_move','K1.'+m[1]);if(!o)return null;
+ const x=/^P(\d+)\.([\w-]+)$/.exec(m[2]||'');let p=x&&+x[1]===x[2].length?x[2].replace(/-/g,'+').replace(/_/g,'/'):'';if(p)p+='='.repeat((4-p.length%4)%4);const old=o.picOn===undefined,r=cleanSave({...o,pic:p});if(!r)return null;
+ if(old){delete r.pic;delete r.picOn}   // 前の版のコードには画像の印がないので、この端末の画像を残す
+ importCode.cut=!old&&!!o.picOn&&!r.pic;return r}
 /*@rules*/
 // 自分の画像のアイコン。小さな JPEG だけを通す(サーバーの friends.js も同じ決まり)
 const picOk=s=>typeof s==='string'&&s.length<=12000&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s);
@@ -275,7 +283,7 @@ function memPanel(y){const m=Acct.me,h=152;return panel(16,y,358,h)+(m?T(32,y+30
  :T(32,y+30,'会員登録',15)+para(32,y+54,Acct.ready&&!Acct.on?'ただいま準備中です。今の記録は、この端末に自動で保存しています。':'記録をサーバーに自動で保存して、ほかの端末でも続きから遊べます。登録しなくても、この端末には自動で保存します。',11.5,326,NL,18)+(Acct.on?btn('mem:up',32,y+92,158,46,'会員登録','primary',17)+btn('mem:in',200,y+92,158,46,'ログイン','navy',17):btn('none',32,y+92,326,46,'準備中','ghost',17)))}
 function drawMove(){const y0=164,b=memPanel(0)+G(0,y0,1,panel(16,8,358,262)+T(32,38,'この端末のデータを持ち出す',15)+para(32,62,'下のコードをコピーして、新しい端末のこの画面に貼りつけてください。コードを知っている人は誰でもデータを読み込めるので、ほかの人には見せないでください。',11.5,326,NL,18)+btn('moveCopy',32,208,326,46,'コードをコピー','primary',18)
  +panel(16,288,358,236)+T(32,318,'ほかの端末のデータを読み込む',15)+btn('moveLoad',32,460,326,46,'読み込む','teal',18)+T(195,548,'読み込むと、この端末の今のデータは置きかわります',11,NL,'middle',{w:800}));
- page('move','会員登録とデータ','tab:4',-1,104,580+y0,b);const box=$('#move .zin');const a=(top,id,ro,ph)=>{const t=document.createElement('textarea');t.id=id;t.className='inp area';t.readOnly=ro;t.placeholder=ph;t.spellcheck=false;t.setAttribute('aria-label',ph||'引き継ぎコード');t.style.cssText=`left:32px;top:${top}px;width:326px;height:${ro?66:106}px`;box.append(t);return t};a(132+y0,'mvOut',true,'').value=exportCode();field(a(336+y0,'mvIn',false,'ここにコードを貼りつける'),'引き継ぎコードを貼りつけてください')}
+ page('move','会員登録とデータ','tab:4',-1,104,580+y0,b);const box=$('#move .zin');const a=(top,id,ro,ph)=>{const t=document.createElement('textarea');t.id=id;t.className='inp area';t.readOnly=ro;t.placeholder=ph;t.spellcheck=false;t.setAttribute('aria-label',ph||'引き継ぎコード');t.style.cssText=`left:32px;top:${top}px;width:326px;height:${ro?66:106}px`;box.append(t);return t};a(132+y0,'mvOut',true,'').value=exportCode();makeCodePic().then(()=>{const t=$('#mvOut');if(t&&P.pic)t.value=exportCode()});field(a(336+y0,'mvIn',false,'ここにコードを貼りつける'),'引き継ぎコードを貼りつけてください')}
 
 /* ---------- 利用規約・プライバシー ---------- */
 const LEGAL=[['利用規約','h'],['このゲームについて','t'],['パーツドラフト・ミニレースは、無料で遊べるゲームです。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
@@ -302,7 +310,10 @@ function afterRace(rank){const out=[],me=Rc.view[Rc.you],fin=Rc.race.cars.find(c
 const DRAW={garage:drawGarage,shop:drawShop,ranking:drawRank,gp:drawGp,mail:drawMail,friends:drawFriends,move:drawMove,legal:drawLegal};
 const refresh=()=>{if(DRAW[cur])DRAW[cur]();else if(cur==='home')drawHome()};
 function go(id,dir=1){DRAW[id]();show(id,dir);tabPop()}
-const sendProfile=()=>{Net.raw({type:'profile',name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()});Fr.hello()};
+const sendProfile=()=>{Net.raw({type:'profile',name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()});Fr.hello();lookSave()};
+// 名前やアイコンを変えたら、1分を待たずに会員の記録へ保存する
+const myLook=()=>({name:P.name,avatar:P.avatar,pic:P.pic,picOn:P.picOn});let lookT=0,lookWas=JSON.stringify(myLook());
+function lookSave(){const s=JSON.stringify(myLook());if(s===lookWas)return;lookWas=s;clearTimeout(lookT);lookT=setTimeout(()=>{if(!Acct.me)return;if(Dev.s.on)Acct.look(myLook());else Acct.sync(true)},500)}
 function goTab(i){const T0=['garage','shop','home','ranking','settings'],id=T0[i],from=T0.indexOf(cur);if(cur===id)return;if(i===2){drawHome();show('home',-1);tabPop();return}if(i===4){drawSettings();show('settings',cur==='move'||cur==='legal'?-1:1);tabPop();return}if(i===0)gCar=P.car;if(i===3)loadBoard();go(id,from>=0&&i<from?-1:1)}
 function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'shopR':shopR=+v;drawShop();break;case'gTab':gTab=+v;drawGarage();break;case'gCar':gCar=+v;drawGarage();Room.bump=1.2;break;
@@ -321,7 +332,7 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'frDel':closeModal();Net.raw({type:'frDel',id:v});P.friends=P.friends.filter(f=>f.id!==v);Fr.on.delete(v);save();drawFriends();break;
  case'invite':invitePick();break;case'pickBack':invitePick.on=false;if(G0.room)lobby();else closeModal();break;
  case'move':go('move');break;case'legal':go('legal');break;case'moveCopy':copy(exportCode(),'コードをコピーしました');break;
- case'moveLoad':{const r=importCode($('#mvIn').value);if(!r){toast('コードが正しくないようです');break}actMore.data=r;modal(290,250,avatar(r.avatar,161,306,.57)+T(195,402,`${r.name}  Lv.${r.level}`,17,WH,'middle')+T(195,426,'このデータに置きかえますか?',12.5,NL,'middle',{w:800})+btn('close',44,456,145,52,'やめる','navy')+btn('moveGo',201,456,145,52,'置きかえる','primary'));break}
+ case'moveLoad':{const r=importCode($('#mvIn').value);if(!r){toast('コードが正しくないようです');break}actMore.data=r;modal(290,250,avatar(r.picOn?r.pic:r.avatar,161,306,.57)+T(195,402,`${r.name}  Lv.${r.level}`,17,WH,'middle')+T(195,426,importCode.cut?'アイコンの画像は読めませんでした。ほかは読みこめます':'このデータに置きかえますか?',12.5,importCode.cut?YE:NL,'middle',{w:800})+btn('close',44,456,145,52,'やめる','navy')+btn('moveGo',201,456,145,52,'置きかえる','primary'));break}
  case'moveGo':Object.assign(P,actMore.data);save();location.reload();break;case'mem':Acct.open(v);break;case'memOut':Acct.out();break;case'memNow':Acct.sync(true).then(ok=>{toast(ok?'保存しました':'保存できませんでした');drawMove()});break}}
 Acct.init({state:pickSave,adopt(o){const r=cleanSave(o);if(!r)return;Object.assign(P,r);save();save.off=true;location.reload()},safe:()=>cur!=='race'&&cur!=='draft'&&!G0.room,paused:()=>!!Dev.s.on||!!save.off,toast,changed(){if(cur==='move'&&!document.getElementById('mem'))drawMove()},about:o=>`${o.name}  Lv.${o.level}  コイン ${fmt(o.coins)}`,
  theme:{shade:'rgba(6,9,24,.9)',card:'#1B2658',ink:'#FFFFFF',mute:'#A6B2D8',line:'#34468A',field:'#0A0F24',main:'#FF7A1A',mainInk:'#FFFFFF',sub:'#34468A',subInk:'#FFFFFF',bad:'#E8403A',link:'#FFC62E',font:"'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif"}});

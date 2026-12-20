@@ -60,7 +60,10 @@ const Acct=(()=>{
  async function start(){const u=me;try{const r=await post('load',{token:await token()});if(me===u&&r.state&&r.rev!==u.rev&&r.sid!==u.sid)take(r,'ほかの端末で遊んだ記録を読み込みました')}catch{}}
  // サーバーの記録を読みなおす
  async function reload(){if(!me)return;try{const r=await post('load',{token:await token()});if(r.state)take(r,'会員の記録に戻しました')}catch{}}
- return{open,close,sync,reload,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},
+ // 名前やアイコンなど、見た目だけを保存する(開発者モードの間も使う)。ほかの記録は、サーバーにあるまま
+ let looked='';
+ async function look(o,n=0){const s=JSON.stringify(o),u=me;if(!u||u.out||s===looked)return;try{const r=await post('save',{token:await token(),rev:u.rev,sid:u.sid,look:o});if(me!==u)return;looked=s;if(r.rev===u.rev+1){u.rev=r.rev;u.at=r.t;keep()}}catch(e){if(e.status===429&&n<3){await new Promise(f=>setTimeout(f,2300));return look(o,n+1)}}}
+ return{open,close,sync,reload,look,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},
   out(){sync(true).then(()=>{me=null;tok='';sent='';keep();C.toast('ログアウトしました')})},
   init(c){C=c;me=Keep.read(N);if(me&&(!me.rt||!me.uid))me=null;let m=null;try{m=sessionStorage.getItem('acct_msg');sessionStorage.removeItem('acct_msg')}catch{}if(Keep.bad)m='保存データが書きかえられていたため、前の記録に戻しました';if(m)setTimeout(()=>C.toast(m),1800);
-   config().then(()=>{C.changed();if(me)start()});addEventListener('pointerdown',()=>{hand=true},true);setInterval(()=>{apply();if(!document.hidden&&Date.now()-timer>60000){timer=Date.now();sync()}},2000);addEventListener('online',()=>sync());addEventListener('pagehide',()=>sync());document.addEventListener('visibilitychange',()=>{if(document.hidden)sync()})}}})();
+   config().then(()=>{C.changed();if(me)start()});addEventListener('pointerdown',()=>{hand=true},true);setInterval(()=>{apply();if(!document.hidden&&Date.now()-timer>60000){timer=Date.now();sync()}},2000);addEventListener('online',()=>sync());addEventListener('pagehide',()=>sync());document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();else if(me&&!me.out&&!busy&&!C.paused())start()})}}})();   // もどってきたときも、ほかの端末で進んだ記録を読む

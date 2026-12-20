@@ -22,14 +22,17 @@ const server=http.createServer((q,s)=>{{let p='';try{p=new URL(q.url,'http://x')
 function accept(req,sock,onText,onClose){
  const key=req.headers['sec-websocket-key'];if(!key)return sock.destroy();
  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64')+'\r\n\r\n');sock.setNoDelay(true);
- let buf=Buffer.alloc(0),closed=false,alive=true;
+ let buf=Buffer.alloc(0),closed=false,alive=true,part=null;   // part: 分けて届いた通信の、ここまでの分
  const frame=(op,b)=>{const n=b.length;let h;if(n<126)h=Buffer.from([0x80|op,n]);else if(n<65536)h=Buffer.from([0x80|op,126,n>>8,n&255]);else{h=Buffer.alloc(10);h[0]=0x80|op;h[1]=127;h.writeBigUInt64BE(BigInt(n),2)}return Buffer.concat([h,b])};
  const end=()=>{if(!closed){closed=true;clearInterval(iv);sock.destroy();onClose()}};
  const iv=setInterval(()=>{if(!alive)return end();alive=false;sock.write(frame(9,Buffer.alloc(0)))},15000);
  sock.on('data',d=>{buf=Buffer.concat([buf,d]);for(;;){if(closed||buf.length<2)return;const op=buf[0]&15;let n=buf[1]&127,o=2;
-  if(!(buf[1]&128)||!(buf[0]&128)||n===127)return end();if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);o=4}if(n>16384)return end();if(buf.length<o+4+n)return;
+  const fin=buf[0]&128;if(!(buf[1]&128)||!fin&&op>2||n===127)return end();if(n===126){if(buf.length<4)return;n=buf.readUInt16BE(2);o=4}if(n>16384)return end();if(buf.length<o+4+n)return;
   const m=buf.subarray(o,o+4),b=Buffer.from(buf.subarray(o+4,o+4+n));for(let i=0;i<n;i++)b[i]^=m[i&3];buf=buf.subarray(o+4+n);alive=true;
-  if(op===8)return end();if(op===9)sock.write(frame(10,b));if(op===1)onText(b.toString('utf8'))}});
+  if(op===8)return end();if(op===9)sock.write(frame(10,b));
+  // 公開先の中継が、4KBをこえる通信を分けて送ってくる。最後まで集めてから読む
+  if(op===1||op===2){if(part)return end();if(fin){if(op===1)onText(b.toString('utf8'))}else part={op,l:[b],n}}
+  else if(op===0){if(!part||(part.n+=n)>16384)return end();part.l.push(b);if(fin){const q=part;part=null;if(q.op===1)onText(Buffer.concat(q.l).toString('utf8'))}}}});
  sock.on('close',end);sock.on('error',end);
  return{send:o=>{if(!closed)sock.write(frame(1,Buffer.from(JSON.stringify(o))))},end}}
 

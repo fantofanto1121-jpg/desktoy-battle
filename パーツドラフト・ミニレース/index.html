@@ -990,6 +990,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 (function loop(){if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}requestAnimationFrame(loop)})();
 </script>
 <script src="assets/world3d.js"></script>
+<script src="assets/sky3d.js"></script>
 <script src="assets/race3d.js"></script>
 <script src="assets/room3d.js"></script>
 <script src="assets/screens.js"></script>

@@ -529,7 +529,7 @@ const hdL=b=>LS?G(LX-14,-46,1,b):Lf(b),hdR=b=>LS?G(RX-388,-46,1,b):Rt(b);
 const cir=(x,y,r)=>C(x,y,r,DK,`fill-opacity=".66" ${st(WH,1.2,.3)}`);   // 丸いボタンの下地
 const backBtn=act=>hdL(`<g class="round" data-act="${act}">`+C(36,72,28,'#000','opacity="0"')+cir(36,72,21)+icon('戻る',24,60,.38)+'</g>');
 const plusDot=(cx,cy)=>C(cx,cy,11,'url(#plus)',st('#0B4A22',1.5))+T(cx,cy+6,'+',17,WH,'middle');
-const cbar=(x,y,ic,v,id)=>{const s=fmt(v),w=68+tw(s,15);return`<g id="${id}">`+R(x,y,w,32,16,DK,`fill-opacity=".66" ${st(WH,1,.15)}`)+at('通貨/'+ic,x-4,y-2,.56)+`<g class="box">${T(x+34,y+22,s,15)}</g><g class="round" data-act="shop:${id==='hGem'?'gem':'coin'}">${plusDot(x+w-16,y+16)}</g></g>`};
+const cbar=(x,y,ic,v,id)=>{const s=fmt(v),w=68+tw(s,15);return`<g id="${id}" data-act="shop:${id==='hGem'?'gem':'coin'}">`+R(x,y,w,32,16,DK,`fill-opacity=".66" ${st(WH,1,.15)}`)+at('通貨/'+ic,x-4,y-2,.56)+`<g class="box">${T(x+34,y+22,s,15)}</g><g class="round">${plusDot(x+w-16,y+16)}</g></g>`};
 function btn(act,x,y,w,h,s,kind,z,sub,id=''){const r=Math.min(h/2,20),b=KIND[kind][3];z=z||(h>=60?24:18);const ty=y+h/2+z*.36-(sub?7:0);
  return`<g class="btn${kind==='ghost'?' off':''}" data-act="${act}" ${id?`id="${id}"`:''}>`+R(x,y+6,w,h,r,b)+`<g class="face">`+R(x,y,w,h,r,`url(#k-${kind})`,kind==='ghost'?st(WH,1,.14):'')+R(x+r*.7,y+2.6,w-r*1.4,1.6,.8,WH,'opacity=".35"')+T(x+w/2,ty,s,z,kind==='yellow'?'#4A3000':kind==='ghost'?'#AEB8DC':WH,'middle')+(sub?T(x+w/2,ty+18,sub,12,WH,'middle',{w:800,e:'opacity=".85"'}):'')+'</g></g>'}
 // レース中の表示と同じ、黒く透けた板。窓(modal)だけは透けない
@@ -537,8 +537,8 @@ const panel=(x,y,w,h,r=20)=>R(x,y,w,h,r,DK,`fill-opacity=".62" ${st(WH,1,.14)}`)
 const solid=(x,y,w,h,r=24)=>R(x,y+5,w,h,r,'#000','opacity=".4"')+R(x,y,w,h,r,'url(#panel)',st(WH,1,.16));
 const toggle=(x,y,on,act)=>`<g data-act="${act}">`+R(x,y,58,32,16,'#0B1028',st('#000',1))+`<g class="tgOn" style="opacity:${on?1:0}">`+R(x,y,58,32,16,'url(#tgO)',st('#000',1))+'</g>'+R(x,y,58,32,16,'none',st(WH,1.2,.15))+`<g class="knob" style="transform:translateX(${on?26:0}px)">`+C(x+16,y+17,13,'#000','opacity=".3"')+C(x+16,y+16,13,'url(#knob)')+'</g></g>';
 const slider=(x,y,w,v,key)=>`<g data-slider="${key}" data-x="${x}" data-y="${y}" data-w="${w}">`+R(x-14,y-20,w+28,40,0,'#000','opacity="0"')+R(x,y-4,w,8,4,DK)+`<rect class="sf" x="${x}" y="${y-4}" width="${w*v}" height="8" rx="4" fill="url(#st)"/><g class="sp" transform="translate(${x+w*v} ${y})"><g class="sknob">`+C(0,1,11,'#000','opacity=".35"')+C(0,0,11,'url(#knob)')+'</g></g></g>';
-function seg(right,y,opts,sel,act){const ws=opts.map(o=>tw(o,13)+24),tot=ws.reduce((a,b)=>a+b,0)+6,x0=right-tot;let x=x0+3;const xs=ws.map(w=>{const v=x;x+=w;return v});
- return`<g class="seg">`+R(x0,y,tot,32,16,DK)+`<rect class="segHi" x="${x0+3}" y="${y+3}" height="26" rx="13" fill="url(#seg)" width="${ws[sel]}" style="transform:translateX(${xs[sel]-x0-3}px)"/>`+opts.map((o,i)=>`<g data-act="${act}:${i}">`+R(xs[i],y,ws[i],32,0,'#000','opacity="0"')+T(xs[i]+ws[i]/2,y+21,o,13,i===sel?WH:NL,'middle')+'</g>').join('')+'</g>'}
+function seg(right,y,opts,sel,act){const ws=opts.map(o=>Math.max(48,tw(o,13)+24)),tot=ws.reduce((a,b)=>a+b,0)+6,x0=right-tot;let x=x0+3;const xs=ws.map(w=>{const v=x;x+=w;return v});
+ return`<g class="seg">`+R(x0,y-2,tot,36,18,DK)+`<rect class="segHi" x="${x0+3}" y="${y+1}" height="30" rx="15" fill="url(#seg)" width="${ws[sel]}" style="transform:translateX(${xs[sel]-x0-3}px)"/>`+opts.map((o,i)=>`<g data-act="${act}:${i}">`+R(xs[i],y-4,ws[i],40,0,'#000','opacity="0"')+T(xs[i]+ws[i]/2,y+21,o,13,i===sel?WH:NL,'middle')+'</g>').join('')+'</g>'}
 const chip=(x,y,s,id)=>{const w=tw(s,11)+16;return G(x,y,1,R(0,0,w,20,10,`url(#${id})`,st('#000',1))+T(w/2,14.5,s,11,WH,'middle',{s:'#000',sw:2.5}))};
 const ring=(cx,cy,r,p,c,w,bg,id)=>C(cx,cy,r,'none',st(bg,w))+`<circle id="${id}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*p} ${2*Math.PI*r}" transform="rotate(-90 ${cx} ${cy})"/>`;
 const TABS=['ガレージ','ショップ','ホーム','ランキング','設定'];
@@ -633,7 +633,7 @@ function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/
    if(k==='go')s+=Rt(L(`M350 ${cy-6} L356 ${cy} L350 ${cy+6}`,NL,2.5))+'</g>';
    if(i<rows.length-1)s+=R(72-EX,y+10+46*(i+1),286+2*EX,1,0,WH,'opacity=".08"')});sec[sec.length-1]=s}
  $('#settings').innerHTML=svg(bgS+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
-const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(336,y+30,24,'#000','opacity="0"')+C(336,y+30,16,WH,'opacity=".12"')+icon('閉じる',326.4,y+20.4,.3)+'</g>';
+const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(334,y+32,27,'#000','opacity="0"')+C(334,y+32,20,WH,'opacity=".14"')+icon('閉じる',322.8,y+20.8,.35)+'</g>';
 function editModal(){let av=P.avatar,nm=P.name;const draw=a=>{modal(250,300,T(195,290,'編集',20,WH,'middle',{D:1})+[0,1,2,3,4].map(i=>`<g data-act="av:${i}">`+(i===av?R(36+64*i,366,62,62,18,OR,'opacity=".35"'):'')+avatar(i,40+64*i,370,.45)+'</g>').join('')+btn('editOk',44,462,302,56,'決定','primary',22)+closeX(250),a);
   const i=document.createElement('input');i.id='nm';i.maxLength=8;i.value=nm;i.style.top='308px';i.oninput=()=>nm=i.value;$('#mp').append(i);field(i,'名前(8文字まで)')};draw(true);
  editModal.set=i=>{av=i;draw(false)};editModal.ok=()=>{P.name=nm.trim().slice(0,8)||P.name;P.avatar=av;save();sendProfile();closeModal();refresh();if(cur==='settings')drawSettings()}}
@@ -674,7 +674,7 @@ function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r
  for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=312+50*i;b+=R(44,y,302,44,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
   if(s)b+=avatar(s.avatar,50,y+4,.3)+T(96,y+28,s.seat===G0.you?'あなた':s.name,14)+T(334,y+27,s.ready||match?'準備完了':'準備中',12,s.ready||match?TE:NL,'end');
   else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
- modal(206,match?326:430,T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?'コースは '+Logic.COURSES[r.course].name+'、対戦相手をさがしています':'番号をフレンドに伝えてください',11,NL,'start',{w:800})+(match?'':G0.you===1?sbtn('course',196,222,116,30,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))
+ modal(206,match?326:430,T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?'コースは '+Logic.COURSES[r.course].name+'、対戦相手をさがしています':'番号をフレンドに伝えてください',11,NL,'start',{w:800})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))
   +(match?'':T(44,299,'人数',13)+seg(346,278,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none')+T(44,537,'CPU',13)+seg(346,516,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
   +(match?'':btn('ready',44,562,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))+closeX(206,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
@@ -964,12 +964,17 @@ function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'tg':{S[v]=!S[v];save();const g=$(`[data-act="tg:${v}"]`);$('.tgOn',g).style.opacity=S[v]?1:0;$('.knob',g).style.transform=`translateX(${S[v]?26:0}px)`;break}
  case'seg':{const[key,i]=v.split(':'),row=ROWS.flatMap(r=>r[2]).find(r=>r[4]===key);S[key]=row[6][i];save();const g=$(`[data-act="seg:${key}:${i}"]`),sg=g.parentNode,hi=$('.segHi',sg),rc=$('rect',g);hi.style.transform=`translateX(${rc.getAttribute('x')-hi.getAttribute('x')}px)`;hi.setAttribute('width',rc.getAttribute('width'));$$('text',sg).forEach(t=>t.setAttribute('fill',t.parentNode===g?WH:NL));break}}}
 let press=null,drag=null;
-const hit=e=>{const t=document.elementFromPoint(e.clientX,e.clientY);return t&&t.closest?t.closest('[data-act]'):null};
+const hitAt=(x,y)=>{const t=document.elementFromPoint(x,y);return t&&t.closest?t.closest('[data-act]'):null};
+// 指が少し外れても、いちばん近いボタンを押したことにする(画面の 14px まで)。レース中は、ハンドルとまちがえるので使わない
+const NEAR=[7,14].flatMap(r=>[...Array(8)].map((_,i)=>[r*Math.cos(i*Math.PI/4),r*Math.sin(i*Math.PI/4)]));
+function near(x,y){const b=hitAt(x,y);if(b||cur==='race'&&!(Rc&&Rc.shown))return b;for(const[a,c]of NEAR){const n=hitAt(x+a,y+c);if(n&&!/^none/.test(n.dataset.act))return n}return null}
+// 押したまま指が少しずれて離れても、押したことにする
+const still=(b,e)=>{const r=b.getBoundingClientRect(),m=16;return b.isConnected&&e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m};
 addEventListener('pointerdown',e=>{Snd.init();if(!e.target.closest)return;const s=e.target.closest('[data-slider]');if(s){drag=s;s.classList.add('drag');slide(e);return}
- const b=e.target.closest('[data-act]');if(!b||/^none/.test(b.dataset.act))return;b.classList.add('down');
+ const b=near(e.clientX,e.clientY);if(!b||/^none/.test(b.dataset.act))return;b.classList.add('down');
  if(b.dataset.act==='boost'){boost();const up=u=>{if(u.pointerId!==e.pointerId)return;b.classList.remove('down');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up);return}press=b});
-addEventListener('pointermove',e=>{if(drag)slide(e);else if(press)press.classList.toggle('down',hit(e)===press)});
-addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');drag=null;save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');if(hit(e)!==b)return;const a=b.dataset.act;if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
+addEventListener('pointermove',e=>{if(drag)slide(e);else if(press)press.classList.toggle('down',still(press,e))});
+addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');drag=null;save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');if(!still(b,e))return;const a=b.dataset.act;if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
 addEventListener('pointercancel',()=>{if(press)press.classList.remove('down');press=null;if(drag)drag.classList.remove('drag');drag=null});
 function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*(w+28)-14)/w));S[drag.dataset.slider]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y})`);Snd.vol()}
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&cur==='race'&&!e.repeat){Snd.init();boost()}});

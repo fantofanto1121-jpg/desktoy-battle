@@ -287,6 +287,7 @@ const cartX=(k,seed)=>CARTX[mix(seed|0,k,31)%3],cartAt=(k,tick)=>k*CART_GAP+60+C
 
 // レースの計算。同じ machines と inputs なら、どの端末でも同じ結果になる。
 // 入力: steer(val -100〜100 のハンドル)、boost(ボタン)、dash(スタートの合わせ具合)、bot / human(交代)
+const PUSH=.2;   // ぶつかった車が、1コマ(1/30秒)に横へ押しもどされる長さ(m)
 class Race{
  constructor(machines,course=0,laps=LAPS,seed=0){this.machines=machines;this.course=course;this.laps=laps;this.seed=seed>>>0;this.total=LAP*laps;this.inputs=[];this.things=COURSES[course].things;this.reset()}
  reset(){this.tick=0;this.snaps=[];this.gone={};const n=this.machines.filter(m=>!m.ghost).length;this.cars=this.machines.map((m,i)=>{const s=stats(m.parts);return{seat:m.seat,s,wing:m.parts.wing&&m.parts.wing.partId,ghost:!!m.ghost,
@@ -379,8 +380,10 @@ class Race{
   for(let i=0;i<cs.length;i++){const a=cs[i];if(a.ghost)continue;let tow=false;
    for(let j=0;j<cs.length;j++){const b=cs[j];if(i===j||b.ghost||b.fin!==null)continue;const g=b.dist-a.dist,dx=b.x-a.x;
     if(g>3.5&&g<24&&Math.abs(dx)<1.9&&a.v>20)tow=true;
-    if(j>i&&Math.abs(g)<4.3&&Math.abs(dx)<2.2&&a.air<=0&&b.air<=0&&t>25){const p=(2.2-Math.abs(dx))/2+.12,s=dx>=0?1:-1;a.x=r4(lim(a.x-s*p,-WALL,WALL));b.x=r4(lim(b.x+s*p,-WALL,WALL));if(t-a.e.bump>8){a.e.bump=t;b.e.bump=t}
-     const r=g>0?a:b;if(Math.abs(g)>2.5)r.v=r4(r.v*.985);if(a.od>0!==b.od>0){const w=a.od>0?a:b,l=w===a?b:a;if(l.spin<=0){this.crash(l,.62);w.smash++;this.style(w,'smash',0)}}}}
+    if(j>i&&Math.abs(g)<4.8&&Math.abs(dx)<2.2&&a.air<=0&&b.air<=0&&t>25){
+     // 近づいた分だけ止め、重なりは数コマかけて押しもどす(1コマで離すと、横に飛んで見える)
+     const s=dx>=0?1:-1,in_=Math.max(0,((a.x-a.px)-(b.x-b.px))*s),p=Math.min((2.2-Math.abs(dx))/2+.02,in_/2+PUSH);a.x=r4(lim(a.x-s*p,-WALL,WALL));b.x=r4(lim(b.x+s*p,-WALL,WALL));if(Math.abs(g)>=4.3)continue;
+     const r=g>0?a:b;if(t-a.e.bump>8||t-b.e.bump>8){a.e.bump=t;b.e.bump=t;if(Math.abs(g)>2.5)r.v=r4(r.v*.985)}if(a.od>0!==b.od>0){const w=a.od>0?a:b,l=w===a?b:a;if(l.spin<=0){this.crash(l,.62);w.smash++;this.style(w,'smash',0)}}}}
    if(tow)a.slip=Math.min(1.5,r4(a.slip+DT));else if(a.slip>0){if(a.slip>=.9&&a.boost<=0){this.push(a,1.2,1);this.style(a,'slip',.25);a.slip=0}else a.slip=Math.max(0,r4(a.slip-DT*2))}}
  }
  order(){return[...this.cars].sort((a,b)=>{if(a.fin!==null||b.fin!==null){if(a.fin===null)return 1;if(b.fin===null)return-1;return a.fin-b.fin||a.seat-b.seat}return b.dist-a.dist||a.seat-b.seat})}
@@ -781,7 +784,7 @@ const LAP=Logic.LAP;let mapPts=[];
 const MAPS=['M290 140 C276 140 274 120 284 110 L300 92 C306 84 302 70 312 64 C326 56 344 62 350 76 C356 92 340 98 346 112 C352 128 360 140 344 146 C330 150 304 140 290 140 Z','M286 138 C272 136 270 118 280 108 L318 68 C328 58 350 60 357 74 C363 88 356 98 346 108 L320 136 C310 146 298 140 286 138 Z','M286 142 C270 138 274 122 288 118 C300 114 298 106 286 101 C272 95 276 75 291 74 C305 73 304 61 317 60 C333 59 337 74 328 82 C319 91 333 98 345 94 C359 90 365 106 354 114 C343 121 355 132 344 140 C331 149 302 146 286 142 Z','M288 142 C272 137 279 119 291 112 C301 106 288 92 296 77 C304 61 323 58 331 70 C337 79 351 76 357 88 C363 102 345 106 347 118 C350 134 340 146 322 140 C308 136 300 146 288 142 Z','M282 140 C275.9 136.9 274.6 124.8 276 118 C277.4 111.2 288.6 106.8 290 100 C291.4 93.2 282.0 84.5 284 78 C286.0 71.5 296.2 62.0 302 62 C307.8 62.0 316.3 71.9 318 78 C319.7 84.1 310.0 92.9 312 98 C314.0 103.1 323.5 109.0 330 108 C336.5 107.0 345.2 91.3 350 92 C354.8 92.7 359.4 105.5 358 112 C356.6 118.5 349.8 125.9 342 130 C334.2 134.1 322.2 134.3 312 136 C301.8 137.7 288.1 143.1 282 140 Z','M280 136 C272.9 128.9 277.7 111.2 278 100 C278.3 88.8 277.2 76.5 282 70 C286.8 63.5 299.9 60.6 306 62 C312.1 63.4 317.3 71.5 318 78 C318.7 84.5 309.0 94.2 310 100 C311.0 105.8 318.9 112.0 324 112 C329.1 112.0 338.0 106.8 340 100 C342.0 93.2 334.0 78.1 336 72 C338.0 65.9 347.9 60.9 352 64 C356.1 67.1 359.3 78.8 360 90 C360.7 101.2 362.8 121.2 356 130 C349.2 138.8 332.9 141.0 320 142 C307.1 143.0 287.1 143.1 280 136 Z','M290 144 C281.5 141.6 275.0 132.4 276 128 C277.0 123.6 289.2 119.0 296 118 C302.8 117.0 312.3 123.7 316 122 C319.7 120.3 321.7 111.4 318 108 C314.3 104.6 300.5 105.7 294 102 C287.5 98.3 279.0 90.4 280 86 C281.0 81.6 291.8 75.3 300 76 C308.2 76.7 321.2 89.7 328 90 C334.8 90.3 341.0 82.8 340 78 C339.0 73.2 321.3 65.7 322 62 C322.7 58.3 337.5 53.3 344 56 C350.5 58.7 359.3 69.8 360 78 C360.7 86.2 349.0 95.2 348 104 C347.0 112.8 357.7 123.5 354 130 C350.3 136.5 336.9 139.6 326 142 C315.1 144.4 298.5 146.4 290 144 Z','M280 128 C273.5 118.1 278.6 93.9 280 84 C281.4 74.1 282.6 72.0 288 70 C293.4 68.0 306.2 73.4 312 72 C317.8 70.6 315.5 63.4 322 62 C328.5 60.6 343.9 60.9 350 64 C356.1 67.1 359.7 75.2 358 80 C356.3 84.8 343.7 87.2 340 92 C336.3 96.8 333.3 103.6 336 108 C338.7 112.4 353.3 112.9 356 118 C358.7 123.1 358.5 133.9 352 138 C345.5 142.1 330.2 143.7 318 142 C305.8 140.3 286.5 137.9 280 128 Z','M282 142 C274.2 135.5 276.6 111.5 280 104 C283.4 96.5 297.9 104.8 302 98 C306.1 91.2 298.9 70.1 304 64 C309.1 57.9 326.6 57.9 332 62 C337.4 66.1 331.6 82.6 336 88 C340.4 93.4 354.3 87.9 358 94 C361.7 100.1 362.8 118.6 358 124 C353.2 129.4 335.4 122.9 330 126 C324.6 129.1 334.2 139.3 326 142 C317.8 144.7 289.8 148.5 282 142 Z','M296 142 C289.5 140.3 279.7 130.5 278 122 C276.3 113.5 281.9 102.2 286 92 C290.1 81.8 296.6 65.1 302 62 C307.4 58.9 313.2 74.7 318 74 C322.8 73.3 325.2 57.3 330 58 C334.8 58.7 341.2 69.5 346 78 C350.8 86.5 358.7 100.2 358 108 C357.3 115.8 347.4 123.3 342 124 C336.6 124.7 330.4 110.6 326 112 C321.6 113.4 321.1 126.9 316 132 C310.9 137.1 302.5 143.7 296 142 Z','M284 134 C278.6 127.9 276.0 114.5 278 108 C280.0 101.5 295.3 101.4 296 96 C296.7 90.6 281.3 82.1 282 76 C282.7 69.9 293.2 61.0 300 60 C306.8 59.0 319.3 64.6 322 70 C324.7 75.4 313.6 87.6 316 92 C318.4 96.4 330.9 98.7 336 96 C341.1 93.3 341.9 76.7 346 76 C350.1 75.3 359.0 85.2 360 92 C361.0 98.8 356.8 111.6 352 116 C347.2 120.4 334.4 114.3 332 118 C329.6 121.7 341.7 133.6 338 138 C334.3 142.4 319.2 144.7 310 144 C300.8 143.3 289.4 140.1 284 134 Z','M280 120 C278.3 111.5 282.6 98.1 288 92 C293.4 85.9 306.6 89.1 312 84 C317.4 78.9 314.2 65.7 320 62 C325.8 58.3 339.2 58.3 346 62 C352.8 65.7 360.0 77.2 360 84 C360.0 90.8 347.4 95.2 346 102 C344.6 108.8 354.0 117.2 352 124 C350.0 130.8 340.1 141.7 334 142 C327.9 142.3 322.1 126.0 316 126 C309.9 126.0 304.1 143.0 298 142 C291.9 141.0 281.7 128.5 280 120 Z'];
 const mapOf=i=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',MAPS[i]);const n=p.getTotalLength(),a=[];for(let i=0;i<=600;i++){const q=p.getPointAtLength(n*i/600);a.push([q.x,q.y])}return a};
 function raceStart(m){const on=Rc||Rp;if(on&&on.startAt===m.startAt){on.race.sync(m.inputs);return}
- const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);const you=G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you};   // 絵を読み込む間に届いた操作も、ここで受け取る
+ const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you};   // 絵を読み込む間に届いた操作も、ここで受け取る
  mapPts=mapOf(race.course);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
  order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
@@ -836,6 +839,9 @@ addEventListener('keydown',e=>{if(cur!=='race'||e.repeat)return;keys[e.code]=1;i
 addEventListener('keyup',e=>{keys[e.code]=0;if(cur==='race'&&/^(Arrow(Left|Right)|Key[AD])$/.test(e.code))keySteer()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(cur==='race'&&Rc)steer(0)});
 
+// 通信の返事で計算しなおしたとき、自分の車の位置が変わった分をおぼえ、少しずつなくす(急に横や前へ飛んで見えないように)
+function easeRedo(race){const run=race.redo;race.fu=race.fd=0;race.redo=function(t){const me=()=>this.cars.find(c=>c.seat===G0.you),a=me(),x=a.x,d=a.dist,n=this.tick;run.call(this,t);const b=me();if(n&&this.tick===n&&Math.abs(d-b.dist)<25){this.fu=cl(this.fu+x-b.x,-6,6);this.fd=cl(this.fd+d-b.dist,-12,12)}}}
+
 /* ---------- レース: 1コマ ---------- */
 const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),cl=(v,a,b)=>v<a?a:v>b?b:v;
 function pop(s,sub='',color=YE,big=0){Rc.pop=Rc.pop.filter(p=>p.t>.12).slice(-2);Rc.pop.push({s,sub,color,big,t:0})}
@@ -844,7 +850,8 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  sendSteer(pn);const tv=tickView(),t=Math.max(0,tv);if(t>0)r.runTo(Math.floor(t)+1);const f=t>0?t-Math.floor(t):1,me=myCar(),pos={};
  for(const c of r.cars){const v=Rc.view[c.seat];let d=t>0?c.pd+(c.dist-c.pd)*f:0,u=t>0?c.px+(c.x-c.px)*f:c.x;
   // 相手の操作が遅れて届いても、車が飛ばないようにならす
-  if(c.seat!==Rc.you&&v.d!==null&&t>0){const g=v.d+c.v*dt;d=Math.abs(d-g)>25?d:g+(d-g)*Math.min(1,dt*11);u=ease(v.u,u,14,dt)}v.d=d;v.u=u;pos[c.seat]=d}
+  if(c.seat!==Rc.you&&v.d!==null&&t>0){const g=v.d+c.v*dt;d=Math.abs(d-g)>25?d:g+(d-g)*Math.min(1,dt*11);u=ease(v.u,u,14,dt)}
+  if(c.seat===Rc.you){const q=Math.exp(-6*dt);u=cl(u+(r.fu*=q),-Logic.WALL,Logic.WALL);d+=r.fd*=q}v.d=d;v.u=u;pos[c.seat]=d}
  const order=r.order(),myD=pos[Rc.you],rank=order.indexOf(me)+1;
  watch(me,tv,pn);drawRace(pos,me,dt,tv,f);
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}

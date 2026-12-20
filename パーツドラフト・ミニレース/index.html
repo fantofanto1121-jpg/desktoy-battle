@@ -197,6 +197,8 @@ const PARTS=[
  {id:'body_wedge',slot:'body',r:'R',name:'ウェッジ',base:{top:7,accel:4,grip:4,stab:5}},
  {id:'body_sprinter',slot:'body',r:'N',name:'スプリンター',base:{top:5,accel:6,grip:6,stab:5}},
  {id:'body_box',slot:'body',r:'N',name:'ボックス',base:{top:5,accel:5,grip:5,stab:7}},
+ {id:'body_arrow',slot:'body',r:'SR',name:'アロー',base:{top:7,accel:6,grip:4,stab:4}},
+ {id:'body_comet',slot:'body',r:'SSR',name:'コメット',base:{top:7,accel:6,grip:5,stab:6}},
  ...REAL.map(([k,name,full,[top,accel,grip,stab],r])=>({id:'body_'+k,slot:'body',r,name,full,real:k,base:{top,accel,grip,stab}})),
  {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[]},
  {id:'tire_offroad',slot:'tire',name:'オフロード',main:{stat:'grip',value:1},sub:[{stat:'stab',value:1}]},
@@ -681,6 +683,7 @@ function joinModal(){let code='';const draw=a=>modal(196,412,T(195,236,'ルー�
   +`<g class="round" data-act="joinGo">`+R(244,496,86,48,14,code.length===4?'url(#k-primary)':'url(#k-ghost)',st(WH,1,.15))+T(287,526,'入る',15,WH,'middle')+'</g>'+T(195,578,'フレンドから聞いた4桁の番号',11,NL,'middle',{w:800})+closeX(196),a);
  draw(true);joinModal.key=k=>{if(k==='消す')code=code.slice(0,-1);else if(code.length<4)code+=k;draw(false)};joinModal.go=()=>{if(code.length===4)start('join',{code})}}
 
+for(const[i,n]of[[3,'アロー'],[4,'コメット']])ASSETS['パーツ ボディ/'+n]=[160,150,img('car'+i,-8,35,176,88)];
 for(const[k,n]of Logic.REAL){ASSETS['マシン_横から/'+k]=[320,160,img('c_'+k,0,0,320,160)];ASSETS['パーツ ボディ/'+n]=[160,150,img('c_'+k,-8,35,176,88)]}
 
 /* ---------- ドラフト ---------- */

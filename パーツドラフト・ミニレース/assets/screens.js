@@ -46,6 +46,7 @@ const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:
 const RP=[40,15,-5,-20],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
 const PART_D={body_ae86:'曲がることにかけては一級品。カーブの多いコースで光る。',body_r34:'最高速、加速、グリップがそろった万能ボディ。',body_fd3s:'軽くてするどい。安定だけは低いので、部品でおぎなおう。',body_nsx:'どこでも速い、くせのないバランス型。',body_p911:'出だしの加速がとても高い。カーブの押さえは部品で。',body_f40:'最高速と加速がどちらも高い。グリップは低め。',body_countach:'長い直線で前に出る。カーブでは早めに準備を。',body_mustang:'出だしの加速がとても高い、直線の主役。',body_mini:'小さい体でよく曲がり、出だしも軽い。最高速は低め。',body_beetle:'加速、グリップ、安定がそろい、はじめてでも走らせやすい。',body_jimny:'安定がとても高く、加速もいい。ぬかるみに強い。',body_s360:'出だしが軽い小さな車。安定は低めなので、部品でおぎなおう。',body_fiat500:'加速とグリップがそろう。小さくてよく曲がる。',body_carry:'加速と安定が高め。カーブの押さえは部品で。',body_wagonr:'加速と安定がそろった、あつかいやすいボディ。',body_prius:'安定とグリップが高い。落ち着いて走りたい人に。',body_roadster:'加速とグリップがどちらも高い。カーブの多いコースで光る。',body_s15:'グリップが高く、最高速もある。安定だけは低い。',body_ek9:'最高速、加速、グリップがそろった元気なボディ。',body_supra:'最高速がとても高い。カーブが少ないコースの主役。',body_gc8:'弱点がない。加速がよく、ぬかるみでもくずれない。',body_gt40:'最高速と加速がどちらも高く、安定もある。',body_t2000gt:'最高速もグリップも高い。どのコースでも速い。',
  body_bus:'安定がいちばん高い。ぶつかってもゆれない、どっしり型。',
+ body_arrow:'最高速と加速が高い、まっすぐ型。カーブの押さえは部品で。',body_comet:'弱いところがなく、どのコースでも速い。',
  body_wedge:'最高速が高いボディ。長い直線で差をつける。',body_sprinter:'加速が高く、弱点の少ないボディ。迷ったらこれ。',body_box:'安定がとても高いボディ。ぬかるみとジャンプの着地に強い。',
  tire_normal:'安定を少し上げる、すなおなタイヤ。',tire_offroad:'深い溝でカーブをしっかり曲がり、安定も上がる。',tire_slick:'溝のない競技用。最高速とグリップが両方上がる。',
  eng_hyper:'スイッチを入れた瞬間から全力。加速が大きく上がる。',eng_turbo:'加速と最高速を、ほどよく上げる。',eng_v8:'最高速が大きく上がるかわりに、安定が1下がる。',
@@ -58,7 +59,7 @@ function bodyCol(c){for(const p of Logic.PARTS)if(p.r)c[p.id]=c[p.id]?1<<RARS.in
  for(const k in D0)if(P[k]===undefined)P[k]=D0[k];
  if(!P.uid){P.uid=[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');if(P.id==='4827-1903')P.id=r4()+'-'+r4()}
  P.newId=()=>{P.id=r4()+'-'+r4();save()};
- if(!P.col){P.col={};for(const p of Logic.PARTS)P.col[p.id]=p.real?0:3}   // N=1 R=2 SR=4 SSR=8
+ if(!P.col){P.col={};for(const p of Logic.PARTS)P.col[p.id]=p.slot==='body'&&!Logic.garage().includes(p.id)?0:3}   // N=1 R=2 SR=4 SSR=8
  for(const p of Logic.PARTS){if(!(P.col[p.id]>=0))P.col[p.id]=0;if(P.use&&!(P.use[p.id]>=0))P.use[p.id]=0}   // あとから増えたパーツ
  bodyCol(P.col);
  if(!P.mails)P.mails=[

@@ -108,7 +108,7 @@ const money=()=>{const g=fmt(P.gems),c=fmt(P.coins),w=s=>40+tw(s,14);const gx=37
 const bigSeg=(y,opts,sel,act)=>{const W=LS?Math.min(300,RX-CX-340):346+EX*1.6,X=LS?CX+136-(RX-380):195-W/2,w=W/opts.length;if(LS)y=58;return R(X,y,W,38,19,DK,`fill-opacity=".72" ${st(WH,1,.15)}`)+R(X+3+w*sel-(sel?3:0),y+3,w-3,32,16,'url(#seg)')+opts.map((o,i)=>`<g data-act="${act}:${i}">`+R(X+w*i,y,w,38,0,'#000','opacity="0"')+T(X+w*(i+.5),y+24,o,14,i===sel?WH:NL,'middle',{e:sq(o,14,w-10)})+'</g>').join('')};
 const rarChip=(x,y,r)=>chip(x,y,r,'rv-'+r);
 function gotModal(title,name,r,art,sub=''){const[a,b]=RAR[r]||[ORL,OR];modal(236,360,`<clipPath id="gotC">${R(24,236,342,360,22,WH)}</clipPath><g clip-path="url(#gotC)">${rays(195,396,300,a,.22)}${E(195,396,130,96,b,'opacity=".35" filter="url(#b40)"')}</g>`+T(195,284,title,20,WH,'middle',{D:1,s:DK,sw:4})+`<g class="pop">${art}</g>`+T(195,500,name,17,WH,'middle')+(sub?T(195,521,sub,11.5,NL,'middle',{w:800}):'')+btn('close',44,534,302,46,'とじる','primary',18));confetti();Snd.play('goal');vib([20,40,20])}
-const carArt=(i,x,y,s)=>at('マシン_横から/'+CARS[i].k,x,y,s);
+const carArt=(i,x,y,s)=>{const g=at('マシン_横から/'+CARS[i].k,x,y,s);return s>.3?g.replace('assets/pic/','assets/pic/h_'):g};   // 大きく見せるときは、細かい絵(h_)を使う
 
 /* ---------- ガレージ ---------- */
 let gTab=0,gCar=P.car;

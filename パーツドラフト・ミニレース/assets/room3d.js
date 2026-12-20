@@ -21,7 +21,7 @@ const Room=(()=>{
   open(){if(R3.boot($('#gl'))){R3.useCourse(HC);if(DRAW[cur]||cur==='home')refresh();if(cur)caps(cur)}},
   frame(){if(!R3.ok)return;const now=performance.now(),s=spot();
    // 重い端末では、描く細かさを下げる
-   if(raf){list.push(now-raf);if(list.length>=80){const m=list.sort((a,b)=>a-b)[40];list=[];if(s&&m>27&&m<400&&Rq>.5&&!document.hidden)Rq=Math.max(.5,Rq-.14)}}raf=now;
+   if(raf){list.push(now-raf);if(list.length>=80){const m=list.sort((a,b)=>a-b)[40];list=[];if(s&&m<400)tune(m,27)}}raf=now;
    if(!s){view=null;return}const fast=hold||Math.abs(vy)>.3||R0.bump>0||y0||!view||view.mv;if(!fast&&now-last<30)return;
    const dt=Math.min(.1,(now-last)/1000);last=now;if(R3.course!==s.c)R3.useCourse(s.c);
    if(!hold){vy*=Math.exp(-dt*2.6);yaw+=(vy+.22)*dt}

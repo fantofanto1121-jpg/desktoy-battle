@@ -12,7 +12,7 @@
 <title>パーツドラフト・ミニレース</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800;900&display=swap" rel="stylesheet">
 <style>
 :root{--N0:#0E1430;--out:cubic-bezier(.2,.8,.2,1);--back:cubic-bezier(.34,1.56,.64,1)}
 *{box-sizing:border-box;margin:0;padding:0;touch-action:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -32,6 +32,8 @@ svg{display:block;font-variant-numeric:tabular-nums}
 .land #toast{top:calc(var(--H)*.4)}
 text{white-space:pre}
 .D{font-family:'Dela Gothic One','M PLUS Rounded 1c',sans-serif;font-weight:400}
+.K{font-family:'Barlow Condensed','M PLUS Rounded 1c',sans-serif;font-weight:800;font-style:italic}
+.huR{opacity:0;transition:opacity 200ms}.huR.on{opacity:1;animation:huR 2.4s linear infinite}@keyframes huR{to{transform:rotate(360deg)}}
 .R{font-family:'M PLUS Rounded 1c','Noto Sans CJK JP',sans-serif}
 [data-act]{cursor:pointer}
 [data-spin]{cursor:grab}
@@ -803,20 +805,7 @@ function tune(m,lim){const u=tune;if(document.hidden||u.off===true||u.off===lim)
 /* ---------- レース: 画面の部品 ---------- */
 // 操作の案内。はじめの何回かだけ出す
 const TIPS=[['steer','画面を左右になぞってハンドル'],['drift','カーブの内側へ切りつづけて、もどすと加速'],['boost','ボタンでブースト。満タンなら、はじき飛ばせる'],['trick','空中でもう一度ボタンを押すと、技が決まる']];
-// 走っているときの表示。走りながら読むので、字は17以上にする。左上に順位とタイム、右上に地図、下に速さとボタン
-const boostX=()=>S.boostButton==='left'?LX+98:RX-98,BZ=1.26;
-function drawHud(){const left=S.boostButton==='left',bx=boostX(),by=VH-106,sx=left?RX-126:LX+126,sy=VH-146,n=Rc.order.length,X=LX+4,MX=RX-148,vx=left?RX-12:LX+14,va=left?'end':'start',card=`fill-opacity=".72" ${st(WH,1.4,.18)}`;let g='';
- for(let i=0;i<5;i++)g+=`<path id="gg${i}" d="${arc(0,0,67,-222+i*53,-222+i*53+47)}" fill="none" stroke="#0E1430" stroke-opacity=".76" stroke-width="13"/><path id="gf${i}" d="${arc(0,0,67,-222+i*53,-222+i*53+47)}" fill="none" stroke="${YE}" stroke-width="9.5" pathLength="100" stroke-dasharray="0 100"/>`;
- $('#hud').innerHTML=svg(G(X,10,1,R(0,0,192,122,22,DK,card)+`<g class="box" id="hRankG">`+T(14,68,'1',70,'url(#rank)','start',{D:1,s:DK,sw:6,id:'hRank'})+'</g>'+T(88,38,'位',25)+T(88,66,`/ ${n}人`,19,'#D3DBF2')
-  +R(14,79,164,1.5,0,WH,'opacity=".16"')+T(14,107,'LAP 1/'+Rc.race.laps,18,WH,'start',{id:'hLap'})+T(179,107,'0:00.0',20,YE,'end',{id:'hTime'})
-  +`<g id="hGap" style="opacity:0">`+R(0,128,192,34,17,DK,'fill-opacity=".72"')+T(14,151,'',17,'#D3DBF2','start',{w:900,id:'hGapN'})+T(179,151,'',18,WH,'end',{id:'hGapT'})+'</g>')
- +G(MX,10,1,R(0,0,144,144,22,DK,card)+G(72-316.5*1.24,72-102*1.24,1.24,L(MAPS[Rc.race.course],'#3A4A86',10)+L(MAPS[Rc.race.course],WH,4,'opacity=".9"')+R(mapPts[0][0]-5,mapPts[0][1]-5,4,10,0,WH,st(DK,1))+[...Rc.order].reverse().map(v=>C(0,0,v.seat===Rc.you?8.5:6.5,DOTC[v.color],st(v.seat===Rc.you?YE:WH,v.seat===Rc.you?3:2)+` id="hm${v.seat}"`)).join('')))
- +T(vx,VH-40,'0',64,WH,va,{D:1,s:DK,sw:8,id:'hV'})+T(vx,VH-17,'km/h',18,WH,va,{s:DK,sw:4.5})
- +`<g id="hPad" style="opacity:.0;transition:opacity 180ms">`+R(sx-96,sy-28,192,56,28,'#0E1430',`fill-opacity=".5" ${st(WH,1.8,.45)}`)+L(`M${sx-79} ${sy} l10 -9 M${sx-79} ${sy} l10 9 M${sx+79} ${sy} l-10 -9 M${sx+79} ${sy} l-10 9`,WH,3.4,'stroke-linecap="round" opacity=".8"')+`<g id="hKnob">${C(sx,sy,22,WH,'opacity=".94"')+C(sx,sy,14,'#C9D1E8')}</g></g>`
- +G(bx,by,BZ,g+`<g id="hB" class="btn" data-act="boost">`+C(0,6,50,'#000','opacity=".35" filter="url(#b5)"')+C(0,5,50,'#8A3204')+`<g class="face bface">`+C(0,0,50,'url(#k-primary)',st('#8A3204',2.5))+E(0,-25,34,16,WH,'opacity=".22"')+`<g id="hIc0"><path d="M-14 -24 h18 l-8 16 h18 l-22 26 6 -18 h-14 Z" fill="#fff" ${st('#8A3204',2)} stroke-linejoin="round"/></g>`+T(0,39,'ブースト',15,WH,'middle',{s:'#8A3204',sw:3.6,id:'hBt'})+'</g></g>')
- +`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`);Rc.hud={}}
-// 案内は、左右の表示のあいだに入る幅で折り返す
-function tipBox(s){const w0=RX-LX-4-192-148-12,z=18,c=s.lastIndexOf('、')+1,two=[s.slice(0,c),s.slice(c)],l=tw(s,z)>w0-28&&c&&two.every(t=>tw(t,z)<=w0-20)?two:wrap(s,z,w0-28),w=Math.min(w0,Math.max(...l.map(t=>tw(t,z)))+32),h=18+24*l.length,x=(LX+196+RX-148)/2;$('#hTip').innerHTML=R(x-w/2,10,w,h,20,DK,`fill-opacity=".86" ${st(WH,1.4,.3)}`)+l.map((t,i)=>T(x,36+24*i,t,z,WH,'middle')).join('')}
+// 走っているときの表示は assets/hud.js
 const arc=(x,y,r,a,b)=>{const p=q=>`${(x+r*Math.cos(q*Math.PI/180)).toFixed(2)} ${(y+r*Math.sin(q*Math.PI/180)).toFixed(2)}`;return`M${p(a)} A${r} ${r} 0 0 1 ${p(b)}`};
 const setT=(id,v)=>{if(Rc.hud[id]!==v){Rc.hud[id]=v;$('#'+id).textContent=v}},setA=(id,k,v)=>{if(Rc.hud[id+k]!==v){Rc.hud[id+k]=v;$('#'+id).setAttribute(k,v)}},setS=(id,k,v)=>{if(Rc.hud[id+k]!==v){Rc.hud[id+k]=v;$('#'+id).style[k]=v}};
 const tickView=()=>(Net.now()-Rc.startAt)/1000*Logic.TPS-Rc.lag;
@@ -859,13 +848,13 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
   if(c.seat===Rc.you){const q=Math.exp(-6*dt);u=cl(u+(r.fu*=q),-Logic.WALL,Logic.WALL);d+=r.fd*=q}v.d=d;v.u=u;pos[c.seat]=d}
  const order=r.order(),myD=pos[Rc.you],rank=order.indexOf(me)+1;
  watch(me,tv,pn);drawRace(pos,me,dt,tv,f);
- if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}
- setT('hLap',`LAP ${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
+ if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
+ setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
  if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);
-  for(const c of r.cars){const q=mapPts[Math.floor(((pos[c.seat]%LAP)+LAP)%LAP/LAP*600)],m=$('#hm'+c.seat);m.setAttribute('cx',q[0]);m.setAttribute('cy',q[1])}}
+  for(const c of r.cars){const q=mapPts[Math.floor(((pos[c.seat]%LAP)+LAP)%LAP/LAP*600)],m=$('#hm'+c.seat);const i=mapPts.indexOf(q),n=mapPts[(i+6)%600],w=c.seat===Rc.you?` rotate(${(Math.atan2(n[1]-q[1],n[0]-q[0])*57.3).toFixed(0)})`:'';m.setAttribute('transform',`translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})${w}`)}}
  Rc.gauge=me.gauge<Rc.gauge?Math.max(me.gauge,Rc.gauge-dt*9):Math.min(me.gauge,Rc.gauge+dt*4);const full=me.gauge>=4.99;for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');
- if(Rc.full!==full){Rc.full=full;for(let i=0;i<5;i++)$('#gf'+i).setAttribute('stroke',full?'#FF8A1E':YE);$('#hBt').textContent=full?'フルパワー':'ブースト';if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}
- if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`translate(${(Rc.knobS*.57).toFixed(1)} 0)`));
+ if(Rc.full!==full){Rc.full=full;HUD.full(full);if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}
+ if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`rotate(${(Rc.knobS*.8).toFixed(1)})`));
  const sec=Math.ceil(-tv/Logic.TPS);if(tv>-91&&sec!==Rc.sec){Rc.sec=sec;if(sec>=1&&sec<=3)Snd.play('count');if(sec===0&&tv<30)Snd.play('go')}
  tips(me,tv,pn);Snd.drive(me,tv);
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;Snd.play('goal');vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
@@ -942,22 +931,18 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
  const tags=[];for(const k of[...cars].sort((a,b)=>b.d-a.d)){const v=k.v;v.fl+=k.c.boost>0?Math.min(1-v.fl,dt/.1):-Math.min(v.fl,dt/.22);if(k.d<myD-6||k.d>myD+110)continue;const y=R3.at(k.d,k.u)[3]+k.yaw,q=R3.at(k.d,k.u,k.h+.42).slice(),e=R3.proj([q[0]-Math.sin(y)*2.05,q[1],q[2]-Math.cos(y)*2.05]),n=R3.proj([q[0],q[1]+1.6,q[2]]);
   const be=Math.cos(y-Math.atan2(0,1)),vis=e&&intro>=.6&&ft<.3;
   if(v.fl>0&&vis){const s=e[2]*(k.c.od>0?.050:.036);c.save();c.globalAlpha=k.al;c.translate(e[0],e[1]);c.rotate(-k.roll);c.scale(s,s*.78);FlameFx(c,v.flame,Math.min(1,v.fl*(.86+.14*Math.sin(time*.03))),time+k.c.seat*137);c.restore()}
-  if(n&&k.c.seat!==Rc.you&&k.d<myD+75&&intro>=1&&!ft){const w=cl(n[2]/26,.74,1),a=cl((75-(k.d-myD))/20,0,1),W=tw(v.label,16)+22;tags.unshift({v,w,a,W,x:cl(n[0],60-OX,330+OX),y:Math.max(56,n[1]-6)})}}
+  if(n&&k.c.seat!==Rc.you&&k.d<myD+75&&intro>=1&&!ft){const w=cl(n[2]/26,.74,1),a=cl((75-(k.d-myD))/20,0,1),W=HUD.tagW(v);tags.unshift({v,w,a,W,x:cl(n[0],60-OX,330+OX),y:Math.max(56,n[1]-6)})}}
  // 名札。近い車から場所を決め、重なる名札は上へよける
- for(const[i,o]of tags.entries()){const{v,w,a,W}=o;let up=0;for(const q of tags.slice(0,i))if(Math.abs(q.x-o.x)<(q.W*q.w+W*w)/2+4&&Math.abs(q.y-(o.y-up))<30*w)up=o.y-q.y+31*q.w;v.tu=ease(v.tu||0,up,12,dt);o.y-=v.tu;c.save();c.globalAlpha=a*.94;c.translate(o.x,o.y);c.scale(w,w);c.fillStyle='rgba(10,15,36,.86)';c.beginPath();c.roundRect(-W/2,-30,W,27,13);c.fill();c.beginPath();c.moveTo(-6,-3.5);c.lineTo(6,-3.5);c.lineTo(0,4);c.fill();c.fillStyle=DOTC[v.color];c.fillRect(-W/2+11,-6.6,W-22,2.6);c.fillStyle=WH;c.font=F0(16,'900');c.textAlign='center';c.fillText(v.label,0,-11.5);c.restore()}
+ const rk=[...cars].filter(k=>!k.v.ghost).sort((a,b)=>b.d-a.d).map(k=>k.v);for(const[i,o]of tags.entries()){const{v,w,W}=o;let up=0;for(const q of tags.slice(0,i))if(Math.abs(q.x-o.x)<(q.W*q.w+W*w)/2+4&&Math.abs(q.y-(o.y-up))<30*w)up=o.y-q.y+31*q.w;v.tu=ease(v.tu||0,up,12,dt);o.y-=v.tu;HUD.tag(c,o,rk.indexOf(v)+1)}
  if(intro>=1&&!ft){
   // 集中線
   const z=cl((Rc.spd-.70)*1.5+Rc.bst*.85+Rc.kick*.3,0,1);if(z>.02){c.save();c.translate(195,VH*.37);const s=Math.floor(time/45);c.fillStyle=WH;for(let i=0;i<26;i++){const r=Logic.rng(s*31+i*7),a=r()*6.283,q=(250+r()*150)*(1+OX/600*Math.abs(Math.cos(a))),l=90+r()*260,w=(.6+r()*1.7)*z;c.globalAlpha=(.10+.34*r())*z;c.beginPath();c.moveTo(Math.cos(a)*q,Math.sin(a)*q);c.lineTo(Math.cos(a+.0045*w)*(q+l),Math.sin(a+.0045*w)*(q+l));c.lineTo(Math.cos(a-.0045*w)*(q+l),Math.sin(a-.0045*w)*(q+l));c.fill()}c.restore()}
   // うしろの車
-  for(const k of cars)if(k.c!==me&&!k.v.ghost&&k.d<myD-5&&k.d>myD-34){const x=cl(195+(k.u-Rc.cam.u)*26,40-OX,350+OX),a=cl((k.d-myD+34)/14,0,1);c.globalAlpha=a;c.fillStyle=DOTC[k.v.color];c.strokeStyle=WH;c.lineWidth=2;c.beginPath();const Y=VH-14;c.moveTo(x-18,Y);c.lineTo(x+18,Y);c.lineTo(x,Y-23);c.closePath();c.stroke();c.fill();c.globalAlpha=1}
+  for(const k of cars)if(k.c!==me&&!k.v.ghost&&k.d<myD-5&&k.d>myD-34){const x=cl(195+(k.u-Rc.cam.u)*26,40-OX,350+OX),a=cl((k.d-myD+34)/14,0,1);c.globalAlpha=a;HUD.rear(c,x,DOTC[k.v.color]);c.globalAlpha=1}
   // ドリフトのたまり具合
-  const m=cars.find(k=>k.c===me),q=R3.at(m.d,m.u,m.h+.1),g=R3.proj(q);if(g&&(me.dr||me.slip>.15)){const L=me.dc>1.75?3:me.dc>1.05?2:me.dc>.5?1:0,y=g[1]+34,w=[[0,.5],[.5,1.05],[1.05,1.75]],col=['#E9ECF5','#FFE9A8','#FFB72E','#F4602A'][L];for(let i=0;i<3;i++){const x=g[0]-81+i*55,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(10,15,36,.7)';c.beginPath();c.roundRect(x,y,52,12,6);c.fill();if(p>0){c.fillStyle=me.dr?col:'#CFE6FF';c.beginPath();c.roundRect(x,y,Math.max(8,52*p),12,6);c.fill()}}if(!me.dr){c.font=F0(17,'900');c.textAlign='center';c.fillStyle=WH;c.strokeStyle='rgba(10,15,36,.85)';c.lineWidth=4.5;c.strokeText('風よけ',g[0],y+32);c.fillText('風よけ',g[0],y+32)}}}
+  const m=cars.find(k=>k.c===me),q=R3.at(m.d,m.u,m.h+.1),g=R3.proj(q);if(g&&(me.dr||me.slip>.15))HUD.charge(c,g,me)}
  // 文字
- const big=(s,x,y,z,fill,sw,a=1,k=1)=>{c.save();c.globalAlpha=cl(a,0,1);c.translate(x,y);c.scale(k,k);c.textAlign='center';c.font=F0(z);const w=c.measureText(s).width;if(w>360)c.scale(360/w,1);c.strokeStyle=DK;c.lineWidth=sw;c.strokeText(s,0,z*.36);c.fillStyle=fill;c.fillText(s,0,z*.36);c.restore()};
- Rc.pop=Rc.pop.filter(p=>(p.t+=dt)<(p.big?1.5:1.05));Rc.pop.slice(-2).reverse().forEach((p,i)=>{const L=p.big?1.5:1.05,q=p.t/L,k=p.t<.16?.5+.62*(p.t/.16):p.t<.24?1.12-.12*(p.t-.16)/.08:1,a=q>.75?(1-q)/.25:1,y=116+i*70-(q>.75?(q-.75)*40:0);big(p.s,195,y,p.big?50:38,p.color,9,a*(i?.5:1),k);if(p.sub)big(p.sub,195,y+(p.big?44:36),20,WH,6,a*(i?.5:1),Math.min(1,k))});
- const s=tv/Logic.TPS;if(s>-3&&s<1){const n=Math.floor(s+3),p=s+3-n,k=p<.2?1.6-.6*(1-(1-p/.2)**3):1,a=p>.8?(1-p)/.2:1;let g=WH;if(n===3){g=c.createLinearGradient(0,-50,0,50);g.addColorStop(0,OR);g.addColorStop(1,YE)}big(n===3?'GO!':String(3-n),195,LS?150:300,104,g,10,a,k);
-  // 合図に合わせる輪
-  if(s<0&&!Rc.dashed){const m=boostX(),e=1-p;c.globalAlpha=.9*p;c.strokeStyle=n===2?YE:WH;c.lineWidth=4;c.beginPath();c.arc(m,VH-106,66+e*70,0,7);c.stroke();c.globalAlpha=1}}}
+ HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */
 function finish(rank){if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
 function resultModal(){const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
@@ -1025,6 +1010,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/race3d.js"></script>
 <script src="assets/room3d.js"></script>
 <script src="assets/screens.js"></script>
+<script src="assets/hud.js"></script>
 <script src="assets/face.js"></script>
 <script src="assets/depth.js"></script>
 <script src="assets/dev.js"></script>

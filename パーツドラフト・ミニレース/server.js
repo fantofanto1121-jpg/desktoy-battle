@@ -5,7 +5,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const Logic=new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]+';return Logic')();
 const PORT=+process.env.PORT||8106;
-const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null}});
+const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json; charset=utf-8','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'};
 const cache=new Map();   // 起動中に変わらないので、圧縮した結果を持っておく
 const members=require('../common/members.js')({game:'race',guard:require('./guard.js')(Logic)});

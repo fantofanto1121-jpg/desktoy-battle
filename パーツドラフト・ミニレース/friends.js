@@ -1,7 +1,10 @@
 // フレンド。サーバーは「今つながっている人」だけを覚え、名簿は各自の端末に保存する。
 // お互いの名簿に載っている相手にだけ、在席と部屋の番号を見せる。
 'use strict';
-module.exports=({clean,codeOf})=>{
+const crypto=require('crypto');
+// 自分の画像のアイコン。小さな JPEG だけを通す(画面の picOk と同じ決まり)
+const picOk=s=>typeof s==='string'&&s.length<=12000&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s);
+module.exports=({clean,codeOf,seatOf=()=>null})=>{
  const by=new Map();   // フレンドID -> 今つながっている人
  const ID=/^\d{4}-\d{4}$/;
  const mutual=(a,b)=>a.list.has(b.id)&&b.list.has(a.id),card=x=>({id:x.id,name:x.name,face:x.face});
@@ -11,10 +14,13 @@ module.exports=({clean,codeOf})=>{
    if(m.type==='frHello'){if(!ID.test(m.fid)||!/^\w{8,40}$/.test(m.uid))return true;const o=by.get(m.fid);if(o&&o.uid!==m.uid){send({type:'frTaken'});return true}
     if(me&&by.get(me.id)===me)by.delete(me.id);
     const face=typeof m.face==='number'?Math.max(0,Math.min(4,m.face|0)):String(m.face||'').replace(/[<>"&]/g,'').slice(0,6);
-    c.fr={id:m.fid,uid:m.uid,pid,name:clean(m.name),face,list:new Set((Array.isArray(m.list)?m.list:[]).filter(x=>ID.test(x)).slice(0,50)),asks:new Map(),send,at:0};by.set(m.fid,c.fr);return true}
+    const pic=picOk(m.pic)?m.pic:'';c.fr={pic,ph:pic&&crypto.createHash('sha1').update(pic).digest('hex').slice(0,10),sent:new Map(),id:m.fid,uid:m.uid,pid,name:clean(m.name),face,list:new Set((Array.isArray(m.list)?m.list:[]).filter(x=>ID.test(x)).slice(0,50)),asks:new Map(),send,at:0};by.set(m.fid,c.fr);return true}
    if(!/^fr/.test(m.type))return false;if(!me)return true;const to=ID.test(m.id)?by.get(m.id):null;
    switch(m.type){
-    case'frList':send({type:'frList',on:[...me.list].map(i=>by.get(i)).filter(x=>x&&mutual(me,x)).map(x=>({...card(x),code:codeOf(x.pid)}))});break;
+    case'frList':send({type:'frList',on:[...me.list].map(i=>by.get(i)).filter(x=>x&&mutual(me,x)).map(x=>({...card(x),ph:x.ph,code:codeOf(x.pid)}))});break;
+    // 画像は、おたがいにフレンドの人にだけ渡す
+    case'frPic':if(to&&to.pic&&mutual(me,to)&&!(now-me.sent.get(to.id)<1000)){me.sent.set(to.id,now);send({type:'frPic',id:to.id,ph:to.ph,pic:to.pic})}break;
+    case'frSeats':{const r=seatOf(pid);if(r)send({type:'frSeats',code:r.code,at:[...me.list].map(i=>by.get(i)).filter(x=>x&&r.at[x.pid]&&mutual(me,x)).map(x=>({seat:r.at[x.pid],id:x.id,ph:x.ph}))});break}
     case'frAsk':if(now-me.at<2000)return true;me.at=now;if(!to||to===me){send({type:'frSent',text:'そのIDの人は、今ゲームを開いていません'});break}
      if(to.list.has(me.id)){me.list.add(to.id);send({type:'frAdd',...card(to)});break}   // 相手の名簿に残っていれば、そのまま戻す
      if(me.list.size>=50){send({type:'frSent',text:'フレンドは50人までです'});break}

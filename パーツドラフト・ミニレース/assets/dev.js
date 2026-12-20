@@ -38,7 +38,7 @@ function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(
  case'back':devAsk('元のデータに戻しますか?','開いたあとに変えた分は消えます','backGo','戻す');break;
  case'backGo':{const b=Dev.bak();if(b)Dev.load(b.d);break}
  case'reset':devAsk('最初に戻しますか?','コイン、車、記録が、はじめの状態になります','resetGo','戻す');break;
- case'resetGo':{const o={};for(const q of['id','uid','name','avatar','friends','settings'])o[q]=P[q];Dev.load(o);break}
+ case'resetGo':{const o={};for(const q of['id','uid','name','avatar','pic','picOn','friends','settings'])o[q]=P[q];Dev.load(o);break}
  case'off':Dev.s.on=Dev.s.auto=Dev.s.fps=0;Dev.keep();drawSettings();show('settings',-1);toast('開発者モードを閉じました');devLeft()}}
 // 会員は、開発者モードで変えた分をサーバーの記録に戻す
 function devLeft(){if(Acct.me)Acct.reload()}

@@ -1,6 +1,6 @@
 {
- "name": "パーツドラフト・ミニレース",
- "short_name": "ミニレース",
+ "name": "ギアドラフト",
+ "short_name": "ギアドラフト",
  "lang": "ja",
  "start_url": "/",
  "scope": "/",
@@ -10,19 +10,19 @@
  "theme_color": "#0E1430",
  "icons": [
   {
-   "src": "/assets/icon/icon-192.png?v=4",
+   "src": "/assets/icon/icon-192.png?v=5",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "/assets/icon/icon-512.png?v=4",
+   "src": "/assets/icon/icon-512.png?v=5",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "/assets/icon/icon-maskable.png?v=4",
+   "src": "/assets/icon/icon-maskable.png?v=5",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"

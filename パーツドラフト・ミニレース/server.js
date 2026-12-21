@@ -1,4 +1,4 @@
-// パーツドラフト・ミニレースのサーバー。起動: node server.js (ポートは環境変数 PORT、初期値 8106)
+// ギアドラフトのサーバー。起動: node server.js (ポートは環境変数 PORT、初期値 8106)
 // 追加パッケージは不要。対戦ルールは index.html の <script id="logic"> をそのまま使う。
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');

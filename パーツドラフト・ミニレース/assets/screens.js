@@ -286,7 +286,7 @@ function drawMove(){const y0=164,b=memPanel(0)+G(0,y0,1,panel(16,8,358,262)+T(32
  page('move','会員登録とデータ','tab:4',-1,104,580+y0,b);const box=$('#move .zin');const a=(top,id,ro,ph)=>{const t=document.createElement('textarea');t.id=id;t.className='inp area';t.readOnly=ro;t.placeholder=ph;t.spellcheck=false;t.setAttribute('aria-label',ph||'引き継ぎコード');t.style.cssText=`left:32px;top:${top}px;width:326px;height:${ro?66:106}px`;box.append(t);return t};a(132+y0,'mvOut',true,'').value=exportCode();makeCodePic().then(()=>{const t=$('#mvOut');if(t&&P.pic)t.value=exportCode()});field(a(336+y0,'mvIn',false,'ここにコードを貼りつける'),'引き継ぎコードを貼りつけてください')}
 
 /* ---------- 利用規約・プライバシー ---------- */
-const LEGAL=[['利用規約','h'],['このゲームについて','t'],['パーツドラフト・ミニレースは、無料で遊べるゲームです。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
+const LEGAL=[['利用規約','h'],['このゲームについて','t'],['ギアドラフトは、無料で遊べるゲームです。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
  ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
  ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは、会員登録をするか、「会員登録とデータ」のコードを控えておいてください。書きかえた記録は、元に戻すことがあります。'],
  ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧。会員でない人の記録は、お使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],

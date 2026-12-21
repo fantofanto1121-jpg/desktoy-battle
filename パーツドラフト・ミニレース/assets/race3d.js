@@ -301,12 +301,12 @@ function tex(src,{rep=false,srepeat=false,pre=false}={}){const t=gl.createTextur
  const x=gl.getExtension('EXT_texture_filter_anisotropic');if(x&&rep)gl.texParameterf(gl.TEXTURE_2D,x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(16,gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));return t}
 
 /* ---------- 読み込み ---------- */
-const BOARD=[['ミニレース','#D8362F','#FFFFFF'],['ミナ整備所','#178F81','#FFFFFF'],['ガレージ ハヤト','#F5BC2B','#1B2142'],['ケン タイヤ','#24316A','#FFD45A'],['ソラ ドリンク','#EE6C1B','#FFFFFF']];
+const BOARD=[['ギアドラフト','#D8362F','#FFFFFF'],['ミナ整備所','#178F81','#FFFFFF'],['ガレージ ハヤト','#F5BC2B','#1B2142'],['ケン タイヤ','#24316A','#FFD45A'],['ソラ ドリンク','#EE6C1B','#FFFFFF']];
 let IM=null;
 // 看板の文字は、その場で書いて1枚の絵に足す
 function atlas(){const c=document.createElement('canvas');c.width=data.size[0];c.height=data.size[1];const x=c.getContext('2d');x.drawImage(IM.atlas,0,0);const F="'Dela Gothic One','M PLUS Rounded 1c',sans-serif";uv={...data.uv};let y=data.free;
  const slot=(n,w,h,f,X=0)=>{x.save();x.beginPath();x.rect(X,y,w,h);x.clip();x.translate(X,y);f(x,w,h);x.restore();uv[n]=[X+1,y+1,w-2,h-2]};x.textAlign='center';x.textBaseline='middle';
- slot('gate0',1024,112,(x,w,h)=>{x.fillStyle='#1B2142';x.fillRect(0,0,w,h);for(let i=0;i<10;i++)for(let k=0;k<4;k++){x.fillStyle=(i+k)%2?'#F6F4EE':'#14182C';x.fillRect(i*28,k*28,28,28);x.fillRect(w-280+i*28,k*28,28,28)}x.fillStyle='#FFFFFF';x.font='58px '+F;x.fillText('ミニレース',w/2,h/2+3,440)});
+ slot('gate0',1024,112,(x,w,h)=>{x.fillStyle='#1B2142';x.fillRect(0,0,w,h);for(let i=0;i<10;i++)for(let k=0;k<4;k++){x.fillStyle=(i+k)%2?'#F6F4EE':'#14182C';x.fillRect(i*28,k*28,28,28);x.fillRect(w-280+i*28,k*28,28,28)}const m=IM.word;if(m){x.imageSmoothingQuality='high';const k=Math.min(108/m.height,456/m.width);x.drawImage(m,w/2-m.width*k/2,h/2-m.height*k/2,m.width*k,m.height*k)}else{x.fillStyle='#FFFFFF';x.font='58px '+F;x.fillText('ギアドラフト',w/2,h/2+3,440)}});
  slot('gate1',1024,112,(x,w,h)=>{x.fillStyle='#D8362F';x.fillRect(0,0,w,h);x.fillStyle='#FFFFFF';x.font='54px '+F;x.fillText(Logic.COURSES[crs].name,w/2,h/2+3,520);for(const s of[0,1])for(let i=0;i<3;i++){x.save();x.translate(s?w-60-i*56:60+i*56,h/2);x.scale(s?-1:1,1);x.beginPath();x.moveTo(-16,-28);x.lineTo(10,0);x.lineTo(-16,28);x.lineTo(2,28);x.lineTo(28,0);x.lineTo(2,-28);x.fill();x.restore()}},1024);y+=114;
  BOARD.forEach(([t,b,f],i)=>slot('bd'+i,400,80,(x,w,h)=>{x.fillStyle=b;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.14)';x.fillRect(0,0,w,h*.42);x.strokeStyle=f;x.lineWidth=5;x.strokeRect(7,7,w-14,h-14);x.fillStyle=f;x.font='40px '+F;x.fillText(t,w/2,h/2+3,w-50)},i*404));y+=82;
  for(const s of[1,-1])slot(s>0?'arR':'arL',256,100,(x,w,h)=>{x.fillStyle='#F6C21E';x.fillRect(0,0,w,h);x.fillStyle='#16192A';for(let i=0;i<3;i++){x.save();x.translate(w/2+(i-1)*76,h/2);x.scale(s,1);x.beginPath();x.moveTo(-28,-40);x.lineTo(4,-40);x.lineTo(34,0);x.lineTo(4,40);x.lineTo(-28,40);x.lineTo(2,0);x.fill();x.restore()}},s>0?0:258);

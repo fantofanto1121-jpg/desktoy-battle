@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#0E1430">
 <link rel="preload" as="image" href="assets/icon/logo.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/pic/lineup.webp" fetchpriority="high">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=4">
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=4">
-<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=4">')</script>
-<title>パーツドラフト・ミニレース</title>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=5">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=5">
+<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=5">')</script>
+<title>ギアドラフト</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@800;900&display=swap" rel="stylesheet">
@@ -116,7 +116,7 @@ text{white-space:pre}
 <body>
 <svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
 <div id="sa"></div>
-<div id="turn"><img src="assets/icon/logo.webp" alt="パーツドラフト・ミニレース"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="ph"><rect x="62" y="28" width="76" height="144" rx="15" fill="#0A0F24" stroke="#fff" stroke-width="6"/><rect x="72" y="46" width="56" height="106" rx="4" fill="#FF7A1A"/><circle cx="100" cy="162" r="4" fill="#fff"/></g></svg><div>横向きの画面にしてください</div><small>まわらないときは、端末の「画面の向きのロック」を外してください</small></div>
+<div id="turn"><img src="assets/icon/logo.webp" alt="ギアドラフト"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="ph"><rect x="62" y="28" width="76" height="144" rx="15" fill="#0A0F24" stroke="#fff" stroke-width="6"/><rect x="72" y="46" width="56" height="106" rx="4" fill="#FF7A1A"/><circle cx="100" cy="162" r="4" fill="#fff"/></g></svg><div>横向きの画面にしてください</div><small>まわらないときは、端末の「画面の向きのロック」を外してください</small></div>
 <div id="ask"><form autocomplete="off"><label for="askIn"></label><div class="ln"></div></form></div>
 <div id="app">
   <div id="cap0"></div><div id="cap1"></div>
@@ -692,7 +692,7 @@ function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+
  +mv(Lf(R(14,46,140,48,24,DK,`fill-opacity=".66" ${st(WH,1,.15)}`)+avatar(myFace(),12,44,.43)+T(68,66,P.name,14.5,WH,'start',{e:sq(P.name,14.5,78)})+T(68,83,'Lv.'+P.level,11.5,YE)+R(104,75.5,42,7,3.5,WH,'opacity=".18"')+R(104,75.5,Math.max(7,42*P.exp/n),7,3.5,'#7FF0E0')),14,46,CX+4,10)
  +mv(Rt(cbar(162,54,'コイン',P.coins,'hCoin')+cbar(289,54,'ジェム',P.gems,'hGem')),374,54,RX-6,14)
  +mv(Rt([['mails','メール','メール',126,unread()],['goal','チェック','目標',194,canClaim()],['ta','タイマー','試走',262,0]].map(([a,ic,t,y,n])=>`<g class="round" data-act="${a}">`+R(328,y-26,62,66,0,'#000','opacity="0"')+cir(356,y,22)+icon(ic,341,y-15,.47)+T(356,y+37,t,11.5,WH,'middle',{s:DK,sw:3.5})+(n?`<g class="badge">`+C(372,y-16,9,RE,st(WH,2))+T(372,y-12,Math.min(9,n),11,WH,'middle')+'</g>':'')+'</g>').join('')),356,126,CX+28,178)
- +mv(Lf(at('ロゴ/タイトルロゴ',10,104,.62)),10,104,CX+2,66,.74)
+ +mv(Lf(at('ロゴ/タイトルロゴ',10,104,.62)),10,104,CX+2,59,.88)
  +mv(`<g class="round" data-act="tab:0">`+R(nx,454,nm,34,17,DK,`fill-opacity=".72" ${st(WH,1,.15)}`)+chip(nx+9,461,car.r,'rv-'+car.r)+T(nx+tw(car.r,11)+32,476,car.n,14)+T(nx+nm-14,476,fmt(power(P.car)),13,YE,'end')+'</g>',195,454,cc,344+OY*1.5)
  +U(`<g class="btn" data-act="gp"><g class="face"><clipPath id="banW">${R(X0,504,W0,50,16,WH)}</clipPath><g clip-path="url(#banW)">`+R(X0,504,W0,52,0,'url(#ban)')+Rt(ch)+'</g>'
  +Lf(icon('ゴール旗',28,515,.44,WH,'#5A1A08')+T(64,526,gpText()[0],14.5,WH,'start',{id:'gpA'})+T(64,544,gpText()[1],11.5,WH,'start',{w:800,id:'gpB'}))
@@ -789,7 +789,7 @@ function draftState(old){const r=G0.room;
   Object.assign(D,{machine:{},hand:[],sel:null,prev:null,shownT:null,lastSec:null,pkey:'',key:'',soft:'',busy:false,sent:false});show('draft',1)}
  const key=r.round+r.step;if(D.key!==key){D.key=key;drawHead()}drawPlayers(old&&old.phase==='draft'?old:null)}
 function drawHead(){const r=G0.room;
- $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'パーツドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#FFD98A','start',{w:800})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK)+ring(340,72,24,1,OR,6,'#26346E','dRing')+`<g class="box" id="dSecG">${T(340,80,'',22,WH,'middle',{D:1,id:'dSec'})}</g>`+T(340,94,'秒',9,NL,'middle',{w:800}));
+ $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#FFD98A','start',{w:800})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK)+ring(340,72,24,1,OR,6,'#26346E','dRing')+`<g class="box" id="dSecG">${T(340,80,'',22,WH,'middle',{D:1,id:'dSec'})}</g>`+T(340,94,'秒',9,NL,'middle',{w:800}));
  const Q=90+EX*.5,x0=195-1.5*Q;let s=R(x0,128,3*Q,4,2,DK)+R(x0,128,Q*(r.round-1),4,2,TE);
  SLOTN.forEach((n,i)=>{const x=x0+Q*i,k=i+1;if(k<r.round)s+=C(x,130,15,'url(#done)',st('#053A34',2))+icon('チェック',x-10,120,.32);
   else if(k===r.round)s+=C(x,130,20,OR,'opacity=".3" filter="url(#b4)"')+C(x,130,17,'url(#seg)',st(WH,2.5))+T(x,137,k,17,WH,'middle',{D:1});else s+=C(x,130,14,'#141B3D',st('#34468A',2))+T(x,135.5,k,13,NL,'middle',{D:1});

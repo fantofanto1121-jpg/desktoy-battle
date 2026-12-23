@@ -14,8 +14,9 @@ const HUD=(()=>{
  const left=()=>S.boostButton==='left',bx=()=>left()?LX+82:RX-82,by=()=>VH-82,mx=()=>left()?RX-84:LX+84,my=()=>VH-78;
 
  function map(){const x=RX-72,y=68,k=1.08,c=Rc.race.course,d=MAPS[c];
-  const p=mapPts[0],q=mapPts[8],a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
-  return G(x-316.5*k,y-102*k,k,L(d,'#000',7.5,'opacity=".36"')+L(d,WH,3.6)+`<path d="M0 -6V6" stroke="${WH}" stroke-width="3" transform="translate(${p[0]} ${p[1]}) rotate(${a})"/>`
+  const E=(i,j)=>`translate(${mapPts[i][0].toFixed(1)} ${mapPts[i][1].toFixed(1)}) rotate(${(Math.atan2(mapPts[j+1][1]-mapPts[j][1],mapPts[j+1][0]-mapPts[j][0])*57.3).toFixed(0)})`;
+  // はじめの線は白い棒、終わりの線は市松
+  return G(x-320*k,y-102*k,k,L(d,'#000',7.5,'opacity=".36"')+L(d,WH,3.6)+`<path d="M0 -6V6" stroke="${WH}" stroke-width="3" transform="${E(0,0)}"/><g transform="${E(600,599)}"><rect x="-1" y="-7" width="6" height="14" fill="#111315"/><path d="M-1 -7h3v3.5h-3zM2 -3.5h3v3.5h-3zM-1 0h3v3.5h-3zM2 3.5h3v3.5h-3z" fill="${WH}"/></g>`
    +[...Rc.order].reverse().map(v=>`<g id="hm${v.seat}">${v.seat===Rc.you?`<path d="M10 0L-6 6L-3 0L-6 -6Z" fill="${YE}" ${st('#111315',1.6)} stroke-linejoin="round" transform="scale(1.15)"/>`:C(0,0,4.6,DOTC[v.color],st('#111315',1.6))}</g>`).join(''))}
  function meter(){let g='';for(let v=0;v<=VMAX;v+=40){const a=ang(v),[x0,y0]=pol(62,a),[x1,y1]=pol(v%80===0?54:58,a);g+=L(`M${x0} ${y0}L${x1} ${y1}`,v>=VRED?RED:WH,v%80===0?2.2:1.2,'opacity=".9"')}
   return G(mx(),my(),1,C(0,0,92,'url(#huS)')+`<path d="${arcD(66,A0,ang(VRED))}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"/><path d="${arcD(66,ang(VRED)+1.5,A1)}" fill="none" stroke="${RED}" stroke-width="3"/><path id="huA" d="${arcD(66,A0,A1)}" fill="none" stroke="#fff" stroke-width="5.5" pathLength="100" stroke-dasharray="0 200"/>`+g

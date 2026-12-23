@@ -1072,24 +1072,20 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
  R3.size(390+2*OX,VH+ST,Rq);
  const G=GIM.list(CN,t,myD,r);
  R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.62)*.10+Rc.bst*.13+Rc.kick*.05,0,.26)*(intro<1||ft?0:1),flash:Rc.flash*.5,center:[195,VH*.37],
-  parts:(bill,quad,at)=>{const F=cl(me.v,0,70);
+  parts:(bill,quad,at,puff)=>{const F=cl(me.v,0,70);
    // 風に流れる、雪や花びらや砂。速いほど長く伸びる
    for(let i=0;i<46;i++){const L=62,b=(i*37.31)%L,d=myD-4+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=((i*7.77+cyc*5.3)%24)-12,h=.4+((i*3.13+cyc*1.7)%6),z=AR[1]*(d<myD+4?.5:1),sl=Math.max(z,F*.016*(1+Rc.bst)),a=at(d,u,h+Math.sin(ts*2+i)*AR[3]).slice(),e=at(d+sl,u,h);const x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1]+z*1.2,e[2]-zz,e[0]+x,e[1]+z*1.2,e[2]+zz],'dot',AR[0],cl(F/40,.25,1)*AR[2])}
-   GIM.parts(bill,quad,at,CN,t,myD,ts,r);Fx.draw(bill,quad,at,dt,F,Rc.bst,myD,V.u,ts)}});
+   GIM.parts((x,y,z,w,h,n,c,a,b,q)=>n==='puff'&&a>0?puff(x,y,z,(w+h)*.32,c,a,.35,q,q):bill(x,y,z,w,h,n,c,a,b,q),quad,at,CN,t,myD,ts,r);return Fx.draw(bill,quad,at,puff,dt,F,Rc.bst,myD,V.u,ts)}});
  over(cars,me,dt,tv,time,myD,intro,ft)}
 const mix2=(a,b,t)=>a+(b-a)*t;
 // 立体の上に重ねる、炎、名前、文字
 function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0,DPR,OX*DPR,0);c.clearRect(-OX,0,390+2*OX,VH);c.lineJoin='round';
  const F0=(z,w='400')=>w==='900'?`900 ${z}px 'Noto Sans JP',sans-serif`:`400 ${z}px 'Barlow Condensed','Noto Sans JP',sans-serif`;
- const tags=[];for(const k of[...cars].sort((a,b)=>b.d-a.d)){const v=k.v;v.fl+=k.c.boost>0?Math.min(1-v.fl,dt/.1):-Math.min(v.fl,dt/.22);if(k.d<myD-6||k.d>myD+110)continue;const y=R3.at(k.d,k.u)[3]+k.yaw,q=R3.at(k.d,k.u,k.h+.42).slice(),e=R3.proj([q[0]-Math.sin(y)*2.05,q[1],q[2]-Math.cos(y)*2.05]),n=R3.proj([q[0],q[1]+1.6,q[2]]);
-  const be=Math.cos(y-Math.atan2(0,1)),vis=e&&intro>=.6&&ft<.3;
-  if(v.fl>0&&vis){const s=e[2]*(k.c.od>0?.050:.036);c.save();c.globalAlpha=k.al;c.translate(e[0],e[1]);c.rotate(-k.roll);c.scale(s,s*.78);FlameFx(c,v.flame,Math.min(1,v.fl*(.86+.14*Math.sin(time*.03))),time+k.c.seat*137);c.restore()}
+ const tags=[];for(const k of[...cars].sort((a,b)=>b.d-a.d)){const v=k.v;if(k.d<myD-6||k.d>myD+110)continue;const q=R3.at(k.d,k.u,k.h+.42).slice(),n=R3.proj([q[0],q[1]+1.6,q[2]]);
   if(n&&k.c.seat!==Rc.you&&k.d<myD+75&&intro>=1&&!ft){const w=cl(n[2]/26,.74,1),a=cl((75-(k.d-myD))/20,0,1),W=HUD.tagW(v);tags.unshift({v,w,a,W,x:cl(n[0],60-OX,330+OX),y:Math.max(56,n[1]-6)})}}
  // 名札。近い車から場所を決め、重なる名札は上へよける
  const rk=[...cars].filter(k=>!k.v.ghost).sort((a,b)=>b.d-a.d).map(k=>k.v);for(const[i,o]of tags.entries()){const{v,w,W}=o;let up=0;for(const q of tags.slice(0,i))if(Math.abs(q.x-o.x)<(q.W*q.w+W*w)/2+4&&Math.abs(q.y-(o.y-up))<30*w)up=o.y-q.y+31*q.w;v.tu=ease(v.tu||0,up,12,dt);o.y-=v.tu;HUD.tag(c,o,rk.indexOf(v)+1)}
  if(intro>=1&&!ft){
-  // 集中線
-  const z=cl((Rc.spd-.70)*1.5+Rc.bst*.85+Rc.kick*.3,0,1);if(z>.02){c.save();c.translate(195,VH*.37);const s=Math.floor(time/45);c.fillStyle=WH;for(let i=0;i<26;i++){const r=Logic.rng(s*31+i*7),a=r()*6.283,q=(250+r()*150)*(1+OX/600*Math.abs(Math.cos(a))),l=90+r()*260,w=(.6+r()*1.7)*z;c.globalAlpha=(.10+.34*r())*z;c.beginPath();c.moveTo(Math.cos(a)*q,Math.sin(a)*q);c.lineTo(Math.cos(a+.0045*w)*(q+l),Math.sin(a+.0045*w)*(q+l));c.lineTo(Math.cos(a-.0045*w)*(q+l),Math.sin(a-.0045*w)*(q+l));c.fill()}c.restore()}
   // うしろの車
   for(const k of cars)if(k.c!==me&&!k.v.ghost&&k.d<myD-5&&k.d>myD-34){const x=cl(195+(k.u-Rc.cam.u)*26,40-OX,350+OX),a=cl((k.d-myD+34)/14,0,1);c.globalAlpha=a;HUD.rear(c,x,DOTC[k.v.color]);c.globalAlpha=1}
   // ドリフトのたまり具合

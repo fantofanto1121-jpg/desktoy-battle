@@ -336,12 +336,39 @@ void main(){vec3 r=normalize(uF+uR*q.x/uFxy.x+uU*q.y/uFxy.y);float el=asin(clamp
   float ma=max(m.a,.01);vec3 q3=m.rgb/ma;float ql=dot(q3,vec3(.3,.59,.11));q3=mix(vec3(ql),q3,1.12);q3=mix(q3,q3*q3*(3.-2.*q3),.45)*.96;q3*=mix(vec3(1.),vec3(.84,.93,1.06),clamp((uHor.b-uHor.r)*5.,0.,1.)*smoothstep(.12,.45,v));m.rgb=q3*m.a;vec3 hc=hz(normalize(vec3(r.x,0.,r.z)));float ms=textureLod(tN,vec2(a*9.+uTime*.0006,v*1.6),0.).g;m.rgb=mix(m.rgb,hc*m.a,clamp(.10+.30*pow(s,3.)+smoothstep(.34,.10,v)*(.25+.6*ms),0.,.85));c=c*(1.-m.a)+m.rgb;if(lg>0.){float f=textureLod(tN,vec2(a*26.,v*3.+uTime*.018),0.).a;c=mix(c,mix(vec3(.95,.20,.03),vec3(1.,.80,.30),smoothstep(.25,.85,lg*(.55+.8*f))),smoothstep(0.,.6,lg));}}
  c+=(h3(vec3(gl_FragCoord.xy,1.))-.5)/190.;o=vec4(c,1.);}`],
 cld:Sky.SH,
+// 炎。マフラーの口から後ろへのびる箱の中を、光の筋にそって進みながら、燃えているガスの明るさを足していく
+flm:[`in vec3 p;out vec3 w;uniform mat4 VP;uniform vec3 uO,uR,uU,uB;uniform vec4 uD;void main(){w=uO+uR*p.x*uD.z+uU*p.y*uD.w+uB*(p.z*uD.x);gl_Position=VP*vec4(w,1.);}`,
+`in vec3 w;out vec4 o;uniform highp sampler3D tV;uniform vec3 uO,uR,uU,uB,uCam,uC0,uC1,uC2,uC3;uniform vec4 uD,uE;uniform vec2 uBd;uniform float uT,uG,uMa;
+void main(){vec3 d=normalize(w-uCam),e=uCam-uO;vec3 a=vec3(dot(e,uR),dot(e,uU),dot(e,uB)),b=vec3(dot(d,uR),dot(d,uU),dot(d,uB));b+=vec3(lessThan(abs(b),vec3(1e-4)))*1e-4;
+ vec3 l=(vec3(-uD.zw,0.)-a)/b,h=(vec3(uD.zw,uD.x)-a)/b,mn=min(l,h),mx=max(l,h);float t0=max(max(mn.x,mn.y),max(mn.z,0.)),t1=min(mx.x,min(mx.y,mx.z)),tw=distance(w,uCam);if(t1<=t0||abs(tw-t1)<abs(tw-t0))discard;
+ const int N=QL>1?26:QL>0?16:10;float dt=(t1-t0)/float(N),t=t0+dt*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453+uT*7.),A=0.;vec3 C=vec3(0.);
+ for(int i=0;i<N;i++,t+=dt){vec3 q=a+b*t;float s=clamp(q.z/uD.x,0.,1.);if(uCam.y+d.y*t<uG)continue;q.xy-=uBd*s*s*uD.x;
+  vec3 k=vec3(q.xy*1.7,q.z*.62-uT*4.2)+uE.w;float n=texture(tV,k).a*.62+texture(tV,k*2.7+.3).a*.38-.5;
+  float r=uD.y*(1.+2.3*sqrt(s)*(1.-.45*s)),g=length(q.xy)/r+n*(.9+3.4*s)+s*s*.95;float f=smoothstep(1.,.12,g)*smoothstep(1.,.86,s);if(f<.004)continue;
+  float T=f*(1.25-s*.95)+n*.5*s;vec3 c=mix(uC2,uC1,smoothstep(.10,.55,T));c=mix(c,uC0,smoothstep(.52,1.05,T));
+  // 口のすぐ外は、よく燃えた青い炎。強いときは、しま(ショックダイヤモンド)が出る
+  c=mix(c,uC3,exp(-s*uE.y)*.85*smoothstep(.0,.5,f));float z=q.z/(uD.y*5.2),y=abs(fract(z)-.5)*2.,m=exp(-pow(length(q.xy)/uD.y*(.9+1.9*(1.-y)),2.)*2.2)*pow(y,2.)*exp(-s*2.4)*uE.z;
+  float u=f*(1.35-s*.8)+m*2.2;c=mix(c,vec3(1.,.97,.92),clamp(m*1.5,0.,1.));C+=(1.-A)*c*u*dt*uE.x;A+=(1.-A)*clamp(f*dt*uMa,0.,1.);}
+ C=1.-exp(-C);o=vec4(C,A*.55);}`],
+// 煙と土ぼこり。1つぶごとに、ゆらぐ形と日なた、日かげを計算する。地面とは、ふれる所をぼかしてなじませる
+smk:[`in vec3 p;in vec3 q;in vec4 c;in vec2 e;out vec3 w;out vec3 k;out vec4 m;out vec2 g;uniform mat4 VP;void main(){w=p;k=q;m=c;g=e;gl_Position=VP*vec4(p,1.);}`,
+FOG+`in vec3 w;in vec3 k;in vec4 m;in vec2 g;out vec4 o;uniform highp sampler3D tV;uniform vec3 uR,uU,uF;
+float D(vec2 x){vec3 v=vec3(x*.21,g.x*.16)+k.z;float n=texture(tV,v).r*.60+texture(tV,v*2.9+.17).a*.28;
+#if QL>0
+n+=texture(tV,v*6.7+.41).a*.12;
+#else
+n+=.06;
+#endif
+return 1.-dot(x,x)+(n-.56)*(2.1+.9*g.x)-g.x*g.x*.55;}
+void main(){float r2=dot(k.xy,k.xy);if(r2>1.)discard;float d=D(k.xy);float a=smoothstep(.02,.72,d)*(1.-smoothstep(.55,1.,r2))*m.a;a*=smoothstep(-.02,.30,w.y-g.y)*smoothstep(1.2,3.4,distance(w,uCam));if(a<.006)discard;
+ vec2 s=vec2(dot(uSunD,uR),dot(uSunD,uU));vec3 N=normalize(uR*k.x+uU*k.y-uF*sqrt(1.-r2)*.9);float sh=clamp(.5+(d-D(k.xy+s*.30))*.85,0.,1.),bk=pow(max(0.,dot(normalize(w-uCam),uSunD)),6.)*(1.-a)*.7;
+ vec3 c=m.rgb*(uAmb*(.74+.26*N.y)+uSun*(.72*sh*clamp(dot(N,uSunD)*.5+.55,0.,1.)+bk));c=fog(c,w);o=vec4(c*a,a);}`],
 // 明るい所だけを取り出す → ぼかす。日が見えているときは、そこからのびる光のすじも足す
 brt:[`in vec2 p;out vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,`in vec2 q;out vec4 o;uniform sampler2D tS;uniform vec2 uPx;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++)c+=texture(tS,q+vec2(i&1,i>>1)*uPx*2.-uPx).rgb*.25;float l=max(c.r,max(c.g,c.b));o=vec4(c*smoothstep(.74,1.,l),1.);}`],
 blr:[`in vec2 p;out vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,`in vec2 q;out vec4 o;uniform sampler2D tS;uniform vec2 uPx;uniform vec4 uSp;void main(){vec3 c=texture(tS,q).rgb*.16;for(int i=1;i<9;i++){float f=float(i),w=.16*exp(-f*f/22.);vec2 d=uPx*(f*1.6-.5);c+=(texture(tS,q+d).rgb+texture(tS,q-d).rgb)*w;}c/=1.22;
  if(uSp.z>.01){vec2 d=(uSp.xy-q);vec3 r=vec3(0.);float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);for(int i=0;i<20;i++){vec2 k=q+d*(float(i)+n)/20.;vec2 e=(k-uSp.xy)*vec2(uSp.w,1.);r+=texture(tS,k).rgb*exp(-dot(e,e)*9.);}c+=r/20.*uSp.z;}o=vec4(c,1.);}`],
 post:[`in vec2 p;out vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`,
-`in vec2 q;out vec4 o;uniform sampler2D tS,tB;uniform vec2 uC0;uniform vec3 uGs,uGh;uniform float uB,uAs,uFl,uSt,uBl;void main(){vec2 v=q-uC0;float r=length(v*vec2(min(uAs,.80),1.)*vec2(1.5,1.));float m=smoothstep(.24,.75,r);vec3 c=texture(tS,q).rgb;
+`in vec2 q;out vec4 o;uniform sampler2D tS,tB;uniform vec2 uC0;uniform vec3 uGs,uGh;uniform float uB,uAs,uFl,uSt,uBl,uTm;uniform vec4 uHt;uniform sampler2D tNz;void main(){vec2 v=q-uC0;float r=length(v*vec2(min(uAs,.80),1.)*vec2(1.5,1.));float m=smoothstep(.24,.75,r);vec2 q0=q;if(uHt.w>.0){vec2 h=(q-uHt.xy)*vec2(uAs,.8)/uHt.z;float z=exp(-dot(h,h)*2.2)*uHt.w;if(z>.01)q0+=(texture(tNz,q*vec2(uAs,1.)*1.5+vec2(0.,-uTm*.9)).rg-.5)*z*uHt.z*.10;}vec3 c=texture(tS,q0).rgb;
  if(uB>.002){float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);vec3 s=vec3(0.);float z=uB*m;const int M=QL>1?9:5;for(int i=0;i<M;i++){s+=texture(tS,q-v*z*(float(i)+n)/float(M)).rgb;}c=mix(c,s/float(M),smoothstep(0.,.04,m));}
  vec3 gb=texture(tB,q).rgb*uBl;c+=gb*(1.-c*.8);float l=dot(c,vec3(.3,.59,.11));c*=mix(uGs,uGh,smoothstep(.08,.75,l));c=mix(vec3(l),c,uSt);c=mix(c,c*c*(3.-2.*c),.22);vec2 e=q-.5;c*=1.-dot(e,e)*.42;c+=uFl+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/220.;o=vec4(c,1.);}`]};
 function prog(n){const[v,f]=SH[n],mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,HEAD()+s.replace(/LAPN/g,LAP.toFixed(1)).replace('void main(){',s.includes('uSn,')?'void main(){uSun=uSn*cs(w);':'void main(){'));gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(n+': '+gl.getShaderInfoLog(o));return o};const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,v));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,f));{let i=0;for(const m of v.split('void main')[0].matchAll(/\bin \w+ ([\w,]+);/g))for(const a of m[1].split(','))gl.bindAttribLocation(p,i++,a)}gl.linkProgram(p);
@@ -388,7 +415,7 @@ function addCar2(n,mx,q,b64){const b=atob(b64),u=new Uint8Array(b.length);for(le
  const join=(id,L)=>{const vn=L.reduce((a,x)=>a+x[2],0),k=L.reduce((a,x)=>a+x[3],0),g=L.reduce((a,x)=>a+x[4],0),a=new ArrayBuffer(vn*16+(k+g)*2),V=new Uint8Array(a,0,vn*16),I=new Uint16Array(a,vn*16);let vo=0,io=0,go=k;for(const[v,ix,c,i,gi,m]of L){V.set(v,vo*16);if(m){const p=new Int16Array(a,vo*16,c*8),e=new Int8Array(a,vo*16,c*16);for(let j=0;j<c;j++){p[j*8]=-p[j*8];e[j*16+8]=-e[j*16+8]}}for(let j=0;j<i+gi;j+=3){const t=j<i?io+j:go+j-i;I[t]=ix[j]+vo;I[t+1]=ix[j+(m?2:1)]+vo;I[t+2]=ix[j+(m?1:2)]+vo}vo+=c;io+=i;go+=gi}XC[id]=[a,mx,0,vn,vn*16,k,g];};
  join(n,[B[0],[...B[0],1],B[1]]);if(B[2])join('rim_'+n,[B[2]])}
 function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=new Promise((y,e)=>{const s=document.createElement('script');s.src='assets/car/'+n+'.js';s.onload=y;s.onerror=()=>{wait[n]=null;s.remove();e(Error('車の読み込みに失敗'))};document.head.append(s)}))}
-function build(){P={};for(const n in SH)P[n]=prog(n);M={};for(const[n,...q]of data.hd)putMesh(n,data.bin,...q);U_.clear();A0=null;buildRest()}
+function build(){P={};for(const n in SH)P[n]=prog(n);M={};for(const[n,...q]of data.hd)putMesh(n,data.bin,...q);U_.clear();A0=null;FI=null;buildRest()}
 // あらい形: 近い点を1つにまとめて、つぶれた面をはぶく。頂点は元の物を使い回す
 const LOW=n=>n==='cart'?.10:n==='stand'?.16:n==='nut'?.13:/^(rub|rim)/.test(n)?.075:/^wing/.test(n)?.09:XCAR[n]?.105:0;
 function low(bin,mx,vo,vn,io,k,c){const p=new Int16Array(bin,vo,vn*8),b=new Int8Array(bin,vo,vn*16),I=new Uint16Array(bin,io,k),q=mx/32767/c,to=new Uint16Array(vn),H=new Map(),o=[];for(let i=0;i<vn;i++){const x=b[i*16+8],y=b[i*16+9],z=b[i*16+10],X=Math.abs(x),Y=Math.abs(y),Z=Math.abs(z),a=X>Y&&X>Z?(x>0?0:1):Y>Z?(y>0?2:3):(z>0?4:5),h=(((Math.round(p[i*8]*q)+99)*200+Math.round(p[i*8+1]*q)+99)*200+Math.round(p[i*8+2]*q)+99)*128+b[i*16+6]*6+a,g=H.get(h);if(g===undefined){H.set(h,i);to[i]=i}else to[i]=g}
@@ -399,7 +426,8 @@ function putMesh(n,bin,mx,vo,vn,io,k,kg=0){const vao=gl.createVertexArray();gl.b
   // 材質の番号はそのまま、影は 0〜1 にしたいので、別の入れ物に分けて渡す
   const s=new Uint8Array(bin,vo,vn*16),f=new Float32Array(vn*2);for(let i=0;i<vn;i++){f[i*2]=s[i*16+6];f[i*2+1]=s[i*16+7]/255}const c=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,c);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);gl.enableVertexAttribArray(pr.ma);gl.vertexAttribPointer(pr.ma,2,gl.FLOAT,false,0,0);M[n]={vao,b:[a,b,c],s:mx,n:k,g:kg,l:lo?lo.length:0}}
 function buildRest(){
- B={dec:dyn(P.decal,[['p',3],['q',4],['c',4]],4*700,true),spr:dyn(P.spr,[['p',3],['t',2],['c',4]],4*6000,true)};
+ B={dec:dyn(P.decal,[['p',3],['q',4],['c',4]],4*700,true),spr:dyn(P.spr,[['p',3],['t',2],['c',4]],4*6000,true),smk:dyn(P.smk,[['p',3],['q',3],['c',4],['e',2]],4*2600,true)};
+ {const v=gl.createVertexArray(),b=gl.createBuffer(),a=[];gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);for(const[o,x,y]of[[0,1,2],[1,2,0],[2,0,1]])for(const e of[0,1])for(const[i,j]of[[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]){const q=[0,0,0];q[o]=e;q[x]=i;q[y]=j;a.push(q[0]*2-1,q[1]*2-1,q[2])}gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);gl.enableVertexAttribArray(P.flm.at.p);gl.vertexAttribPointer(P.flm.at.p,3,gl.FLOAT,false,0,0);B.box=v}
  {const v=gl.createVertexArray(),b=gl.createBuffer();gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);B.full=v}
  {const pr=[[0,.34],[2.62,.34],[2.70,.27],[2.70,.07],[2.80,.0]],a=[],S=112,nm=[[0,1],[.75,.66],[1,0],[.57,.82]];for(let i=0;i<S;i++)for(let k=0;k<4;k++){const v=[[i,k],[i,k+1],[i+1,k],[i+1,k],[i,k+1],[i+1,k+1]];for(const[j,m]of v){const t=j/S*W2,c=Math.cos(t),s=Math.sin(t);a.push(pr[m][0]*c,pr[m][1],pr[m][0]*s,nm[k][0]*c,nm[k][1],nm[k][0]*s)}}
   const v=gl.createVertexArray(),b=gl.createBuffer(),at=P.disc.at;gl.bindVertexArray(v);gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);for(const[n,o]of[['p',0],['n',12]]){gl.enableVertexAttribArray(at[n]);gl.vertexAttribPointer(at[n],3,gl.FLOAT,false,24,o)}B.disc={v,n:a.length/6}}
@@ -446,6 +474,28 @@ const Q12=new Float32Array(12);
 // 画面の方を向く絵。base が真なら足もとが地面につく
 function bill(x,y,z,w,h,n,col,al,base,rot=0){let rx,rz,ux=0,uy=1,uz=0,ry=0;if(base){const l=Math.hypot(cam.R[0],cam.R[2]);rx=cam.R[0]/l;rz=cam.R[2]/l}else{const c=Math.cos(rot),s=Math.sin(rot);rx=cam.R[0]*c+cam.U[0]*s;ry=cam.R[1]*c+cam.U[1]*s;rz=cam.R[2]*c+cam.U[2]*s;ux=cam.U[0]*c-cam.R[0]*s;uy=cam.U[1]*c-cam.R[1]*s;uz=cam.U[2]*c-cam.R[2]*s}
  const y0=base?0:-h/2,y1=base?h:h/2;let i=0;for(const[a,b]of[[-w/2,y0],[w/2,y0],[-w/2,y1],[w/2,y1]]){Q12[i++]=x+rx*a+ux*b;Q12[i++]=y+ry*a+uy*b;Q12[i++]=z+rz*a+uz*b}quad(Q12,n,col,al)}
+// 煙の1つぶ。age は 0〜1、gy は地面の高さ
+function puff(x,y,z,r,col,al,age=.4,seed=0,rot=0,gy=-1e4){const b=B.smk;if(b.n+4>b.max||al<.01)return;const A=b.a,c=Math.cos(rot),s=Math.sin(rot),U=cam.U,V=cam.R;for(const[i,j]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const k=b.n++*b.st;A[k]=x+(V[0]*i+U[0]*j)*r;A[k+1]=y+(V[1]*i+U[1]*j)*r;A[k+2]=z+(V[2]*i+U[2]*j)*r;A[k+3]=i*c-j*s;A[k+4]=i*s+j*c;A[k+5]=seed;A[k+6]=col[0];A[k+7]=col[1];A[k+8]=col[2];A[k+9]=al;A[k+10]=age;A[k+11]=gy}}
+/* マフラーの口。車の形から、後ろの低い所にある金属の管をさがす。なければ、バンパーの下のふちに置く */
+const PIPE={};
+function pipe(b){if(PIPE[b])return PIPE[b];const m=XC[b];if(!m)return[.42,.30,-1.95];const[bin,mx,vo,vn]=m,p=new Int16Array(bin,vo,vn*8),t=new Uint8Array(bin,vo,vn*16),k=mx/32767;let z0=9,zb=9,n=0,x=0,y=0,z=9;for(let i=0;i<vn;i++)z0=Math.min(z0,p[i*8+2]*k);
+ for(let i=0;i<vn;i++){const X=Math.abs(p[i*8]*k),Y=p[i*8+1]*k,Z=p[i*8+2]*k;if(X>.25&&X<.6&&Y>.2&&Y<.5)zb=Math.min(zb,Z);if(t[i*16+6]===3&&Y>.12&&Y<.40&&Z<z0+.16){n++;x+=X;y+=Y;z=Math.min(z,Z)}}
+ return PIPE[b]=n>12&&n<4000?[x/n,y/n,z]:[.42,.31,(zb<0?zb:z0)]}
+/* 車の姿勢から、車の上の点を世界の点にする。炎と粒は、これで車とぴったりいっしょに動く。車体を描く car() と同じ式 */
+function pose(k){const o=at(k.d,k.u,k.h),yw=o[3],y=yw+k.yaw,X=o[0],Y=o[1],Z=o[2],M0=MM.slice(),aw=mat(X,Y,Z,y,k.pitch,k.roll),s=k.sus||0,p=[X+aw.u[0]*s,Y+aw.u[1]*s,Z+aw.u[2]*s],ax=mat(p[0],p[1],p[2],y,k.pitch+(k.bp||0),k.roll+(k.bl||0));MM.set(M0);
+ const w=(x,yy,z)=>[0,1,2].map(i=>p[i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z),sn=Math.sin(yw),cs=Math.cos(yw);
+ // road: 車の上の点を、道のり d、横 u、地面からの高さ h に直す
+ const road=(x,yy,z)=>{const q=w(x,yy,z),a=q[0]-X,b=q[2]-Z,d=k.d+a*sn+b*cs,u=k.u+a*cs-b*sn;return[d,u,Math.max(.02,q[1]-at(d,u,0)[1])]};return{w,road,...ax,yw,pipe:pipe(bodyOf(k.body))}}
+/* 炎を描く。f: {o 口, r,u,b 向き(b は後ろ), L 長さ, R 太さ, k 強さ, dia しま, c [芯,中,外,口もと], blue 口もとの短さ, bend [横,上], seed, g 地面の高さ} */
+function flames(l,t){const p=P.flm,u=p.u;gl.useProgram(p.p);gl.uniformMatrix4fv(u.VP,false,VP);gl.uniform3f(u.uCam,cam.x,cam.y,cam.z);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,T.v);gl.uniform1i(u.tV,5);gl.uniform1f(u.uT,t%97);gl.bindVertexArray(B.box);
+ for(const f of l){if(!seen(f.o[0],f.o[1],f.o[2],3))continue;const w=f.R*3.6;gl.uniform3fv(u.uO,f.o);gl.uniform3fv(u.uR,f.r);gl.uniform3fv(u.uU,f.u);gl.uniform3fv(u.uB,f.b);gl.uniform4f(u.uD,f.L,f.R,w+Math.abs(f.bend[0])*f.L,w+Math.abs(f.bend[1])*f.L);gl.uniform4f(u.uE,f.k,f.blue,f.dia,f.seed);gl.uniform2f(u.uBd,f.bend[0],f.bend[1]);gl.uniform1f(u.uG,f.g);gl.uniform1f(u.uMa,f.ma||4);['uC0','uC1','uC2','uC3'].forEach((n,i)=>gl.uniform3fv(u[n],f.c[i]));gl.drawArrays(gl.TRIANGLES,0,36)}
+ gl.activeTexture(gl.TEXTURE0)}
+/* ショップの見本に使う炎。走っているときと同じ計算で、小さな絵を1枚作る。l は炎の並び。背景は黒で、光として重ねる */
+let FI=null;
+function fire(l,t,w,h){if(!ok||gl.isContextLost())return null;if(!FI||!gl.isFramebuffer(FI.f)){const f=gl.createFramebuffer(),x=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,x);gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0);gl.bindTexture(gl.TEXTURE_2D,null);FI={f,x}}
+ const a0=aw,h0=ah,F0=FAR_;aw=w;ah=h;camera([0,12.2,-27],[0,-.42,-.95],0,3.5);aw=a0;ah=h0;gl.bindFramebuffer(gl.FRAMEBUFFER,FI.f);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);FAR_=1650;flames(l,t);FAR_=F0;const b=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),I=x.createImageData(w,h);for(let y=0;y<h;y++)for(let i=0;i<w;i++){const s=((h-1-y)*w+i)*4,e=(y*w+i)*4,m=Math.max(b[s],b[s+1],b[s+2])/255||1e-3;for(let j=0;j<3;j++)I.data[e+j]=b[s+j]/m;I.data[e+3]=m*255}x.putImageData(I,0,0);return c}
+function smokes(t){const b=B.smk;if(!b.n)return;const p=P.smk;common(p,t);gl.uniform3fv(p.u.uR,cam.R);gl.uniform3fv(p.u.uU,cam.U);if(p.u.uF)gl.uniform3fv(p.u.uF,cam.F);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_3D,T.v);gl.uniform1i(p.u.tV,5);gl.activeTexture(gl.TEXTURE0);up(b);gl.drawElements(gl.TRIANGLES,b.n*1.5,gl.UNSIGNED_SHORT,0)}
 const MM=new Float32Array(16);
 function mat(x,y,z,yaw,pitch,roll,s=1,sx=1){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),cr=Math.cos(roll),sr=Math.sin(roll);
  // 前 = z。roll は前向きの軸、pitch は右向きの軸(正で前が上がる)、yaw は上向きの軸(正で右へ)
@@ -483,6 +533,7 @@ function birds(t,D){const B_=Sky.BIRD[crs];if(!B_)return;const[n,s,c0,c1,h,fl]=B
    quad([x+X*b,y,z+Z*b,mx+X*f,my,mz+Z*f,x-X*b,y,z-Z*b,mx-X*f*.7,my,mz-Z*f*.7],'one',c0);quad([mx+X*f,my,mz+Z*f,tx+X*p,ty,tz+Z*p,mx-X*f*.7,my,mz-Z*f*.7,tx-X*p,ty,tz-Z*p],'one',c1)}
   quad([x+X*s*.42,y+.02,z+Z*s*.42,x+Z*s*.07,y+.04,z-X*s*.07,x-Z*s*.07,y+.04,z+X*s*.07,x-X*s*.46,y,z-Z*s*.46],'one',c0)}}}
 const I16=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+let HEAT=null;
 /* 1コマを描く。v: {D(自分の道のり), t(秒), cam:{pos,look,roll,fov}, cars[], carts[], nuts(d,x) の判定, skids, parts, blur, flash} */
 function frame(v){if(!ok||!W||gl.isContextLost())return;const t=v.t,D=v.camD,L=LOOK[crs];TRI=0;FAR_=1650;ringOn=!!v.ring;D_=v.ring?1e9:D;for(const[i,x]of[[7,T.n],[6,W.k]]){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,x)}gl.activeTexture(gl.TEXTURE0);camera(v.cam.pos,v.cam.look,v.cam.roll,v.cam.fov,v.cam.sh);
  gl.bindFramebuffer(gl.FRAMEBUFFER,FB.a);gl.viewport(0,0,aw,ah);gl.disable(gl.CULL_FACE);gl.depthMask(true);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -516,10 +567,10 @@ function frame(v){if(!ok||!W||gl.isContextLost())return;const t=v.t,D=v.camD,L=L
  const gh=v.cars.filter(k=>(k.al??1)<1);if(gh.length){gl.enable(gl.BLEND);for(const k of gh){car(k);car(k,1)}}
  // 門の横断幕と、けむりや火花
  if(!v.bare)for(const p of W.mesh)if(p.ban){const d=p.d,a=at(d-.55,-12.3,8.1).slice();if(!seen(a[0],a[1],a[2],30))continue;const b=at(d-.55,12.3,8.1);quad([a[0],a[1],a[2],b[0],b[1],b[2],a[0],a[1]+2.6,a[2],b[0],b[1]+2.6,b[2]],p.ban,L.night?[.62,.64,.80]:[.95,.95,.95])}
- if(!v.bare){smoke(t);birds(t,D)}v.parts(bill,quad,at);gl.enable(gl.BLEND);gl.depthMask(false);drawS(0,sb.n,1);
+ if(!v.bare){smoke(t);birds(t,D)}B.smk.n=0;const fx=v.parts(bill,quad,at,puff)||{};gl.enable(gl.BLEND);gl.depthMask(false);smokes(t);if(fx.fl&&fx.fl.length)flames(fx.fl,t);drawS(0,sb.n,1);HEAT=null;if(fx.heat&&LV>0){const q=fx.heat,dx=q[0]-cam.x,dy=q[1]-cam.y,dz=q[2]-cam.z,w=dot([dx,dy,dz],cam.F);if(w>1)HEAT=[(dot([dx,dy,dz],cam.R)*cam.fx/w+cam.sx)*.5+.5,(dot([dx,dy,dz],cam.U)*cam.fy/w+cam.sy)*.5+.5,1.5*cam.fy/w*.5,q[3]]}
  // 仕上げ
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,FB.a);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,FB.b);gl.blitFramebuffer(0,0,aw,ah,0,0,aw,ah,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(B.full);
  const pass=(pr,src,to,x,y,sp)=>{gl.useProgram(pr.p);bindT(pr,'tS',src,0);gl.uniform2f(pr.u.uPx,x,y);if(pr.u.uSp)gl.uniform4f(pr.u.uSp,...sp||[0,0,0,1]);gl.bindFramebuffer(gl.FRAMEBUFFER,to.f);gl.viewport(0,0,to.w,to.h);gl.drawArrays(gl.TRIANGLES,0,3)};
  {const[a,b,c]=FB.q,w=dot(L.dir,cam.F);let sp=null;if(w>.15){const x=dot(L.dir,cam.R)*cam.fx/w+cam.sx,y=dot(L.dir,cam.U)*cam.fy/w+cam.sy,k=clamp((1.5-Math.max(Math.abs(x),Math.abs(y)))/.6,0,1);if(k>0)sp=[x*.5+.5,y*.5+.5,k*(L.night?.5:1.1),aw/ah]}pass(P.brt,FB.t,a,1/aw*Math.max(1,ah/a.h/4),1/ah*Math.max(1,ah/a.h/4));pass(P.blr,a.t,b,1/b.w,0,sp);pass(P.blr,b.t,c,0,1/c.h);gl.viewport(0,0,aw,ah)}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);const p=P.post,S_=Sky.A[crs];gl.useProgram(p.p);bindT(p,'tB',FB.q[2].t,1);gl.uniform3fv(p.u.uGs,S_.gs);gl.uniform3fv(p.u.uGh,S_.gh);gl.uniform1f(p.u.uSt,S_.st);gl.uniform1f(p.u.uBl,S_.bl);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,.5+(c[0]-195)/(VH*aw/ah),1-c[1]/VH);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
-return{level(n){LV=n},set onLost(f){onLost=f},get lv(){return LV},addCourse,needCourse,hasCourse,addCar2,needCar,XCAR,load,boot,useCourse,size,frame,shot,stat:()=>({tri:TRI}),get course(){return crs},at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);const p=P.post,S_=Sky.A[crs];gl.useProgram(p.p);bindT(p,'tB',FB.q[2].t,1);gl.uniform3fv(p.u.uGs,S_.gs);gl.uniform3fv(p.u.uGh,S_.gh);gl.uniform1f(p.u.uSt,S_.st);gl.uniform1f(p.u.uBl,S_.bl);bindT(p,'tS',FB.t,0);const c=v.center||[195,330];gl.uniform2f(p.u.uC0,.5+(c[0]-195)/(VH*aw/ah),1-c[1]/VH);gl.uniform1f(p.u.uB,v.blur);gl.uniform1f(p.u.uAs,aw/ah);gl.uniform1f(p.u.uFl,v.flash||0);gl.uniform1f(p.u.uTm,t%97);gl.uniform4fv(p.u.uHt,HEAT||[0,0,1,0]);if(p.u.tNz)gl.uniform1i(p.u.tNz,7);gl.bindVertexArray(B.full);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindVertexArray(null);gl.depthMask(true)}
+return{level(n){LV=n},set onLost(f){onLost=f},get lv(){return LV},addCourse,needCourse,hasCourse,addCar2,needCar,XCAR,load,boot,useCourse,size,frame,shot,pose,fire,stat:()=>({tri:TRI}),get course(){return crs},at,proj,elev,PAINT,LOOK,get ok(){return ok},get err(){return err},get gl(){return gl}}})();

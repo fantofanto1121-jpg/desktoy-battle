@@ -17,22 +17,23 @@ module.exports=({game,guard})=>{
  async function who(t){const p=String(t||'').split('.');if(p.length!==3)throw err(401,'login');let h,c;try{h=JSON.parse(Buffer.from(p[0],'base64url'));c=JSON.parse(Buffer.from(p[1],'base64url'))}catch{throw err(401,'login')}
   if(Date.now()>certEnd||!Object.hasOwn(certs,h.kid)&&Date.now()>certEnd-3000000){const r=await get(U.certs);if(!r.ok)throw err(503,'down');certs=await r.json();certEnd=Date.now()+3600000}
   const now=Date.now()/1000;if(h.alg!=='RS256'||!Object.hasOwn(certs,h.kid)||!crypto.verify('RSA-SHA256',Buffer.from(p[0]+'.'+p[1]),certs[h.kid],Buffer.from(p[2],'base64url')))throw err(401,'login');
-  if(c.aud!==sa.project_id||c.iss!=='https://securetoken.google.com/'+sa.project_id||!(c.exp>now-30)||!(c.iat<now+300)||typeof c.sub!=='string'||!/^[\w-]{1,128}$/.test(c.sub))throw err(401,'login');return c.sub}
+  if(c.aud!==sa.project_id||c.iss!=='https://securetoken.google.com/'+sa.project_id||!(c.exp>now-30)||!(c.iat<now+300)||typeof c.sub!=='string'||!/^[\w-]{1,128}$/.test(c.sub))throw err(401,'login');return{u:c.sub,mail:typeof c.email==='string'?c.email.slice(0,254):''}}
  const root=()=>`projects/${sa.project_id}/databases/(default)/documents`,doc=(u,g=game)=>`${root()}/saves/${g}_${u}`;
  const api=async(u,o={})=>get(U.fs+'/'+u,{...o,headers:{Authorization:'Bearer '+await access(),'Content-Type':'application/json'}});
- // データベースの画面で、だれの記録か分かるように、名前(とレースのフレンドID)だけは圧縮しないで置く。
- // saves/ゲーム_会員番号 …… 記録の本体。name と id は読める。d(中身)は圧縮したまま
+ // データベースの画面で、だれの記録か分かるように、名前、メールアドレス(とレースのフレンドID)だけは圧縮しないで置く。
+ // メールアドレスは、確かめたログインの印から取る。運営者がデータベースで見るためだけの物で、ゲームやほかの会員には送らない。
+ // saves/ゲーム_会員番号 …… 記録の本体。name と id と mail は読める。d(中身)は圧縮したまま
  // names/名前_会員番号の先頭 …… 名前の一覧。名前を変えると、古いほうを消して作り直す
  const str=v=>({stringValue:String(v??'')}),tagOf=s=>({name:String(s.name||'').slice(0,20)||'名前なし',id:/^\d{4}-\d{4}$/.test(s.id)?s.id:''});
  const list=(u,n,g=game)=>`${root()}/names/${n.replace(/[\/\u0000-\u001f]/g,'-')}_${g}_${u.slice(0,8)}`;
- const listed=(u,k)=>({update:{name:list(u,k.name),fields:{name:str(k.name),id:str(k.id),game:str(game),uid:str(u)}}});
+ const listed=(u,k)=>({update:{name:list(u,k.name),fields:{name:str(k.name),id:str(k.id),mail:str(k.mail),game:str(game),uid:str(u)}}});
  const commit=writes=>api(`${root()}:commit`,{method:'POST',body:JSON.stringify({writes})});
  const cache=new Map(),lock=new Map();   // 会員 -> 最後に保存した記録
- async function load(u){if(cache.has(u))return cache.get(u);const r=await api(doc(u));let d=null;if(r.ok){const j=await r.json(),f=j.fields;d={state:JSON.parse(zlib.gunzipSync(Buffer.from(f.d.bytesValue,'base64'))),meta:JSON.parse(f.m.stringValue),rev:+f.rev.integerValue,t:+f.t.integerValue,ut:j.updateTime,tag:f.name?{name:f.name.stringValue,id:f.id?f.id.stringValue:''}:null}}else if(r.status!==404)throw err(503,'down');
+ async function load(u){if(cache.has(u))return cache.get(u);const r=await api(doc(u));let d=null;if(r.ok){const j=await r.json(),f=j.fields;d={state:JSON.parse(zlib.gunzipSync(Buffer.from(f.d.bytesValue,'base64'))),meta:JSON.parse(f.m.stringValue),rev:+f.rev.integerValue,t:+f.t.integerValue,ut:j.updateTime,tag:f.name?{name:f.name.stringValue,id:f.id?f.id.stringValue:'',mail:f.mail?f.mail.stringValue:''}:null}}else if(r.status!==404)throw err(503,'down');
   keep(u,d);return d}
  const keep=(u,d)=>{cache.delete(u);cache.set(u,d);if(cache.size>400)cache.delete(cache.keys().next().value)};
- async function store(u,d,was){const k=tagOf(d.state),o=was&&was.tag,w=[{update:{name:doc(u),fields:{name:str(k.name),id:str(k.id),d:{bytesValue:zlib.gzipSync(JSON.stringify(d.state)).toString('base64')},m:{stringValue:JSON.stringify(d.meta)},rev:{integerValue:String(d.rev)},t:{integerValue:String(d.t)}}},currentDocument:was?{updateTime:was.ut}:{exists:false}}];
-  if(!o||o.name!==k.name||o.id!==k.id){if(o&&o.name!==k.name)w.push({delete:list(u,o.name)});w.push(listed(u,k))}const r=await commit(w);
+ async function store(u,d,was,mail){const o=was&&was.tag,k={...tagOf(d.state),mail:mail||o&&o.mail||''},w=[{update:{name:doc(u),fields:{name:str(k.name),id:str(k.id),mail:str(k.mail),d:{bytesValue:zlib.gzipSync(JSON.stringify(d.state)).toString('base64')},m:{stringValue:JSON.stringify(d.meta)},rev:{integerValue:String(d.rev)},t:{integerValue:String(d.t)}}},currentDocument:was?{updateTime:was.ut}:{exists:false}}];
+  if(!o||o.name!==k.name||o.id!==k.id||o.mail!==k.mail){if(o&&o.name!==k.name)w.push({delete:list(u,o.name)});w.push(listed(u,k))}const r=await commit(w);
   if(!r.ok){cache.delete(u);if(r.status===409||r.status===400||r.status===404)throw err(409,'again');throw err(503,'down')}d.ut=(await r.json()).writeResults[0].updateTime;d.tag=k;keep(u,d)}
  // 前の形で保存した会員の記録に、名前を書き足す。1回だけ。中身と保存の番号は変えない
  async function addNames(){const mark=`${root()}/system/names_${game}`,m=await api(mark);if(m.ok)return;if(m.status!==404)throw err(503,'down');let pg='',n=0;
@@ -51,16 +52,16 @@ module.exports=({game,guard})=>{
 
  // 同じ会員の保存は、順番に1つずつ
  const turn=(u,f)=>{const p=(lock.get(u)||Promise.resolve()).then(f,f);lock.set(u,p);p.catch(()=>{}).finally(()=>{if(lock.get(u)===p)lock.delete(u)});return p};
- async function act(p,m){const u=await who(m.token);return turn(u,async()=>{const now=Date.now();
+ async function act(p,m){const{u,mail}=await who(m.token);return turn(u,async()=>{const now=Date.now();
   if(p==='/api/load'){cache.delete(u);const d=await load(u);return d?{rev:d.rev,t:d.t,sid:d.meta.sid,state:d.state}:{rev:0}}
   if(p==='/api/leave'){const del=[];let gone='';try{const d=await load(u);gone=d&&d.state.uid||''}catch{}for(const g of['race','cat']){const x=await api(doc(u,g));if(x.ok){const f=(await x.json()).fields;if(f.name)del.push({delete:list(u,f.name.stringValue,g)})}else if(x.status!==404)throw err(503,'down');del.push({delete:doc(u,g)})}
    const r=await commit(del);if(!r.ok)throw err(503,'down');cache.delete(u);if(gone&&handle.onLeave)handle.onLeave(gone);return{ok:1}}
   // 見た目だけの保存。ほかは、サーバーにある記録のまま
-  if(m.look&&typeof m.look==='object'){cache.delete(u);const w=await load(u);if(!w)return{rev:0,why:'none'};if(now-w.t<2000)throw err(429,'wait');const st={...w.state};for(const k of['name','avatar','pic','picOn'])if(Object.hasOwn(st,k)&&Object.hasOwn(m.look,k))st[k]=m.look[k];const g=guard(w,st,now),d={state:g.state,meta:{...g.meta,sid:w.rev===m.rev&&/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:w.rev+1,t:now};await store(u,d,w);return{rev:d.rev,t:now}}
+  if(m.look&&typeof m.look==='object'){cache.delete(u);const w=await load(u);if(!w)return{rev:0,why:'none'};if(now-w.t<2000)throw err(429,'wait');const st={...w.state};for(const k of['name','avatar','pic','picOn'])if(Object.hasOwn(st,k)&&Object.hasOwn(m.look,k))st[k]=m.look[k];const g=guard(w,st,now),d={state:g.state,meta:{...g.meta,sid:w.rev===m.rev&&/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:w.rev+1,t:now};await store(u,d,w,mail);return{rev:d.rev,t:now}}
   let was=await load(u);if(!m.state||typeof m.state!=='object')throw err(400,'bad');const same=()=>was&&m.sid&&was.meta.sid===m.sid||(was?was.rev:0)===m.rev;   // 同じ端末なら、返事を受け取りそこねていても続けて保存できる
   if(!same()){cache.delete(u);was=await load(u);if(!same())return was?{why:'old',rev:was.rev,t:was.t,state:was.state}:{rev:0,why:'none'}}
   if(was&&now-was.t<2000)throw err(429,'wait');
-  const g=guard(was,m.state,now),d={state:g.state,meta:{...g.meta,sid:/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:(was?was.rev:0)+1,t:now};await store(u,d,was);if(g.fixed.length)console.log('記録を直しました',game,g.fixed.join(' '));return g.fixed.length?{why:'fixed',rev:d.rev,t:now,state:g.state}:{rev:d.rev,t:now}})}
+  const g=guard(was,m.state,now),d={state:g.state,meta:{...g.meta,sid:/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:(was?was.rev:0)+1,t:now};await store(u,d,was,mail);if(g.fixed.length)console.log('記録を直しました',game,g.fixed.join(' '));return g.fixed.length?{why:'fixed',rev:d.rev,t:now,state:g.state}:{rev:d.rev,t:now}})}
  const files={'/common/save.js':1,'/common/account.js':1};for(const k in files){const b=fs.readFileSync(path.join(__dirname,path.basename(k)));files[k]={b,gz:zlib.gzipSync(b),tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"'}}
  const hits=new Map();setInterval(()=>hits.clear(),60000).unref();
  // 扱ったら true を返す

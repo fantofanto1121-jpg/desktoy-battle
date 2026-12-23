@@ -38,7 +38,7 @@ function accept(req,sock,onText,onClose){
 
 const rooms=new Map(),clients=new Map();   // 番号 -> 部屋、pid -> {conn, room}
 const send=(pid,m)=>{const c=clients.get(pid);if(c&&c.conn)c.conn.send(m)};
-function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,lv,send,now:Date.now()});rooms.set(code,r);return r}
+function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,lv,lazy:true,send,now:Date.now()});rooms.set(code,r);return r}
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'プレイヤー';
 // 今週のベストタイム。サーバーが計算した結果だけを載せる。月曜 0:00(日本時間)に新しくなる
 let week=0;const bests=Logic.COURSES.map(()=>new Map()),weekOf=t=>Math.floor((t+9*36e5-4*864e5)/6048e5);
@@ -65,6 +65,6 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4)),Logic.level(m.lv)));
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
   else if(m.type==='quickMatch')enter([...rooms.values()].find(r=>r.mode==='match'&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||newRoom('match',4));
-  else if(me.room){me.room.on(pid,m,now);if(m.type==='leave')me.room=null}}});
+  else if(me.room){me.room.on(pid,m,now);if(m.type==='leave'||!me.room.of(pid))me.room=null}}});
 setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;record(r,now)}if(r.closed||r.phase==='lobby'&&now-r.born>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
 server.listen(PORT,()=>console.log('起動しました  http://localhost:'+PORT));

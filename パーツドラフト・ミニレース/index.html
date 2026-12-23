@@ -1038,7 +1038,7 @@ const myCar=()=>Rc.race.cars.find(c=>c.seat===Rc.you);
 /* ---------- レース: 操作 ---------- */
 function give(kind,val){let tick=Math.max(Math.floor(tickView())+1,Rc.race.tick+1,1);const i={seat:Rc.you,tick,kind,n:Rc.sn=(Rc.sn||0)+1,pend:1};if(val!==undefined)i.val=val;while(Rc.race.has(i,1))i.tick++;Rc.race.addInput(i);if(G0.last==='ta')i.pend=0;else Net.send({type:kind,tick:i.tick,val,n:i.n})}
 const shakeB=()=>$('#hB').animate([0,4,-4,4,-4,4,-4,0].map(x=>({transform:`translateX(${x}px)`})),240);
-function boost(){if(!Rc||Rc.shown)return;const me=myCar(),tv=tickView();if(me.fin!==null)return;
+function boost(){if(!Rc||Rc.shown||Rc.hold)return;const me=myCar(),tv=tickView();if(me.fin!==null)return;
  // スタートの合図に合わせると、ロケットスタート
  if(tv<12&&!Rc.dashed){if(tv<-95)return;Rc.dashed=true;if(tv<-13){pop('はやすぎた','次は GO! に合わせて',NL);shakeB();return}give('dash',Math.abs(tv)<=5?2:1);vib(40);return}
  if(tv<0)return;if(performance.now()-(Rc.lastB||0)<100)return;
@@ -1047,7 +1047,7 @@ function steer(v){if(!Rc)return;Rc.want=Math.round(v/10)*10;Rc.knob=v}
 function sendSteer(now){if(!Rc||Rc.shown||tickView()<-4)return;if(Rc.want!==Rc.st&&(now-Rc.steerAt>55||Rc.want===0)){Rc.st=Rc.want;Rc.steerAt=now;if(myCar().fin===null)give('steer',Rc.st)}}
 const ptr={id:null,x0:0,y0:0,t0:0,up:false},keys={};
 const rx=e=>(e.clientX-$('#app').getBoundingClientRect().left)/$('#app').getBoundingClientRect().width*390;
-addEventListener('pointerdown',e=>{if(cur!=='race'||!Rc||Rc.shown||ptr.id!==null||e.target.closest&&e.target.closest('[data-act]'))return;Object.assign(ptr,{id:e.pointerId,x0:rx(e),y0:e.clientY,t0:performance.now(),up:false});steer(0);if($('#hPad'))$('#hPad').style.opacity=1});
+addEventListener('pointerdown',e=>{if(cur!=='race'||!Rc||Rc.shown||Rc.hold&&!Rc.hold.go||ptr.id!==null||e.target.closest&&e.target.closest('[data-act]'))return;Object.assign(ptr,{id:e.pointerId,x0:rx(e),y0:e.clientY,t0:performance.now(),up:false});steer(0);if($('#hPad'))$('#hPad').style.opacity=1});
 addEventListener('pointermove',e=>{if(e.pointerId!==ptr.id||!Rc)return;const x=rx(e),R0=46;let dx=x-ptr.x0;if(Math.abs(dx)>R0+10){ptr.x0=x-Math.sign(dx)*(R0+10);dx=x-ptr.x0}const q=Math.abs(dx)<3?0:Math.sign(dx)*Math.min(1,(Math.abs(dx)-3)/(R0-3));steer(q*100);
  // 上へはじいてもブースト
  if(!ptr.up&&ptr.y0-e.clientY>64&&performance.now()-ptr.t0<260){ptr.up=true;boost()}if(performance.now()-ptr.t0>260&&!ptr.up){ptr.y0=e.clientY;ptr.t0=performance.now()}});
@@ -1066,6 +1066,7 @@ const TRAF=[['carry','wagonr','beetle'],['bus','beetle','fiat500'],['jimny','bus
 const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),cl=(v,a,b)=>v<a?a:v>b?b:v;
 function pop(s,sub='',color=YE,big=0){Rc.pop=Rc.pop.filter(p=>p.t>.12).slice(-2);Rc.pop.push({s,sub,color,big,t:0})}
 function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.lastT)/1000);Rc.lastT=pn;
+ if(Rc.hold&&holdFrame(pn))return;
  if(Rc.slow&&pn-Rc.slow<700)Rc.lag+=dt*Logic.TPS*.72;
  flow(dt);sendSteer(pn);const tv=tickView(),t=Math.max(0,tv);if(t>0)r.runTo(Math.floor(t)+1);const f=t>0?t-Math.floor(t):1,me=myCar(),pos={};
  for(const c of r.cars){const v=Rc.view[c.seat];let d=t>0?c.pd+(c.dist-c.pd)*f:0,u=t>0?c.px+(c.x-c.px)*f:c.x;
@@ -1075,7 +1076,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
   // 最後の守り: どんな理由で位置がずれても、画面の車は、計算の横の速さより 4m/s までしか速く横へ動かない
   if(v.d!==null&&t>0){const m=(Math.abs(c.lx)+4+(c.cut?c.v*1.2:0))*dt;u=v.u+cl(u-v.u,-m,m)}v.d=d;v.u=u;pos[c.seat]=d}
  const order=r.order(),myD=pos[Rc.you],rank=order.indexOf(me)+1;
- watch(me,tv,pn);drawRace(pos,me,dt,tv,f);
+ watch(me,tv,pn);drawRace(pos,me,dt,tv,f);Rc.last=[pos,me,tv,f];
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
  setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
  if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
@@ -1219,7 +1220,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 // 文字を打っている間はキーボードで画面の高さが変わるので、並べなおさない
 function fitApp(){const a=document.activeElement;if(ask.on||document.getElementById('mem')&&!(Acct.gate&&!(a&&a.tagName==='INPUT')))return;if(fitScreen())relayout()}
 // 端末の向きや大きさが変わったら、今の画面を並べなおす
-function relayout(){if(!cur)return;sizeCv();if($('#modal').classList.contains('on'))fitModal();if(cur==='race'&&Rc){const s=Rc.shown;drawHud();Rc.full=undefined;Rc.rank=0;Rc.gapAt=0;Rc.tip='';if(s&&$('#modal').classList.contains('on')&&Rc.rw)resultModal()}
+function relayout(){if(!cur)return;sizeCv();if($('#modal').classList.contains('on'))fitModal();if(cur==='race'&&Rc){const s=Rc.shown;drawHud();if(Rc.hold)Rc.hold.draw=1;Rc.full=undefined;Rc.rank=0;Rc.gapAt=0;Rc.tip='';if(s&&$('#modal').classList.contains('on')&&Rc.rw)resultModal()}
  else if(cur==='draft'&&G0.room&&G0.room.phase==='draft'){draftBase();D.pkey='';drawHead();drawPlayers();if(!D.busy){const d=D.sent,s=D.sel,h=D.hand;draftHand({hand:h,machine:D.machine});D.sent=d;if(d)$('#dCards').innerHTML='';else if(s)selectCard(s.uid);drawFoot()}}
  else if(cur==='settings')drawSettings();else refresh()}
 addEventListener('resize',fitApp);addEventListener('orientationchange',()=>setTimeout(fitApp,300));fitApp();

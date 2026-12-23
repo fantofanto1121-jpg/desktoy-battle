@@ -135,6 +135,19 @@ function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.fil
   owned(p.id).forEach((q,i)=>{const e=Logic.effect(spec([p.id,q])),on=cur&&now[1]===q,yy=y+80+52*i,s=Logic.STATS.filter(k=>e[k]).map(k=>SHORT[k]+(e[k]>0?'+':'')+e[k]).join('  ');b+=`<g class="round" data-act="taSet:${p.id}:${q}">`+R(x+8,yy,W-16,46,12,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(x+18,yy+28.5,q,13.5,on?INK:NL,'start',{D:1})+T(x+W-18,yy+29,s,13,on?INK:WH,'end',{e:sq(s,13,W-88)})+'</g>'})});
  modal(60,h,b+G(170,0,1,closeX(60)),undefined,670)}
 const KD=['boost','steer','dash'];
+/* 試走の一時停止。時計ごと止めるので、タイムも自己ベストの車も進まない。つづけるときは 3 から数えてから動きだす */
+const canHold=()=>cur==='race'&&Rc&&G0.last==='ta'&&!Rc.shown&&!Rc.slow&&myCar().fin===null;
+function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c);
+ modal(262,330,T(195,304,'一時停止',24,WH,'middle',{D:1})+T(195,328,Logic.COURSES[c].name,13,NL,'middle',{w:800})+T(b?120:195,362,'いまのタイム',11.5,NL,'middle',{w:800})+T(b?120:195,388,ftime(t),23,WH,'middle',{D:1})+(b?T(270,362,'自己ベスト',11.5,NL,'middle',{w:800})+T(270,388,ftime(r.t),23,YE,'middle',{D:1}):'')
+  +btn('taRes',44,410,302,52,'つづける','primary',19)+btn('taGo',44,474,302,44,'最初から走る','navy',16)+btn('taBack',44,530,302,44,'試走をやめる','navy',16))}
+function taResume(){const h=Rc&&Rc.hold;if(!h||h.go)return;closeModal();h.go=performance.now();if((Rc.tv||0)<0)h.go-=9e3;if(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)keySteer()}
+// 止まっている間の1コマ。まだ止めておくなら true
+function holdFrame(pn){const h=Rc.hold;if(h.draw&&Rc.last){h.draw=0;const[p,me,tv,f]=Rc.last;drawRace(p,me,0,tv,f);Rc.needle=me.v*6.1;setT('hV',Math.round(me.v*6.1));for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');HUD.tick(me,Rc.rank||1,0);HUD.map(p,pn);setT('hTime',ftime(Math.max(0,tv)/Logic.TPS,1))}Snd.drive(null);
+ if(!h.go){if(!$('#modal').classList.contains('on'))taResume();return true}
+ const n=3-Math.floor((pn-h.go)/700);if(n>0){if(n!==h.n){h.n=n;setT('hCnt',n);Snd.play('count')}return true}
+ setT('hCnt','');Rc.hold=null;if(Rc.tv!==undefined)Rc.startAt=Net.now()-(Rc.tv+Rc.lag)/Logic.TPS*1000;return false}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)taPause();else if(Rc&&Rc.hold)Rc.hold.draw=1});
+addEventListener('keydown',e=>{if(e.repeat||cur!=='race'||!Rc||e.code!=='Escape'&&e.code!=='KeyP')return;if(Rc.hold&&!Rc.hold.go)taResume();else taPause()});
 function taStart(){taOwn();const c=P.taC,r=taRec(),me={seat:1,name:P.name,avatar:P.avatar,flame:P.flame,color:1,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))},ms=[me],inputs=[];if(r.t&&r.p&&r.v===Logic.VER(c)){ms.push({seat:2,name:'自己ベスト',avatar:P.avatar,flame:P.flame,color:2,ghost:true,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(r.p[s])]))});for(const[t,k,v]of r.i||[])inputs.push({seat:2,tick:t,kind:KD[k],...(k?{val:v}:{})})}
  Net.stop();G0.room=null;G0.last='ta';G0.you=1;raceStart({startAt:Net.now()+3600,machines:ms,inputs,course:c,laps:1})}
 function taFinish(){const c=Rc.race.course,me=Rc.race.cars.find(k=>k.seat===1),r=P.ta[c]||{m:0},was=r.v===Logic.VER(c)?r.t:0,m0=r.m||0,m=MEDT[c].filter(t=>me.fin<=t).length,better=!was||me.fin<was||r.v!==Logic.VER(c);add('ta');add('boost',me.fires);add('perfect',me.pads);add('drift',me.drifts);add('trick',me.tricks);add('smash',me.smash);if(better){r.t=me.fin;r.v=Logic.VER(c);r.p=P.taP&&Object.fromEntries(Logic.SLOTS.map(s=>[s,[...P.taP[s]]]));r.i=Rc.race.inputs.filter(i=>i.seat===1&&KD.includes(i.kind)).map(i=>i.kind==='boost'?[i.tick,0]:[i.tick,KD.indexOf(i.kind),i.val]).slice(0,900)}
@@ -153,4 +166,4 @@ function actDepth(k,v){switch(k){
  case'titles':titleModal();return true;case'tSet':P.title=v;save();closeModal();drawGarage();return true;
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
- case'taGo':taStart();return true;case'taBack':goHome('ta');return true}return false}
+ case'pause':taPause();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBack':goHome('ta');return true}return false}

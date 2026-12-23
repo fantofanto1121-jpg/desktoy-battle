@@ -334,7 +334,7 @@ const CR={l:14,h:1.95,w:3.4},CUT=[[804,1026,-23,'moss'],null,[552,768,-23,'canyo
   K.U.push(r4(sd*a));K.Y.push(r4(y))}
  return K});
 // 走りの版。コースの形や車の動きを変えたら上げる。試走の記録とランキングは、版が同じ物だけをくらべる
-const VER=()=>7;
+const VER=()=>8;
 const cutT=(T,d,K)=>{const q=d-K[0],i=q|0;return i>=T.length-1?T[T.length-1]:T[i]+(T[i+1]-T[i])*(q-i)};
 const cutU=(d,course)=>{const K=CUT[course|0];if(!K)return null;d=((d%LAP)+LAP)%LAP;return d<K[0]||d>K[1]?null:cutT(K.U,d,K)};
 const cutY=(d,course)=>{const K=CUT[course|0];if(!K)return 0;d=((d%LAP)+LAP)%LAP;return d<K[0]||d>K[1]?0:cutT(K.Y,d,K)};
@@ -377,6 +377,7 @@ const ground=(d,x,course,cut)=>{const l=((d%LAP)+LAP)%LAP,p=rampAt(COURSES[cours
 const cutF=(l,x,course)=>{const K=CUT[course|0];return!K||l<K.r+CR.l||l<K.m&&Math.abs(x)<=wall(l,course)?0:cutY(l,course)};
 // 飛びだしたとき、何秒で地面に着くか
 const flight=(y,vy,d,v,course,cut,g=GRAV)=>{let n=0;while(n<90){n++;vy-=g*DT;y+=vy*DT;d+=v*DT;if(y<=elev(d,course)+(cut?cutY(d,course):0))break}return r4(n*DT)};
+const TRICK=.24;   // 技を出すのに要る、着地までの残りの秒数
 const roll=(d,n,P=250,F=.42)=>({k:'roll',d,n,P,F}),GIM=[
  [],[],[],[],[],
  [roll(215,'tractor',330,.6),roll(745,'tractor',330,.6)],
@@ -402,8 +403,8 @@ class Race{
  mark(t){if(t<=this.tick&&t<this.dirty)this.dirty=t}
  reset(){this.tick=0;this.dirty=1e9;this.snaps=[];this.gone={};const n=this.machines.filter(m=>!m.ghost).length;this.cars=this.machines.map((m,i)=>{const s=stats(m.parts);return{seat:m.seat,s,m:heavy(m.parts),wing:m.parts.wing&&m.parts.wing.partId,ghost:!!m.ghost,tr:m.parts.tire?m.parts.tire.partId[5]:'n',
    bot:!!m.bot,policy:m.policy||'bot',skill:m.skill??.6,cl:m.lv??1,dist:0,pd:0,v:0,x:m.ghost?0:r4((i-(n-1)/2)*3.6),px:0,st:0,sm:0,tx:0,gauge:1,boost:0,mul:1,od:0,cd:0,down:false,seg:null,fin:null,
-   lx:0,y:elev(0,this.course),py:elev(0,this.course),vy:0,h:0,imp:0,rmp:0,cut:0,wc:false,wet:false,ice:false,back:0,air:0,airT:0,trick:0,gl:-1,gk:'',dr:0,dc:0,de:0,slip:0,spin:0,off:false,mud:false,combo:0,ct:0,best:0,fires:0,pads:0,nuts:0,drifts:0,tricks:0,smash:0,near:0,hits:0,pad:-1,padTick:-999,pp:-1,lc:0,
-   e:{boost:-999,perfect:-999,od:-999,pad:-999,drift:-999,near:-999,trick:-999,jump:-999,land:-999,hit:-999,smash:-999,slip:-999,nut:-999,bump:-999,dash:-999,combo:-999,gim:-999,gpass:-999},lv:0}})}
+   lx:0,y:elev(0,this.course),py:elev(0,this.course),vy:0,h:0,imp:0,rmp:0,cut:0,wc:false,wet:false,ice:false,back:0,air:0,airT:0,trick:0,tt:0,gl:-1,gk:'',dr:0,dc:0,de:0,slip:0,spin:0,off:false,mud:false,combo:0,ct:0,best:0,fires:0,pads:0,nuts:0,drifts:0,tricks:0,smash:0,near:0,hits:0,pad:-1,padTick:-999,pp:-1,lc:0,
+   e:{boost:-999,perfect:-999,od:-999,pad:-999,drift:-999,near:-999,trick:-999,nice:-999,jump:-999,land:-999,hit:-999,smash:-999,slip:-999,nut:-999,bump:-999,dash:-999,combo:-999,gim:-999,gpass:-999},lv:0}})}
  snap(){this.snaps.push({tick:this.tick,gone:{...this.gone},cars:this.cars.map(c=>({...c,e:{...c.e}}))});if(this.snaps.length>40)this.snaps.shift()}
  // 遅れて届いた操作は、その時点まで戻して計算しなおす。いくつ届いても、しなおすのは次に進めるときの1回だけ(重い端末と、サーバーのため)
  redo(tick){if(tick>this.tick)return;if(tick<=0)this.snaps=[];const t=this.tick;while(this.snaps.length&&this.snaps[this.snaps.length-1].tick>=tick)this.snaps.pop();const s=this.snaps[this.snaps.length-1];
@@ -421,7 +422,8 @@ class Race{
  style(c,kind,g=.25){c.e[kind]=this.tick;c.combo++;c.ct=4.5;c.e.combo=this.tick;if(c.combo>c.best)c.best=c.combo;c.gauge=Math.min(5,r4(c.gauge+g+Math.min(.3,.05*c.combo)))}
  crash(c,k){c.v=r4(c.v*Math.min(.95,k*(1+.12*c.m)));c.e.hit=this.tick;c.combo=0;c.ct=0;c.boost=0;c.spin=.7;c.dr=0;c.dc=0;c.slip=0;c.hits++}
  fire(c){if(c.fin!==null)return false;const t=this.tick;
-  if(c.air>0){if(c.trick||c.airT<.4||c.air<.12)return false;c.trick=1;c.tricks++;c.e.trick=t;return true}
+  // 技: 着地までに回りきれる時間が残っているときだけ出せる。tt は回りきるまでの秒数
+  if(c.air>0){if(c.trick||c.airT<.4||c.air<TRICK)return false;c.trick=1;c.tt=r4(Math.min(.55,c.air*.85));c.tricks++;c.e.trick=t;return true}
   if(c.spin>.35||c.gauge<1)return false;const pad=t-c.padTick<8&&c.padTick>0&&c.pp!==c.pad;c.fires++;c.e.boost=t;
   if(c.gauge>=4.99){c.gauge=0;c.od=r4(4+1.5*c.back);this.push(c,1.5,c.od);c.e.od=t;return true}
   c.gauge=r4(c.gauge-1);this.push(c,pad?1.45:1.3,pad?2:1.5);if(pad){c.pp=c.pad;c.pads++;this.style(c,'perfect',.3)}return true}
@@ -445,7 +447,7 @@ class Race{
   if(c.cut)s=lim(s+cutK(c.dist,k,this.course)*c.v*c.v*(.36-.022*c.s.grip)/(9+.7*c.s.grip),-1,1);else if(sharp&&!c.wc&&sk>.5&&c.v>24&&Math.abs(c.x)<6.6*hs)s=dir*lim(.62+(c.tx-c.x)*dir*.12,.32,1);else s=lim(s+k*c.v*c.v*(.36-.022*c.s.grip)/(9+.7*c.s.grip),-1,1);
   c.st=Math.round(s*100);
   const luck=mix(t>>4,c.seat,this.seed,7)%100/100;
-  if(c.air>0){if(!c.trick&&c.airT>.5&&c.air<c.airT*.5&&luck<sk*.9)this.fire(c)}
+  if(c.air>0){if(!c.trick&&c.airT>.5&&c.air<c.airT*.75&&luck<sk*.9)this.fire(c)}
   else if(c.gauge>=4.99){if(!sharp||sk<.5)this.fire(c)}
   else if(c.gauge>=1&&c.pp!==c.pad&&t-c.padTick<4&&c.padTick>0&&luck<sk)this.fire(c);
   else if(c.gauge>=1.2+sk*2.4&&c.boost<=0&&!sharp&&luck<.12)this.fire(c)}
@@ -498,12 +500,14 @@ class Race{
    c.pd=c.dist;c.dist=r4(c.dist+c.v*DT/(1-k*c.x));if(c.cut){const a=cutU(c.pd,CI),b=cutU(c.dist,CI);if(a!==null&&b!==null)c.x=r4(c.x+b-a)}
    if(c.fin===null&&c.dist>=this.total){c.fin=r4((t-1+(this.total-c.pd)/(c.dist-c.pd))*DT);c.bot=true}
    // ジャンプと技
+   // 着地していて、技も回りきっていたら、成功にする
    {const GV=gravOf(c.m);c.py=c.y;const g1=ground(c.dist,c.x,CI,c.cut),g0=elev(c.dist,CI);
     if(fly){c.vy=r4(c.vy-GV*DT);c.y=r4(c.y+c.vy*DT);c.air=r4(Math.max(DT,c.air-DT));
-     if(c.y<=g1){const bf=q=>elev(q,CI)+(c.cut?cutF(((q%LAP)+LAP)%LAP,c.x,CI):0),sl=(bf(c.dist+1)-bf(c.dist-1))/2*c.v;c.imp=r4(Math.max(0,sl-c.vy));c.y=r4(g1);c.vy=r4(sl);c.air=0;c.e.land=t;if(c.trick){this.push(c,1.32,1.4);this.style(c,'land',.5)}c.trick=0}}
+     if(c.y<=g1){const bf=q=>elev(q,CI)+(c.cut?cutF(((q%LAP)+LAP)%LAP,c.x,CI):0),sl=(bf(c.dist+1)-bf(c.dist-1))/2*c.v;c.imp=r4(Math.max(0,sl-c.vy));c.y=r4(g1);c.vy=r4(sl);c.air=0;c.e.land=t}}
     else{const y=c.y+c.vy*DT-GV*DT*DT/2;let up=false;
-     if(y>g1+.015&&c.v>14){const T=flight(y,Math.min(HOP,c.vy)*(1-.08*c.m)-GV*DT,c.dist,c.v,CI,c.cut,GV);if(T>=.22){up=true;{const K=CUT[CI],l=c.dist%LAP;c.rmp=c.cut?+(l<K.r+CR.l+6||l>=K.p&&l<K.p+6||l>=K.e):c.y-elev(c.pd,CI)>.5?1:0}c.vy=r4(Math.min(HOP,c.vy)*(1-.08*c.m)-GV*DT);c.y=r4(y);c.air=c.airT=T;c.trick=0;c.e.jump=t;c.dr=0;c.dc=0;if(c.rmp){c.v=r4(c.v*1.03);this.push(c,1.22,1.1)}}}
+     if(y>g1+.015&&c.v>14){const T=flight(y,Math.min(HOP,c.vy)*(1-.08*c.m)-GV*DT,c.dist,c.v/(1-k*c.x),CI,c.cut,GV);if(T>=.22){up=true;{const K=CUT[CI],l=c.dist%LAP;c.rmp=c.cut?+(l<K.r+CR.l+6||l>=K.p&&l<K.p+6||l>=K.e):c.y-elev(c.pd,CI)>.5?1:0}c.vy=r4(Math.min(HOP,c.vy)*(1-.08*c.m)-GV*DT);c.y=r4(y);c.air=c.airT=T;c.trick=0;c.e.jump=t;c.dr=0;c.dc=0;if(c.rmp){c.v=r4(c.v*1.03);this.push(c,1.22,1.1)}}}
      if(!up){c.vy=r4((g1-c.y)/DT);c.y=r4(g1)}}
+    if(c.trick&&c.air<=0&&(t-c.e.trick)*DT>=c.tt){c.trick=0;c.e.nice=t;this.push(c,1.32,1.4);this.style(c,'land',.5)}
     c.h=r4(Math.max(0,c.y-g0))}
    const d1=c.dist%LAP,cross=q=>d<=d1?d<q&&d1>=q:q>d||q<=d1;
    if(!fly)for(const p of th.nuts)if(cross(p.d)&&Math.abs(c.x-p.x)<1.9&&(!p.c||c.cut)){c.nuts++;c.e.nut=t;c.gauge=Math.min(5,r4(c.gauge+.4+.3*c.back))}
@@ -622,7 +626,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.resAt=now;if(this.mode!=='private')this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,CUT,VER,cutU,cutY,cutF,cutK,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,LEVELS,level,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,CUT,VER,cutU,cutY,cutF,cutK,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,LEVELS,level,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -1004,7 +1008,7 @@ function boost(){if(!Rc||Rc.shown)return;const me=myCar(),tv=tickView();if(me.fi
  // スタートの合図に合わせると、ロケットスタート
  if(tv<12&&!Rc.dashed){if(tv<-95)return;Rc.dashed=true;if(tv<-13){pop('はやすぎた','次は GO! に合わせて',NL);shakeB();return}give('dash',Math.abs(tv)<=5?2:1);vib(40);return}
  if(tv<0)return;if(performance.now()-(Rc.lastB||0)<100)return;
- if(me.air<=0&&me.gauge<1||me.air>0&&me.trick||me.spin>.35){shakeB();return}Rc.lastB=performance.now();give('boost');vib(30)}
+ if(me.air<=0&&me.gauge<1||me.air>0&&(me.trick||me.airT<.4||me.air<Logic.TRICK)||me.spin>.35){shakeB();return}Rc.lastB=performance.now();give('boost');vib(30)}
 function steer(v){if(!Rc)return;Rc.want=Math.round(v/10)*10;Rc.knob=v}
 function sendSteer(now){if(!Rc||Rc.shown||tickView()<-4)return;if(Rc.want!==Rc.st&&(now-Rc.steerAt>55||Rc.want===0)){Rc.st=Rc.want;Rc.steerAt=now;if(myCar().fin===null)give('steer',Rc.st)}}
 const ptr={id:null,x0:0,y0:0,t0:0,up:false},keys={};
@@ -1053,7 +1057,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  Rc.fps.push(dt);if(Rc.fps.length>=40){const a=Rc.fps.sort((a,b)=>a-b)[20];Rc.fps=[];tune(a*1000,22.5)}}
 const g0=(a,b)=>a.dist>b.dist?b.v:a.v;
 function tips(me,tv,pn){if(P.stat.races>3||me.fin!==null){if(Rc.tip)setS('hTip','opacity',0);return}const T0=Rc.tipN||(Rc.tipN={});let k='';const sg=Logic.curv(me.dist+me.v*.9,Rc.race.course);
- if(tv<-95)k='';else if(tv<-6)k='dash';else if(Rc.tip&&pn-Rc.tipAt<2800)k=Rc.tip;else if((T0.steer|0)<1&&tv>20)k='steer';else if(me.air>0&&(T0.trick|0)<3)k='trick';else if(Math.abs(sg)>.006&&(T0.drift|0)<3)k='drift';else if(me.gauge>=2&&me.boost<=0&&(T0.boost|0)<3&&tv>150)k='boost';
+ if(tv<-95)k='';else if(tv<-6)k='dash';else if(Rc.tip&&pn-Rc.tipAt<2800)k=Rc.tip;else if((T0.steer|0)<1&&tv>20)k='steer';else if(me.air>Logic.TRICK&&(T0.trick|0)<3)k='trick';else if(Math.abs(sg)>.006&&(T0.drift|0)<3)k='drift';else if(me.gauge>=2&&me.boost<=0&&(T0.boost|0)<3&&tv>150)k='boost';
  if(k!==Rc.tip){Rc.tip=k;Rc.tipAt=pn;T0[k]=(T0[k]|0)+1;if(k)tipBox(k==='dash'?'GO! に合わせてボタンで、ロケットスタート':TIPS.find(t=>t[0]===k)[1]);$('#hTip').style.opacity=k?1:0}}
 // 自分の車に起きたことを見つけて、音と文字を出す
 function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=k=>{const t=me.e[k];if(t>0&&now-t<9&&L[k]!==t){L[k]=t;return true}return false};
@@ -1067,7 +1071,8 @@ function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=
  if(!!me.cut!==!!L.cut){L.cut=me.cut;if(me.cut){pop('近道!',cb,YE);Snd.play('pad');vib(20)}}
  if(hit('jump')){Snd.play('jump');vib(15)}
  if(hit('trick')){Rc.trickDir=Rc.st<0?-1:1;Snd.play('trick')}
- if(hit('land')){Rc.shake=Math.max(Rc.shake,cl(me.imp*.07,.15,.8));Snd.play('land');vib(35);if(me.trick===0&&me.e.trick>=me.e.jump){pop('ナイストリック!',cb,YE);Snd.play('perfect');Rc.kick=.9}}
+ if(hit('land')){Rc.shake=Math.max(Rc.shake,cl(me.imp*.07,.15,.8));Snd.play('land');vib(35)}
+ if(hit('nice')){pop('ナイストリック!',cb,YE);Snd.play('perfect');Rc.kick=.9}
  if(hit('nut')){Snd.play('nut');Rc.nutT=pn}
  const gt=me.e.gim;if(gt>0&&now-gt<9){if(L.gk!==me.gk||gt-L.gt>25){const q=GIM.SAY[me.gk],n=(L['n_'+me.gk]=(L['n_'+me.gk]|0)+1);if(q&&me.od<=0||q&&q[2])pop(q[0],q[2]&&cb?cb:n===1?q[1]:'',q[2]?YE:WH);if(me.gk==='star'){const i=me.gl%20,g=Logic.GIM[r.course][i],a=g&&Logic.gimAt(g,i,now,r.course,r.seed);if(a)(r.taken=r.taken||{})[i+'_'+a.n]=1}if(q&&q[2]){Snd.play(me.gk==='stream'?'pad':'perfect');Rc.kick=me.gk==='stream'?.3:.9;vib(20)}else if(me.gk==='wave'){Snd.play('splash');Rc.shake=Math.max(Rc.shake,.5);vib([30,20,30])}else if(me.gk==='red')Snd.play('skid')}L.gk=me.gk;L.gt=gt}
  if(hit('smash')){pop('ドカン!',me.smash+'台目',ORL);Snd.play('smash');Rc.shake=.8;Rc.flash=.25;vib([50,20,40])}
@@ -1086,7 +1091,7 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
   const gs=cl(Math.atan2(Logic.ground(d+1.5,v.u,CN,c.cut)-Logic.ground(d-1.5,v.u,CN,c.cut),3),-.3,.3),tg=fly?cl(Math.atan2(c.vy,Math.max(12,c.v))*.8,-.34,.30):gs;v.tilt=ease(v.tilt??tg,tg,fly?4.5:22,dt);
   if(dt>0){const vy=c.vy,vv=c.v,g=Math.max(dt,.008),ay=fly?-Logic.GRAV:cl((vy-(v.vy0??vy))/g,-60,90),ax=cl((vv-(v.v0??vv))/g,-40,30);v.vy0=vy;v.v0=vv;let s=v.sus||0,w=v.sv||0;if(!fly&&v.fl0){w-=cl(c.imp*.24*(1+.25*c.m),0,2.6);v.dive=-cl(c.imp*.012,0,.12)}v.fl0=fly;for(let n=Math.ceil(dt/.012),e=dt/n,i=0;i<n;i++){w+=(-190*s-15*w-(fly?-7:ay*.16))*e;s+=w*e}v.sus=cl(s,-.17,.13);v.sv=w;v.dive=ease(v.dive||0,cl(ax*.0042,-.07,.05),7,dt);v.lean=ease(v.lean||0,cl(-(c.lx-(v.lx0??c.lx))/g*.0009-v.steer*.035*run,-.08,.08),8,dt);v.lx0=c.lx}
   {const a=c.cut?Logic.cutU(d,CN):null,b=c.cut?Logic.cutU(d+2,CN):null;v.cy=ease(v.cy||0,a!==null&&b!==null?Math.atan2(b-a,2):0,9,dt)}
-  let yaw=v.yaw+v.cy;if(fly){const q=cl(1-Math.max(0,c.air+(1-f)*Logic.DT)/c.airT,0,1);if(c.trick){const q0=cl((c.e.trick-c.e.jump)/30/c.airT,0,.9),w=cl((q-q0)/Math.max(.12,.92-q0),0,1),e=Logic.smooth(w),di=c.seat===Rc.you?(Rc.trickDir||1):(c.seat&1?1:-1);if(Logic.mix(c.e.trick,c.seat)&1)rl=e*Math.PI*2*di;else yaw+=e*Math.PI*2*di}}
+  let yaw=v.yaw+v.cy;if(c.trick){const e=Logic.smooth(cl((r.tick-1+f-c.e.trick)*Logic.DT/c.tt,0,1)),di=c.seat===Rc.you?(Rc.trickDir||1):(c.seat&1?1:-1);if(Logic.mix(c.e.trick,c.seat)&1)rl=e*Math.PI*2*di;else yaw+=e*Math.PI*2*di}
   if(c.spin>0)yaw+=(1-Logic.smooth(1-c.spin/.7))*Math.PI*2*(c.seat&1?1:-1);
   const gr=c.cut?'rough':Logic.surf(d,CN),jit=fly?0:run*(c.off||c.mud||c.cut?.045:gr==='dirt'?.024:.010);v.sus+=Math.sin(time*.047+v.ph)*jit*.6;const al=v.ghost?.42:1;
   const k={d,u:v.u,bh,h:Math.max(Math.min(0,bh),h),yaw,sus:v.sus,bp:v.dive+v.pitch,bl:v.lean-(c.dr?c.dr*.045:0),pitch:v.tilt+pt,roll:rl+v.roll+Math.sin(time*.031+v.ph*3)*jit*.5,body:v.parts.body.partId,tire:v.parts.tire.partId,wing:v.parts.wing.partId,color:v.color,spin:v.spin,steer:v.steer,al,br:c.off||c.spin>0||c.dr?1:0,c,v};cars.push(k);

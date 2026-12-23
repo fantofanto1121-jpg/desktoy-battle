@@ -23,8 +23,14 @@ const Acct=(()=>{
  const say=e=>(WORDS.find(w=>w[0].test(e.message))||[0,'うまくつながりませんでした。もう一度お試しください'])[1];
 
  /* 打ちこむ窓。縮めていない大きさで、画面の上のほうに出す */
- let box=null;
+ let box=null,gate=false,seen=false;
+ const FLAG={set(){try{localStorage.setItem(C.first,'1')}catch{}},del(){try{localStorage.removeItem(C.first)}catch{}},get on(){try{return localStorage.getItem(C.first)==='1'}catch{return false}}};
  function close(){if(box){if(document.activeElement)document.activeElement.blur();box.remove();box=null}}
+ // 終わったとき。はじめての登録画面では、会員になるまで閉じない
+ function done(){if(gate&&!me)return open('in');if(gate){gate=false;FLAG.del()}close()}
+ const pass=()=>{gate=false;close()};
+ /* はじめて開いた人には、会員登録かログインをしてもらう。サーバーに会員の設定がないときだけ、そのまま遊べる */
+ async function first(){if(me){FLAG.del();return}await Promise.race([config(),new Promise(f=>setTimeout(f,4000))]);if(conf&&!conf.on&&!conf.off)return;gate=true;while(!C.shown())await new Promise(f=>setTimeout(f,60));open('up');await config();if(gate&&!conf.on&&!conf.off)pass()}
  function css(){if(document.getElementById('memCss'))return;const t=C.theme,s=document.createElement('style');s.id='memCss';s.textContent=`
 #mem{position:fixed;inset:0;z-index:7500;overflow-y:auto;background:${t.shade};padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));font:700 15px/1.6 ${t.font};color:${t.ink};touch-action:pan-y}
 #mem form{box-sizing:border-box;max-width:480px;margin:0 auto;background:${t.card};border-radius:22px;padding:18px 20px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
@@ -39,20 +45,51 @@ const Acct=(()=>{
 #mem button.sub{background:${t.sub};color:${t.subInk}}
 #mem button.bad{background:${t.bad};color:#fff}
 #mem button.ln{display:block;width:100%;height:40px;margin-top:4px;background:none;color:${t.link};font-size:13.5px;text-decoration:underline}
-#mem button:disabled{opacity:.55}`;document.head.append(s)}
+#mem button:disabled{opacity:.55}
+#mem.gate{background:${t.gate||t.shade};display:flex;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:12px}
+#mem.gate.new{animation:memIn 320ms ease-out}
+@keyframes memIn{from{opacity:0}}
+#mem.gate .in{margin:auto;display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,64px);width:100%;max-width:1080px}
+#mem.gate .art{flex:1 1 0;min-width:0;text-align:center}
+#mem.gate .art img{display:block;width:100%;height:auto}
+#mem.gate .art .car{width:92%;margin:2% auto 0}
+#mem.gate .art b{display:block;margin-top:3%;font-size:clamp(14px,1.9vw,21px);line-height:1.5;font-weight:inherit;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+#mem.gate form{flex:0 0 clamp(330px,44vw,440px);margin:0;border:2px solid ${t.line};padding:14px 18px 10px}
+#mem .tb{display:flex;gap:4px;background:${t.field};border-radius:16px;padding:4px;margin-bottom:8px}
+#mem .tb button{height:40px;border-radius:12px;font-size:15px;background:none;color:${t.mute}}
+#mem .tb button.on{background:${t.sub};color:${t.subInk}}
+#mem.gate .pw{position:relative}#mem.gate .pw input{padding-right:76px}
+#mem.gate .pw button{position:absolute;right:2px;top:2px;width:70px;height:42px;background:none;color:${t.link};font-size:13px}
+#mem.gate p{font-size:12px;line-height:1.5;margin:8px 2px 0}
+#mem.gate .er{margin:3px 2px;line-height:1.45}#mem.gate .er.ok{color:${t.link}}
+#mem.gate .rw button{height:50px;font-size:17px}
+#mem.gate .ft{display:flex;gap:6px}#mem.gate button.ln{margin-top:2px;font-size:12.5px;height:38px}
+@media(max-height:460px){#mem.gate form{padding:10px 16px 4px}#mem.gate .tb button{height:34px}#mem.gate .tb{margin-bottom:4px}#mem.gate label{margin:3px 2px 1px;line-height:1.4}#mem.gate input{height:42px}#mem.gate .pw button{height:38px}#mem.gate .rw button{height:46px}#mem.gate p{margin-top:6px;line-height:1.4}#mem.gate button.ln{height:32px;margin-top:0}#mem.gate .er{min-height:20px;margin:2px}#mem.gate .lw{max-height:calc(100vh - 150px)}}
+@media(min-height:640px) and (min-width:900px){#mem.gate form{flex-basis:500px;padding:22px 26px 14px}#mem.gate .tb button{height:48px;font-size:17px}#mem.gate label{font-size:15px;margin-top:10px}#mem.gate input{height:56px;font-size:19px}#mem.gate .pw button{height:52px;font-size:15px}#mem.gate .rw button{height:60px;font-size:20px}#mem.gate p,#mem.gate button.ln{font-size:14px}#mem.gate .er{font-size:15px;margin:6px 2px}}
+#mem .lw{max-height:min(56vh,440px);overflow-y:auto;touch-action:pan-y;font-size:13px;line-height:1.7;margin:6px 0 10px;user-select:text}
+#mem .lw h3{font-size:16px;margin:14px 0 4px;color:${t.link};font-weight:inherit}#mem .lw h4{font-size:13.5px;margin:10px 0 2px;font-weight:inherit}#mem .lw div{color:${t.mute}}`;document.head.append(s)}
  const FORM={up:['会員登録','登録すると、ゲームの記録がサーバーに自動で保存され、ほかの端末でも続きから遊べます。',1,1,'登録する'],in:['ログイン','登録したメールアドレスとパスワードを入れてください。',1,1,'ログイン'],re:['パスワードを忘れたとき','登録したメールアドレスに、新しいパスワードを決めるためのメールを送ります。',1,0,'メールを送る'],del:['会員をやめる','会員の登録と、サーバーにある2つのゲームの記録を消します。元には戻せません。この端末の記録は残ります。',0,1,'消してやめる']};
  const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ // はじめての画面の中身
+ const GATE=(k,F)=>(k==='re'?`<h2>${F[0]}</h2><p style="margin:0 2px 4px">${F[1]}</p>`:`<div class="tb"><button type="button" data-x="up" class="${k==='up'?'on':''}">はじめて登録</button><button type="button" data-x="in" class="${k==='in'?'on':''}">会員の人はこちら</button></div>`)
+  +`<label for="memE">メールアドレス</label><input id="memE" type="email" name="email" autocomplete="${k==='up'?'email':'username'}" autocapitalize="none" spellcheck="false">`
+  +(F[3]?`<label for="memP">パスワード${k==='up'?'(8文字以上)':''}</label><div class="pw"><input id="memP" type="password" name="password" autocomplete="${k==='up'?'new-password':'current-password'}"><button type="button" data-x="see">見せる</button></div>`:'')
+  +`<div class="er" role="alert"></div><div class="rw">${k==='re'?'<button type="button" class="sub" data-x="in">もどる</button>':''}<button>${k==='up'?'登録してはじめる':k==='in'?'ログインしてはじめる':F[4]}</button></div>`
+  +(k==='up'?'<p>13さいより下の人は、おうちの人に登録してもらってください。登録の情報は、GoogleのFirebaseが預かります。</p>':'')
+  +`<div class="ft">${k==='in'?'<button type="button" class="ln" data-x="re">パスワードを忘れたとき</button>':''}<button type="button" class="ln" data-x="law">利用規約とプライバシー</button></div>`;
+ const LAW=()=>`<h2>利用規約とプライバシー</h2><div class="lw">${C.legal.map(([s,k])=>k==='h'?`<h3>${esc(s)}</h3>`:k==='t'?`<h4>${esc(s)}</h4>`:`<div>${esc(s)}</div>`).join('')}</div><div class="rw"><button type="button" data-x="up">もどる</button></div>`;
  async function open(k){css();close();const F=FORM[k],b=box=document.createElement('div');b.id='mem';
+  if(gate){b.className='gate'+(seen?'':' new');seen=true;b.innerHTML=`<div class="in"><div class="art">${C.art}</div><form novalidate>${k==='law'?LAW():GATE(k,F)}</form></div>`}else
   b.innerHTML=`<form novalidate><h2>${F[0]}</h2><p>${F[1]}</p>${F[2]?`<label for="memE">メールアドレス</label><input id="memE" type="email" name="email" autocomplete="${k==='up'?'email':'username'}" autocapitalize="none" spellcheck="false">`:`<input type="email" name="email" autocomplete="username" value="${esc(me&&me.email||'')}" hidden>`}${F[3]?`<label for="memP">パスワード${k==='up'?'(8文字以上)':''}</label><input id="memP" type="password" name="password" autocomplete="${k==='up'?'new-password':'current-password'}">`:''}<div class="er" role="alert"></div>${k==='up'?'<p>13さいより下の人は、おうちの人に登録してもらってください。メールアドレスとパスワードは、GoogleのFirebaseが預かります。</p>':''}<div class="rw"><button type="button" class="sub" data-x="close">やめる</button><button class="${k==='del'?'bad':''}">${F[4]}</button></div>${k==='up'?'<button type="button" class="ln" data-x="in">もう会員の人はこちら</button>':k==='in'?'<button type="button" class="ln" data-x="re">パスワードを忘れたとき</button>':''}</form>`;
   document.body.append(b);for(const n of['pointerdown','pointerup','touchstart','touchend','click','keydown'])b.addEventListener(n,e=>e.stopPropagation());const er=b.querySelector('.er'),go=b.querySelector('.rw button:last-child'),E=b.querySelector('#memE'),W=b.querySelector('#memP');
-  b.onclick=e=>{const x=e.target.dataset&&e.target.dataset.x;if(x==='close')close();else if(x)open(x)};(E||W).focus();
-  b.querySelector('form').onsubmit=async e=>{e.preventDefault();if(go.disabled)return;er.textContent='';const email=E?E.value.trim():'',password=W?W.value:'';if(E&&!/^\S+@\S+\.\S+$/.test(email)){er.textContent='メールアドレスを入れてください';return}if(W&&password.length<(k==='up'?8:1)){er.textContent=k==='up'?'パスワードは8文字以上にしてください':'パスワードを入れてください';return}
-   go.disabled=true;try{await config();if(!conf.on){er.textContent='会員登録は、まだ準備中です';return}
-    if(k==='re'){await id('sendOobCode',{requestType:'PASSWORD_RESET',email}).catch(e=>{if(!/NOT_FOUND/.test(e.message))throw e});close();C.toast('メールを送りました');return}
+  b.onclick=e=>{const x=e.target.dataset&&e.target.dataset.x;if(x==='close')done();else if(x==='see'){const v=W.type==='password';W.type=v?'text':'password';e.target.textContent=v?'かくす':'見せる'}else if(x){const v=E&&E.value;open(x);const n=box.querySelector('#memE');if(v&&n)n.value=v}};if(k==='law'){b.querySelector('form').onsubmit=e=>e.preventDefault();return}if(!gate)(E||W).focus();
+  b.querySelector('form').onsubmit=async e=>{e.preventDefault();if(go.disabled)return;er.textContent='';er.classList.remove('ok');const email=E?E.value.trim():'',password=W?W.value:'';if(E&&!/^\S+@\S+\.\S+$/.test(email)){er.textContent='メールアドレスを入れてください';return}if(W&&password.length<(k==='up'?8:1)){er.textContent=k==='up'?'パスワードは8文字以上にしてください':'パスワードを入れてください';return}
+   go.disabled=true;try{await config();if(!conf.on){if(gate&&!conf.off)pass();else er.textContent=gate?'サーバーにつながりません。通信を確かめて、もう一度押してください':'会員登録は、まだ準備中です';return}
+    if(k==='re'){await id('sendOobCode',{requestType:'PASSWORD_RESET',email}).catch(e=>{if(!/NOT_FOUND/.test(e.message))throw e});if(gate){er.classList.add('ok');er.textContent='メールを送りました。新しいパスワードを決めてから、ログインしてください'}else{close();C.toast('メールを送りました')}return}
     if(k==='del'){const r=await id('signInWithPassword',{email:me.email,password,returnSecureToken:true});await post('leave',{token:r.idToken});await id('delete',{idToken:r.idToken});me=null;tok='';keep();close();C.toast('会員をやめました');return}
     const r=await id(k==='up'?'signUp':'signInWithPassword',{email,password,returnSecureToken:true}),m=took(r);if(!m.email)m.email=email;const had=k==='in'?await post('load',{token:r.idToken}):{rev:0};if(box!==b)return;
-    if(had.state){ask(m,had);return}me=m;sent='';keep();close();const ok=await sync(true);C.toast(ok?(k==='up'?'会員登録ができました':'ログインしました'):'ログインしました。記録はあとで保存します')}
-   catch(e){er.textContent=say(e)}finally{go.disabled=false}}}
+    if(had.state){if(gate){me=m;done();take(had,'会員の記録を読み込みました')}else ask(m,had);return}me=m;sent='';keep();done();const ok=await sync(true);C.toast(ok?(k==='up'?'会員登録ができました':'ログインしました'):'ログインしました。記録はあとで保存します')}
+   catch(e){if(gate&&/OPERATION_NOT|PASSWORD_LOGIN_DISABLED|CONFIGURATION_NOT/.test(e.message)){pass();C.toast(say(e))}else er.textContent=say(e)}finally{go.disabled=false}}}
  // サーバーに記録があるときは、置きかえてよいか確かめる
  function ask(m,had){const d=new Date(had.t),f=box.querySelector('form');f.innerHTML=`<h2>サーバーの記録があります</h2><p>${esc(C.about(had.state))}<br>最後の保存 ${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}</p><p>この記録で続けます。この端末の今の記録は置きかわります。</p><div class="rw"><button type="button" class="sub" data-x="close">やめる</button><button>この記録で続ける</button></div>`;
   f.onsubmit=e=>{e.preventDefault();me=m;close();take(had,'会員の記録を読み込みました')}}
@@ -63,7 +100,7 @@ const Acct=(()=>{
  // 名前やアイコンなど、見た目だけを保存する(開発者モードの間も使う)。ほかの記録は、サーバーにあるまま
  let looked='';
  async function look(o,n=0){const s=JSON.stringify(o),u=me;if(!u||u.out||s===looked)return;try{const r=await post('save',{token:await token(),rev:u.rev,sid:u.sid,look:o});if(me!==u)return;looked=s;if(r.rev===u.rev+1){u.rev=r.rev;u.at=r.t;keep()}}catch(e){if(e.status===429&&n<3){await new Promise(f=>setTimeout(f,2300));return look(o,n+1)}}}
- return{open,close,sync,reload,look,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},
+ return{open,close,sync,reload,look,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},get gate(){return gate},
   out(){sync(true).then(()=>{me=null;tok='';sent='';keep();C.toast('ログアウトしました')})},
-  init(c){C=c;me=Keep.read(N);if(me&&(!me.rt||!me.uid))me=null;let m=null;try{m=sessionStorage.getItem('acct_msg');sessionStorage.removeItem('acct_msg')}catch{}if(Keep.bad)m='保存データが書きかえられていたため、前の記録に戻しました';if(m)setTimeout(()=>C.toast(m),1800);
+  init(c){C=c;me=Keep.read(N);if(me&&(!me.rt||!me.uid))me=null;if(C.first&&FLAG.on)first();let m=null;try{m=sessionStorage.getItem('acct_msg');sessionStorage.removeItem('acct_msg')}catch{}if(Keep.bad)m='保存データが書きかえられていたため、前の記録に戻しました';if(m)setTimeout(()=>C.toast(m),1800);
    config().then(()=>{C.changed();if(me)start()});addEventListener('pointerdown',()=>{hand=true},true);setInterval(()=>{apply();if(!document.hidden&&Date.now()-timer>60000){timer=Date.now();sync()}},2000);addEventListener('online',()=>sync());addEventListener('pagehide',()=>sync());document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();else if(me&&!me.out&&!busy&&!C.paused())start()})}}})();   // もどってきたときも、ほかの端末で進んだ記録を読む

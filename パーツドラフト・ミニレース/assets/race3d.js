@@ -216,6 +216,8 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  vec3 p1=dFdx(w),p2=dFdy(w),q2=cross(p2,n),q1=cross(n,p1);float det=dot(p1,q2);det=abs(det)<1e-7?1e-7:det;vec3 gu=(q2*dFdx(t.x)+q1*dFdy(t.x))/det,gw=(q2*dFdx(t.y)+q1*dFdy(t.y))/det;float lu=length(gu),lw=length(gw);gu=lu>1e-4?gu/lu:vec3(0.);gw=lw>1e-4?gw/lw:vec3(0.);
  // 汚れ、日やけ、雨だれ。世界の場所で決めるので、同じ形の建物でも1つずつ違う
  vec2 sd=normalize(vec2(-G.z,G.x)+1e-5);vec2 wp=abs(G.y)>.72?w.xz:vec2(dot(w.xz,sd),w.y);float n1=texture(tN,wp*.037).g,n2=texture(tN,wp*.29+.37).a,n3=texture(tN,vec2(wp.x*.33,wp.y*.021)).g;float dirt=smoothstep(.42,.75,n3)*(abs(G.y)>.72?.3:1.);
+ // 近道の岩と雪の壁(14)。面の向きが変わっても、模様がゆがまないように、3つの向きからの模様をまぜる
+ if(m==14){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;n1=dot(k,vec3(texture(tN,w.zy*.037).g,texture(tN,w.xz*.037).g,texture(tN,w.xy*.037).g));n2=dot(k,vec3(texture(tN,w.zy*.29).a,texture(tN,w.xz*.29).a,texture(tN,w.xy*.29).a));dirt=0.;}
  float nr=1.-smoothstep(45.,150.,ds),foot=smoothstep(.78,.50,A);
  if(m==4){vec2 sz=vec2(1./max(lu,.05),1./max(lw,.05)),f=fract(t),i=floor(t);float fd=QL<1?0.:clamp(1.15-max(e.x,e.y)*1.9,0.,1.),r=h21(i+floor(C.rg*40.)),r2=h21(i*1.7+9.);vec3 T=vec3(dot(V,gu),dot(V,gw),max(.12,dot(V,G)));
   vec2 lo=vec2(.15,.24),hi=vec2(.85,.82),el=e;vec2 k=smoothstep(lo-el,lo+el,f)*(1.-smoothstep(hi-el,hi+el,f));float hole=k.x*k.y;
@@ -238,6 +240,7 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  else if(m==9){float q=clamp(1.2-e.x*5.,0.,1.),s=sin(t.x*21.);n=normalize(n+gu*cos(t.x*21.)*.75*q);c*=1.+.07*s*q;float ru=smoothstep(.62,.80,n3*.72+n2*.36);c=mix(c*(.88+.22*n1),vec3(.36,.19,.10)*(.7+.6*n2),ru*.62);float sm_=1.-smoothstep(.012,.012+e.y,abs(fract(t.y/2.1)-.04)*2.1);c*=1.-.25*sm_*q;gs=.13*(1.-.7*ru);pw=34.;}
  else if(m==1){c*=.95+.09*n1;c*=1.-.12*dirt;gs=.30;pw=90.;}
  else if(m==0){c*=.92+.15*n1;c*=1.-.12*dirt;c*=1.+(n2-.6)*.13*nr;n=normalize(n+(gu*(n2-.6)+gw*(texture(tN,wp*.31+.1).a-.6))*.16*nr);}
+ else if(m==14){c*=.90+.20*n1;c*=1.+(n2-.6)*.34*nr;}
  c*=1.-.22*foot*smoothstep(.25,.6,n2+.25);
  float nl=max(0.,dot(n,uSunD))*smoothstep(-.02,.10,dot(G,uSunD));vec3 R=reflect(-V,n);float nv=max(0.,dot(n,V)),fr=pow(1.-nv,5.),rs=max(0.,dot(R,uSunD));
  if(m==3){o=vec4(fog(mix(C*(uAmb*.8+uSun*.6)+C*.18,C*1.12+vec3(.10),max(uNt,.35)),w),1.);return;}

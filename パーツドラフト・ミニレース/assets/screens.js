@@ -222,6 +222,8 @@ function mailGet(ms){let c=0,g=0;for(const m of ms)if(!m.got&&(m.coin||m.gem)){m
 /* ---------- フレンド ---------- */
 const CPU=[{id:'cpu2',name:'ミナ',face:2,cpu:1},{id:'cpu0',name:'ケン',face:0,cpu:1},{id:'cpu3',name:'ソラ',face:3,cpu:1}];
 const Fr={on:new Map(),timer:0,
+ // 画面にもどったとき。眠っている間に切れた通信をつなぎ直し、その間に届いた物をすぐ受け取る
+ wake(ms){this.next=0;if(ms>15000&&!G0.room&&Net.ws){const w=Net.ws;Net.ws=null;try{w.close()}catch{}}this.poll()},
  hello(){Net.raw({type:'frHello',fid:P.id,uid:P.uid,name:P.name,face:P.avatar,pic:P.picOn?P.pic:'',list:P.friends.map(f=>f.id)})},
  async poll(){if(document.hidden||cur==='race'||cur==='draft'||Date.now()<(this.next||0))return;if(await Net.connect())Net.raw({type:'frList'});else{this.next=Date.now()+(cur==='friends'?7000:60000);if(this.on.size){this.on.clear();this.paint()}}},
  paint(){if(cur==='friends')drawFriends();if(cur==='home')drawFrRow()},
@@ -229,19 +231,36 @@ const Fr={on:new Map(),timer:0,
   case'frList':{const k=JSON.stringify([...this.on.values()]);this.on=new Map(m.on.map(f=>[f.id,f]));for(const f of m.on){const p=P.friends.find(x=>x.id===f.id);if(p&&(p.name!==f.name||p.face!==f.face)){p.name=f.name;p.face=f.face;save()}}let gone=false;for(const f of m.on)if(wantFace(f.id,f.ph))gone=true;if(gone||k!==JSON.stringify(m.on))this.paint();break}
   case'frPic':case'frSeats':faceMsg(m);break;
   case'frTaken':if(!P.friends.length){P.newId();this.hello();this.paint()}break;
-  case'frAsk':if(cur==='race'||cur==='draft')break;Snd.play('decide');modal(296,236,avatar(m.face,161,314,.57)+T(195,412,m.name+'さんから',16,WH,'middle')+T(195,434,'フレンド申請が届きました',12.5,NL,'middle',{w:800})+btn('close',44,458,145,52,'ことわる','navy')+btn('frYes:'+m.id,201,458,145,52,'なる','primary'));break;
-  case'frAdd':if(!P.friends.some(f=>f.id===m.id))P.friends.push({id:m.id,name:m.name,face:m.face});save();toast(m.name+'さんとフレンドになりました');Snd.play('perfect');this.poll();this.paint();break;
+  case'frAsk':if(!P.friends.some(f=>f.id===m.id))Note.add({k:'ask',id:m.id,name:m.name,face:m.face,t:m.t?m.t-Net.off:Date.now()});break;
+  case'frAdd':Note.drop('ask',m.id);if(!P.friends.some(f=>f.id===m.id))P.friends.push({id:m.id,name:m.name,face:m.face});save();toast(m.name+'さんとフレンドになりました');Snd.play('perfect');this.poll();this.paint();break;
   case'frDel':P.friends=P.friends.filter(f=>f.id!==m.id);this.on.delete(m.id);save();this.paint();break;
-  case'frInvite':if(cur==='race'||cur==='draft'||G0.room)break;Snd.play('decide');vib([30,40,30]);modal(296,236,avatar(friendFace(m),161,314,.57)+T(195,412,m.name+'さんからの招待',16,WH,'middle')+T(195,434,`ルーム ${m.code} でいっしょに走ろう`,12.5,NL,'middle',{w:800})+btn('close',44,458,145,52,'あとで','navy')+btn('frJoin:'+m.code,201,458,145,52,'参加する','primary'));break;
+  case'frInvite':Note.add({k:'inv',id:m.id,name:m.name,face:m.face,code:m.code,t:Date.now()});break;
   case'frSent':toast(m.text);break;
   case'board':if((m.course|0)!==rC)break;board=m.list;if(cur==='ranking')drawRank();break}}};
+/* 申請と招待の通知。画面の上に帯を出し、答えるまで一覧に残す。
+   レース中とドラフト中は、じゃまにならない小さな帯で知らせるだけにして、終わってからボタンのある帯を出す */
+const Note={l:[],now:null,to:0,
+ all(){const t=Date.now();return this.l=this.l.filter(n=>t-n.t<(n.k==='inv'?6e5:864e5))},
+ busy(){return cur==='race'||cur==='draft'},
+ add(n){const o=this.l.find(x=>x.k===n.k&&x.id===n.id);if(o&&n.k==='ask'){Object.assign(o,n);return}if(o)this.drop(n.k,n.id);this.l.unshift(n);this.l=this.l.slice(0,30);Fr.paint();if(this.now&&!this.now.small)return;this.show(n)},
+ drop(k,id){this.l=this.l.filter(n=>!(n.k===k&&n.id===id));if(this.now&&this.now.n.k===k&&this.now.n.id===id)this.hide();Fr.paint()},
+ show(n){if(S.notice===false)return;if(cur==='friends'){n.seen=1;Snd.play('decide');return}   // フレンドの画面では、一覧に出るだけでよい
+  const small=this.busy(),e=$('#note'),w=small?250:374,x=(390-w)/2;n.told=1;if(!small)n.seen=1;this.now={n,small};clearTimeout(this.to);
+  e.innerHTML=`<svg class="full" viewBox="0 0 390 80" style="height:80px;overflow:visible">`+(small?R(x,52,w,40,0,'#0B0D0F','fill-opacity=".86"')+R(x,52,4,40,0,YE)+avatar(friendFace(n),x+9,55,.28)+T(x+50,69,n.name+'さん',12.5,WH,'start',{e:sq(n.name+'さん',12.5,190)})+T(x+50,85,n.k==='inv'?'ルームへの招待が届きました':'フレンド申請が届きました',10.5,NL,'start',{w:800})
+   :`<g data-act="none">`+R(x,6,w,64,0,'#0B0D0F','fill-opacity=".96"')+R(x,6,4,64,0,YE)+'</g>'+avatar(friendFace(n),x+12,13,.42)+T(x+70,34,n.name+'さん',14.5,WH,'start',{e:sq(n.name+'さん',14.5,132)})+T(x+70,54,n.k==='inv'?`ルーム ${n.code} に招待`:'フレンド申請',11.5,NL,'start',{w:800})
+    +(n.k==='inv'?sbtn('noteX',x+212,17,70,42,'あとで','navy',13)+sbtn('frJoin:'+n.code,x+290,17,76,42,'参加する','primary',13.5):sbtn('frNo:'+n.id,x+212,17,70,42,'ことわる','navy',13)+sbtn('frYes:'+n.id,x+290,17,76,42,'なる','primary',14)))+'</svg>';
+  e.classList.toggle('small',small);e.classList.add('on');Snd.play(small?'tap':'decide');vib(small?20:[30,40,30]);this.to=setTimeout(()=>this.hide(),small?3500:9000)},
+ hide(){clearTimeout(this.to);this.now=null;$('#note').classList.remove('on');this.to=setTimeout(()=>this.next(),500)},
+ // まだボタンつきで見せていない物を、1つずつ出す
+ next(){if(this.now&&!this.now.small||this.busy())return;const n=this.all().find(n=>!n.seen);if(n)this.show(n)}};
 const onlineOf=()=>[...CPU,...P.friends.filter(f=>Fr.on.has(f.id))];
-const frRow=()=>{const l=onlineOf(),n=l.length,real=l.slice(3).concat(CPU).slice(0,3).sort((a,b)=>(a.cpu?1:0)-(b.cpu?1:0));const a=real.some(f=>!f.cpu)?real:[CPU[1],CPU[0],CPU[2]];return`<g data-act="friends">`+R(14,698,270,38,0,'#000','opacity="0"')+a.map((f,i)=>avatar(friendFace(f),16+28*i,703,.21)).join('')+C(102,716,4,PL)+T(112,720,`フレンド ${n}人がオンライン`,12,WH,'start',{w:800})+'</g>'};
+const frRow=()=>{const l=onlineOf(),n=l.length,real=l.slice(3).concat(CPU).slice(0,3).sort((a,b)=>(a.cpu?1:0)-(b.cpu?1:0));const a=real.some(f=>!f.cpu)?real:[CPU[1],CPU[0],CPU[2]];return`<g data-act="friends">`+R(14,698,270,38,0,'#000','opacity="0"')+a.map((f,i)=>avatar(friendFace(f),16+28*i,703,.21)).join('')+C(102,716,4,PL)+(k=>k?T(112,720,'申請・招待が届いています',12,YE,'start')+`<g class="badge">`+C(274,716,9,RE)+T(274,720.5,Math.min(9,k),11,WH,'middle')+'</g>':T(112,720,`フレンド ${n}人がオンライン`,12,WH,'start',{w:800}))(Note.all().length)+'</g>'};
 const drawFrRow=()=>{const e=$('#hFr');if(e)e.innerHTML=frRow()};
 function drawFriends(){const keep=$('#fid')?$('#fid').value:'';let y=8,b=panel(16,y,358,78)+avatar(myFace(),28,y+11,.47)+T(96,y+33,P.name,16)+T(96,y+57,'ID',11,NL,'start',{w:800})+T(114,y+58,P.id,16,YE,'start',{D:1})+sbtn('copyId',278,y+23,80,32,'コピー','navy',13);y+=98;
+ {const l=Note.all();if(l.length){b+=T(22,y+12,`届いている申請・招待 ${l.length}件`,14,YE,'start',{D:1});y+=26;for(const n of l){b+=R(16,y,358,58,0,WH,`fill-opacity=".09" ${st(YE,1,.5)}`)+avatar(friendFace(n),26,y+8,.35)+T(80,y+27,n.name,14.5,WH,'start',{e:sq(n.name,14.5,118)})+T(80,y+45,n.k==='inv'?`ルーム ${n.code} に招待`:'フレンド申請',11,NL,'start',{w:800})+(n.k==='inv'?sbtn('invNo:'+n.id,206,y+10,74,38,'消す','navy',13)+sbtn('frJoin:'+n.code,288,y+10,78,38,'参加する','primary',13):sbtn('frNo:'+n.id,206,y+10,74,38,'ことわる','navy',13)+sbtn('frYes:'+n.id,288,y+10,78,38,'なる','primary',13));y+=66}y+=10}}
  b+=T(22,y+12,'IDでさがす',14,WH,'start',{D:1})+sbtn('frAsk',290,y+24,84,40,'申請する','primary',14);const iy=y+24;y+=90;
  const list=[...P.friends].sort((a,c)=>Fr.on.has(c.id)-Fr.on.has(a.id)),row=(f,on,sub)=>{b+=R(16,y,358,58,16,WH,`fill-opacity="${on?.09:.04}" ${st(WH,1,.14)}`)+`<g opacity="${on?1:.5}">${avatar(friendFace(f),26,y+8,.35)}</g>`+C(62,y+46,6,on?PL:'#5E6780',st('#15181B',2))+T(80,y+27,f.name,14.5,on?WH:NL)+T(80,y+45,sub,11,on&&!f.cpu?PL:NL,'start',{w:800})+(on?sbtn('frInv:'+f.id,284,y+14,78,30,f.cpu?'走る':'招待','teal',13):'')+(f.cpu?'':`<g class="round" data-act="frMenu:${f.id}">${R(on?250:330,y+14,30,30,10,'#000','opacity="0"')}${[0,1,2].map(i=>C((on?265:345)-7+7*i,y+29,2.2,NL)).join('')}</g>`);y+=66};
- b+=T(22,y+12,`フレンド ${P.friends.length}人`,14,WH,'start',{D:1});y+=26;if(!list.length){b+=R(16,y,358,66,16,DK,`fill-opacity=".5" ${st('#3A3F45',1.5)} stroke-dasharray="6 5"`)+T(195,y+29,'まだいません',13,NL,'middle')+T(195,y+49,'相手がゲームを開いているときに、IDで申請できます',11,NL,'middle',{w:800});y+=80}
+ b+=T(22,y+12,`フレンド ${P.friends.length}人`,14,WH,'start',{D:1});y+=26;if(!list.length){b+=R(16,y,358,66,16,DK,`fill-opacity=".5" ${st('#3A3F45',1.5)} stroke-dasharray="6 5"`)+T(195,y+29,'まだいません',13,NL,'middle')+T(195,y+49,'相手のIDを入れると、申請を送れます',11,NL,'middle',{w:800});y+=80}
  for(const f of list){const o=Fr.on.get(f.id);row(f,!!o,o?o.code?`ルーム ${o.code} にいます`:'オンライン':'オフライン')}
  y+=10;b+=T(22,y+12,'練習相手',14,WH,'start',{D:1})+T(370,y+12,'いつでも走れるCPUです',10.5,NL,'end',{w:800});y+=26;for(const f of CPU)row(f,true,['いつもの整備士','赤いヘルメットの常連','マイペースな新人'][CPU.indexOf(f)]);
  page('friends','フレンド','tab:2',-1,104,y+30,b);const i=document.createElement('input');i.id='fid';i.className='inp';i.inputMode='numeric';i.maxLength=9;i.placeholder='0000-0000';i.value=keep;i.style.cssText=`left:16px;top:${iy}px;width:264px;height:42px`;i.setAttribute('aria-label','フレンドのID');i.oninput=()=>{const d=i.value.replace(/\D/g,'').slice(0,8);i.value=d.length>4?d.slice(0,4)+'-'+d.slice(4):d};$('#friends .zin').append(i);field(i,'フレンドのID(8けたの数字)')}
@@ -326,7 +345,8 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'mails':go('mail');break;case'mail':mailModal(v);break;case'mailGet':mailGet(P.mails.filter(m=>m.id==v));break;case'mailAll':mailGet(P.mails);break;
  case'friends':go('friends');Fr.poll();break;case'copyId':copy(P.id,'IDをコピーしました');break;
  case'frAsk':{const id=$('#fid').value;if(!/^\d{4}-\d{4}$/.test(id))toast('8けたのIDを入れてください');else if(id===P.id)toast('自分のIDです');else if(P.friends.some(f=>f.id===id))toast('もうフレンドです');else Net.connect().then(ok=>ok?Net.raw({type:'frAsk',id}):toast('サーバーにつながっていません'));break}
- case'frYes':closeModal();Net.raw({type:'frYes',id:v});break;case'frJoin':closeModal();start('join',{code:v});break;case'frInv':frInvite(v);break;
+ case'frYes':case'frNo':Note.drop('ask',v);Net.connect().then(ok=>ok?Net.raw({type:k,id:v}):toast('サーバーにつながっていません'));break;case'noteX':Note.hide();break;case'invNo':Note.drop('inv',v);break;
+ case'frJoin':{const n=Note.l.find(n=>n.k==='inv'&&n.code===v);if(n)Note.drop('inv',n.id);closeModal();start('join',{code:v});break}case'frInv':frInvite(v);break;
  case'frMenu':{const f=P.friends.find(f=>f.id===v);if(f)modal(310,216,avatar(friendFace(f),161,326,.57)+T(195,420,f.name+'さんをフレンドから外しますか?',14,WH,'middle',{e:sq(f.name+'さんをフレンドから外しますか?',14,300)})+btn('close',44,444,145,52,'やめる','primary')+btn('frDel:'+v,201,444,145,52,'外す','navy'));break}
  case'frDel':closeModal();Net.raw({type:'frDel',id:v});P.friends=P.friends.filter(f=>f.id!==v);Fr.on.delete(v);save();drawFriends();break;
  case'invite':invitePick();break;case'pickBack':invitePick.on=false;if(G0.room)lobby();else closeModal();break;

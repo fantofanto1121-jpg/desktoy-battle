@@ -18,6 +18,7 @@ function drawDev(){let y=8,b='';
  H('レース','コンピューターが相手です');b+=panel(16,y,358,242,18);Logic.COURSES.forEach((c,i)=>{const x=28+112.5*(i%3),cy=y+13+43*(i/3|0);b+=sbtn('dev:race:'+i,x,cy,108,36,c.name,'primary',12)});
  b+=R(32,y+190,326,1,0,WH,'opacity=".08"')+T(32,y+214,'自動運転',13.5)+T(32,y+229,'パーツ選びも自動。オンラインでは動きません',10.5,NL,'start',{w:800})+tg('auto')(y+215);y+=260;
  H('表示');box([['動きの速さを出す','画面の上に fps を表示',tg('fps')]]);
+ const er=Crash.list();if(er.length){H('不具合の記録','この端末だけに残ります');box(er.slice(0,6).map(e=>{const d=new Date(e.t);return[`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} ${e.k}`,esc(e.m.slice(0,44)),()=>'']}))}
  const k=Dev.bak(),d=k&&new Date(k.t);H('データ');box([['開発者モードを開く前',d?`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')} のデータ`:'控えがありません',bt([k?'back':'none','元に戻す','primary'])],['はじめから','名前、ID、フレンド、設定は残ります',bt(['reset','最初に戻す','navy'])],['開発者モード',Acct.me?'会員の記録は、開く前の形に戻ります':'変えたデータはそのまま残ります',bt(['off','閉じる','navy'])]]);
  page('dev','開発者モード','tab:4',-1,104,y,b)}
 DRAW.dev=drawDev;

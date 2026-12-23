@@ -910,6 +910,18 @@ function draftFrame(){const r=G0.room;if(!r||r.phase!=='draft'||!$('#dRing'))ret
 
 // 絵の重さ。設定が「自動」なら、パソコンは 2、スマホとタブレットは 1 から始めて、重ければ 0 に下げる
 const TOUCH=navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches;let AL=TOUCH?1:2;try{const q=localStorage.getItem('mr_l');if(q!==null&&+q<AL)AL=+q}catch{}
+/* 落ちたときの備え。遊んでいる間だけ印を置き、開いたときに印が残っていれば、前回は途中で落ちたとみなして、画質を1つ軽くする */
+const Crash=(()=>{const K='mr_run',L='mr_err';let n=0,t0=0;const rd=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}},wr=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{}};
+ const log=(k,m)=>{const a=rd(L,[]);a.unshift({t:Date.now(),k,m:String(m).slice(0,240)});wr(L,a.slice(0,12))};
+ const old=rd(K,null);wr(K,null);if(old&&Date.now()-old.t<36e5){log('落ちた',`${old.w} 画質${old.lv}`);if(AL>0){AL--;try{localStorage.setItem('mr_l',AL)}catch{}}}
+ const mark=()=>{if(document.hidden)wr(K,null);else if(cur)wr(K,{t:Date.now(),w:cur+(cur==='race'&&Rc?' コース'+Rc.race.course:''),lv:gfxLv()})};
+ setTimeout(()=>{mark();setInterval(mark,4000)},4000);document.addEventListener('visibilitychange',mark);addEventListener('pagehide',()=>wr(K,null));addEventListener('beforeunload',()=>wr(K,null));
+ addEventListener('error',e=>e.message&&log('エラー',e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>log('エラー',e.reason&&e.reason.message||e.reason));
+ return{log,list:()=>rd(L,[]),
+  // 1コマの中でエラーが出ても、画面を止めない。続けて出るときだけ、ホームへもどす
+  frame(e){const p=performance.now();if(p-t0>3000){t0=p;n=0}if(!n++){console.error(e);log('エラー',(e&&e.stack||e+'').split('\n').slice(0,2).join(' ').replace(/https?:\S*\//g,''))}if(n>40&&cur!=='home'){n=0;toast('表示に失敗したので、ホームにもどりました');goHome()}},
+  // 描画が止まったまま直らないときは、1分に1回まで、画面を開きなおす
+  lost(){log('描画','止まったまま戻らない');let q=0;try{q=+sessionStorage.getItem('mr_rl')||0}catch{}if(Date.now()-q<6e4){toast('画面を描けなくなりました。開きなおしてください');return}try{sessionStorage.setItem('mr_rl',Date.now())}catch{}save();location.reload()}}})();
 function gfxLv(){const g=S.gfx;return g==='low'?0:g==='mid'?1:g==='high'?2:AL}
 let DPR=2;const DOTC=[RE,OR,TE,YE];
 
@@ -1144,7 +1156,7 @@ if(window.ResizeObserver)new ResizeObserver(fitApp).observe(document.documentEle
 if(window.visualViewport)visualViewport.addEventListener('resize',fitApp);
 for(const n of['pageshow','focus'])addEventListener(n,fitApp);document.addEventListener('visibilitychange',()=>{if(!document.hidden)for(const ms of[0,300,900])setTimeout(fitApp,ms)});
 for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp,2000);
-(function loop(){if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}requestAnimationFrame(loop)})();
+(function loop(){requestAnimationFrame(loop);try{if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}}catch(e){Crash.frame(e)}})();
 </script>
 <script src="assets/world3d.js"></script>
 <script src="assets/sky3d.js"></script>
@@ -1164,6 +1176,7 @@ drawHome();show('home');
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
 // 残りの車は、ホームが出てから1台ずつ読んでおく。持っている車が先
 setTimeout(async()=>{for(const k of[...myBodies(),...Object.keys(R3.XCAR)])await R3.needCar(k).catch(()=>{})},2500);
+R3.onLost=Crash.lost;
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();
 </script>

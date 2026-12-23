@@ -9,7 +9,7 @@ module.exports=Logic=>{
  const src=['assets/screens.js','assets/depth.js'].flatMap(f=>[...read(f).matchAll(/\/\*@rules\*\/([\s\S]*?)\/\*@end\*\//g)].map(m=>m[1])).join('\n');
  const defS=/const DEF=(\{.*\});/.exec(read('index.html'))[1],DEF=()=>new Function('return '+defS)();
  const ASSETS=new Proxy({},{get:(_,k)=>/^UIアイコン\/[^\s<>"'&]{1,12}$/.test(String(k))});
- const make=new Function('Logic','P','DEF','ASSETS',src+';return{cleanSave,GA,gaCost,gaRoll,CARS,FLAMES,RINGS,NEWC,RARS,CNT,ACH,ACR,MEDT,MEDR,MLV,mlv,bodyCol,rankOf}');
+ const make=new Function('Logic','P','DEF','ASSETS',src+';return{cleanSave,CUPS,GA,gaCost,gaRoll,CARS,FLAMES,RINGS,NEWC,RARS,CNT,ACH,ACR,MEDT,MEDR,MLV,mlv,bodyCol,rankOf}');
  const rules=P=>make(Logic,P,DEF(),ASSETS),big=(a,b)=>Math.max(a||0,b||0),sum=o=>Object.values(o).reduce((a,v)=>a+v,0);
  // 2026年12月20日より前は、レベル24、ゴールド、12450コインで始まっていた。その記録で登録する人は、1月末まで前のはじまりから数える
  const OLD={level:24,exp:640,coins:12450,gems:320,rp:1180,top:1000},OLDEND=Date.UTC(2027,0,31);
@@ -25,7 +25,7 @@ module.exports=Logic=>{
   for(const p of Logic.PARTS)n.col[p.id]|=o.col[p.id]||0;for(const k of['cars','flames','rings'])n[k]=[...new Set([...o[k],...n[k]])];n.top=big(n.top,o.top);for(const k in o.ta){const a=n.ta[k];if(!a)n.ta[k]=o.ta[k];else a.m=big(a.m,o.ta[k].m)}
   const D=k=>n.cnt[k]-(o.cnt[k]||0);let r=D('race'),a=D('ta'),cost=r*RACE_S+a*TA_S;
   const back=(...ks)=>{for(const k of ks)n[k]=o[k]};
-  if(cost>m.bank+RACE_S){no('回数');back('cnt','use','ach','col','cars','flames','rings','ta','best','stat','level','exp','rp','top','coins','gems','title','rank','car','flame','ring','ga');return{state:n,meta:m,fixed}}
+  if(cost>m.bank+RACE_S){no('回数');back('cnt','use','ach','col','cars','flames','rings','ta','best','stat','level','exp','rp','top','coins','gems','title','rank','car','flame','ring','ga','tn');return{state:n,meta:m,fixed}}
   m.bank=Math.max(0,m.bank-cost);
   // 1回ごとの数の上限
   const cap=(k,x)=>{const top=(o.cnt[k]||0)+x;if(n.cnt[k]>top){n.cnt[k]=top;no(k)}};cap('win',r);cap('top2',r);cap('match',r);cap('humble',r);cap('gp',Math.ceil(r/3)+1);for(const k of['boost','perfect','drift','trick','smash'])cap(k,(r*3+a)*40);
@@ -46,6 +46,8 @@ module.exports=Logic=>{
   for(const p of Logic.PARTS){for(let i=0;i<4;i++)if(n.col[p.id]>>i&1&&!((o.col[p.id]||0)>>i&1))inC+=R.NEWC[R.RARS[i]];const lv=u=>R.MLV.filter(v=>(u||0)>=v).length;for(let i=lv(o.use[p.id])+1;i<=lv(n.use[p.id]);i++)inC+=100*i}
   for(const k in n.ta)for(let i=o.ta[k]&&o.ta[k].m||0;i<(n.ta[k].m||0);i++){inC+=R.MEDR[i].coin;inG+=R.MEDR[i].gem||0}
   for(const x of R.ACH)for(let i=o.ach[x.id]||0;i<n.ach[x.id];i++){inC+=R.ACR[i].coin;inG+=R.ACR[i].gem||0}
+  // 勝ち上がり戦: 優勝するには、そのぶんの1位が要る
+  {const ow=o.tn?o.tn.won:0;n.tn.won=big(n.tn.won,ow);if(n.tn.won-ow>D('win')){no('勝ち上がり');n.tn.won=ow+Math.max(0,D('win'))}for(let i=ow;i<n.tn.won;i++){inC+=R.CUPS[i].coin;inG+=R.CUPS[i].gem||0}}
   const poolC=()=>m.c+m.wc+m.lc,poolG=()=>m.g+m.wg+m.lg,got=[],free=new Set();
   // ガチャ: 前の続きから同じ回数だけ引きなおし、当たった車と、かぶったときのコインを決める
   {const og=o.ga,ng=n.ga;if(!ng)n.ga=og||null;else{const s=og?og.s:ng.s,k=ng.n-(og?og.n:0),cost=k>0?R.gaCost(k):0;let g=og?{...og}:{s,n:0,p:0};

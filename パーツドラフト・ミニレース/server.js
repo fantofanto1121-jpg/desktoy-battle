@@ -40,11 +40,8 @@ const rooms=new Map(),clients=new Map();   // 番号 -> 部屋、pid -> {conn, r
 const send=(pid,m)=>{const c=clients.get(pid);if(c&&c.conn)c.conn.send(m)};
 function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,lv,lazy:true,send,now:Date.now()});rooms.set(code,r);return r}
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'プレイヤー';
-// 今週のベストタイム。サーバーが計算した結果だけを載せる。月曜 0:00(日本時間)に新しくなる
-let week=0;const bests=Logic.COURSES.map(()=>new Map()),weekOf=t=>Math.floor((t+9*36e5-4*864e5)/6048e5);
-function record(r,now){if(weekOf(now)!==week){week=weekOf(now);for(const b of bests)b.clear()}const best=bests[r.course];for(const c of r.race.cars){const s=r.seats.find(s=>s.seat===c.seat);if(!s||s.bot||c.fin===null)continue;const k=clients.get(s.playerId),id=k&&k.fr?k.fr.uid:s.playerId,o=best.get(id);if(!o||c.fin<o.t)best.set(id,{t:c.fin,name:s.name,avatar:s.avatar})}
- if(best.size>300){const a=[...best].sort((a,b)=>a[1].t-b[1].t).slice(0,200);best.clear();for(const[k,v]of a)best.set(k,v)}}
-function top(uid,course){const best=bests[course];if(weekOf(Date.now())!==week)for(const b of bests)b.clear();return[...best].sort((a,b)=>a[1].t-b[1].t).slice(0,50).map(([k,v])=>({...v,me:k===uid}))}
+// みんなのランキング(試走の1周のタイム)
+const ranks=require('./ranks.js')({Logic,members});members.onLeave=uid=>ranks.drop(uid);
 // 通報。相手がだれかはサーバーが調べ、送る側の言うことは信じない。同じ相手へは1日1回、1人1時間に5回まで
 const WHY=['いやな名前','いやな画像','ずる・書きかえ','わざとじゃまをした','そのほか'],seen=new Map(),told=new Map();setInterval(()=>{const t=Date.now();for(const[k,v]of told)if(t-v>864e5)told.delete(k)},36e5).unref();
 async function report(me,pid,m,now){const say=text=>send(pid,{type:'frSent',text,now}),why=WHY[m.why|0];if(!why||me.rep)return;let to=null,room=me.room,at='フレンド';
@@ -68,12 +65,13 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(friends.on(me,pid,m,x=>conn.send({...x,now:Date.now()}))){if(me.fr&&m.type==='frHello'){seen.delete(pid);seen.set(pid,{id:me.fr.id});if(seen.size>2000)seen.delete(seen.keys().next().value)}return}
   if(m.type==='report'){report(me,pid,m,now).catch(e=>console.error(e));return}
   if(m.type==='profile'){me.name=clean(m.name);look(m);return}
-  if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));conn.send({type:'board',course:k,list:top(me.uid,k),now});return}
+  if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));if(me.uid)ranks.rename(me.uid,me.name,me.avatar);conn.send({type:'board',course:k,...ranks.top(me.uid,k),now});return}
+  if(m.type==='taPost'){if(!/^\w{8,40}$/.test(m.uid)||now-(me.ta||0)<1200)return;me.ta=now;const r=ranks.post(m.uid,me.name,me.avatar,m.course,m.p,m.i);if(r)conn.send({type:'boardMe',course:m.course,quiet:m.quiet?1:0,...r,now});return}
   const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
   if(/^(createRoom|joinRoom|quickMatch)$/.test(m.type))own(m);
   if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4)),Logic.level(m.lv)));
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
-  else if(m.type==='quickMatch')enter([...rooms.values()].find(r=>r.mode==='match'&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||newRoom('match',4));
+  else if(m.type==='quickMatch'){const k=[0,1,2,3].includes(m.rank)?m.rank:-1;enter([...rooms.values()].find(r=>r.mode==='match'&&(r.rank??-1)===k&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||(k<0?newRoom('match',4):Object.assign(newRoom('match',4,k),{rank:k,wait:20000})))}   // ランクマッチは、同じランクの部屋だけに入る。いなければ、ランクに合わせた強さのCPUと走る
   else if(me.room){me.room.on(pid,m,now);if(m.type==='leave'||!me.room.of(pid))me.room=null}}});
-setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}));record(r,now)}if(r.closed||r.phase==='lobby'&&now-r.born>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
+setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-r.born>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
 server.listen(PORT,()=>console.log('起動しました  http://localhost:'+PORT));

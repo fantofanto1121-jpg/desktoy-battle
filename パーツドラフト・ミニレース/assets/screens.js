@@ -46,6 +46,14 @@ const PACKS=[{coin:1500,gem:50},{coin:5000,gem:150},{coin:12000,gem:320}];
 const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:600,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1800,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:4000,coin:5000,gem:100}];
 // 1位から4位までの増減。上のランクほど、上がりにくく下がりやすい
 const RPT=[[30,10,-5,-15],[25,8,-10,-20],[20,5,-12,-25],[15,0,-15,-30]],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
+/* 勝ち上がり戦。lv は1回戦、準決勝、決勝のCPUの強さ、c はコース。ごほうびは、はじめて優勝したときだけ */
+const CUPS=[{n:'ルーキー杯',lv:[0,0,1],c:[0,1,5],coin:500},{n:'ストリート杯',lv:[0,1,1],c:[2,7,4],coin:1000},{n:'サーキット杯',lv:[1,1,2],c:[8,3,10],coin:2000,gem:10},{n:'マスター杯',lv:[1,2,2],c:[6,11,9],coin:3000,gem:20},{n:'レジェンド杯',lv:[2,3,3],c:[1,9,3],coin:5000,gem:40}];
+const cupSk=id=>.3+.045*id;
+// 回ごとの組。0 が自分で、いつも最初の組にいる。log は自分の組の着順。ほかの組は、種と強さで決まる
+function cupTree(c){const r=Logic.rng(c.s>>>0),a=[];for(let i=1;i<16;i++)a.splice(Math.floor(r()*(a.length+1)),0,i);a.unshift(0);let g=[0,4,8,12].map(i=>a.slice(i,i+4));const out=[g];
+ for(let k=0;k<2&&k<c.log.length;k++){const w=g.map((q,j)=>{const z=q.map(id=>[id,cupSk(id)+r()*.6]);return(j?z.sort((x,y)=>y[1]-x[1]).map(x=>x[0]):c.log[k]).slice(0,2)});g=[];for(let j=0;j<w.length;j+=2)g.push([...w[j],...w[j+1]]);out.push(g);if(!g[0].includes(0))break}return out}
+// まだ続くなら null、優勝なら 0、負けたら 1
+function cupEnd(c){for(const[k,l]of c.log.entries()){const p=l.indexOf(0);if(k===2)return p?1:0;if(p>1)return 1}return null}
 /* ガチャ。当たりは、記録の中の種(s)と回数(n)だけで決まる。サーバーも同じ計算をするので、書きかえても当たりは選べない。
    p は SSR が出ていない回数。10回ごとに SR 以上、40回つづけて出なければ、つぎは必ず SSR */
 const GA={gem:30,ten:270,rate:[.50,.35,.12,.03],pity:40,dup:{N:150,R:400,SR:1500,SSR:6000}},gaPool=q=>CARS.map((_,i)=>i).filter(i=>i>2&&CARS[i].r===RARS[q]);
@@ -176,19 +184,23 @@ function buyModal(kind,i){const L0={car:CARS,flame:FLAMES,ring:RINGS,pack:PACKS}
 /* ---------- ランキング ---------- */
 let rTab=0,board=null,rC=0;
 const cTabs=y0=>Logic.COURSES.map((k,i)=>{const x=16+90.7*(i%4),y=y0+38*(i>>2),on=i===rC;return`<g class="round" data-act="rC:${i}">`+R(x,y,86,32,11,on?'#33373C':DK,st(on?OR:WH,on?2:1,on?1:.14))+T(x+43,y+21,k.name,12,on?WH:NL,'middle',{e:sq(k.name,12,78)})+'</g>'}).join('');
-function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ランク'],rTab,'rTab')+(rTab===2?'':T(370+EX,82,'3周のタイム',12,NL,'end',{w:800}));let b='',y=8;
- if(rTab===0){const l=board||[];if(!l.length){b=empty(60,board?'今週の記録は、まだありません':'サーバーにつながっていません',board?'ルームかランダムマッチで完走すると、ベストタイムがここに載ります。':'つながると、今週のベストタイムが見られます。')+btn(board?'match':'reBoard',60,240,270,54,board?'ランダムマッチで走る':'もう一度つなぐ',board?'teal':'navy',18);y=320}
+function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ランク'],rTab,'rTab')+(rTab===2?'':T(370+EX,82,'試走の1周タイム',12,NL,'end',{w:800}));let b='',y=8;
+ if(rTab===0){const l=board||[];if(!l.length){b=empty(60,board?'このコースの記録は、まだありません':'サーバーにつながっていません',board?'試走を完走すると、あなたのいちばん速いタイムがここに載ります。':'つながると、みんなのタイムが見られます。')+btn(board?'rankTa:'+rC:'reBoard',60,240,270,54,board?'このコースの試走へ':'もう一度つなぐ',board?'teal':'navy',18);y=320}
   else{const pod=[[195,62,88,0],[82,84,66,1],[308,96,54,2]];for(const[x,ty,h,i]of pod){const r=l[i];b+=R(x-52,ty+86,104,h,10,['url(#k-yellow)','url(#podS)','url(#podB)'][i],st('#0B0D0F',2))+R(x-46,ty+90,92,6,3,WH,'opacity=".3"')+T(x,ty+86+h/2+12,i+1,30,WH,'middle',{D:1,s:'#0B0D0F',sw:4});if(r){b+=avatar(r.me?myFace():r.avatar,x-34,ty+14,.57)+(i?'':icon('王冠',x-18,ty-16,.56,YE,'#D9930C'))}}
    b+=R(16,236,358,54,16,DK,`fill-opacity=".6" ${st(WH,1,.14)}`);for(const[x,,,i]of pod){const r=l[i];b+=T(x,257,r?r.name:'-',12.5,r&&r.me?ORL:WH,'middle',{e:r?sq(r.name,12.5,100):''})+T(x,278,r?ftime(r.t):'',13,YE,'middle',{D:1})}y=304;
-   l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me))b+=T(195,y+16,'ルームかランダムマッチで完走すると、あなたも載ります',11,NL,'middle',{w:800}),y+=28;b+=T(195,y+16,'月曜の0時に新しくなります。サーバーの入れ替えで消えることもあります',10,NL,'middle',{w:800});y+=34}}
- if(rTab===1){const bl=P.best.filter(r=>r.c===rC);if(!bl.length){b=empty(60,'まだ記録がありません','このコースを完走すると、速かった10回がここに残ります。')+btn('match',60,240,270,54,'ランダムマッチで走る','teal',18);y=320}
-  bl.forEach((r,i)=>{const body=Logic.BY[r.p.body[0]];b+=R(16,y,358,74,16,i?WH:OR,`fill-opacity="${i?.06:.18}" ${st(i?WH:OR,i?1:1.5,i?.14:.8)}`)+T(40,y+46,i+1,22,i<3?YE:NL,'middle',{D:1})+carArt(Math.max(0,Room.LOOKS.findIndex(l=>l.body===body.id)),62,y+10,.32)+T(172,y+33,ftime(r.t),17,WH,'start',{D:1})+T(172,y+53,r.d+' ・ '+r.r+'位',11,NL,'start',{w:800})+Logic.SLOTS.slice(1).map((s,k)=>{const q=r.p[s];return R(276+32*k,y+19,29,36,8,`url(#ra-${q[1]})`)+R(278+32*k,y+21,25,32,6,`url(#rb-${q[1]})`)+fit(partKey(part(q[0])),278+32*k,y+24,25)}).join('');y+=82})}
- if(rTab<2){b=cTabs(6)+G(0,118,1,b);y+=118}
+   l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me)){if(loadBoard.mine){b+=rowOf(y,loadBoard.mine.rank,0,'あなた',ftime(loadBoard.mine.t),true);y+=50}else{b+=T(195,y+16,'試走を完走すると、あなたも載ります',11,NL,'middle',{w:800});y+=28}}b+=T(195,y+14,'1人につき、コースごとに いちばん速い記録だけが載ります',10.5,NL,'middle',{w:800})+btn('rankTa:'+rC,95,y+28,200,46,'このコースの試走へ','navy',15);y+=84}}
+ if(rTab===1){Logic.COURSES.forEach((k,i)=>{const r=taRec(i),q=P.best.find(x=>x.c===i),m=taMed(i),body=r.t&&r.p?Room.LOOKS.findIndex(l=>l.body===r.p.body[0]):-1;b+=`<g class="round" data-act="rankTa:${i}"><clipPath id="rk${i}">${R(16,y,92,58,0,WH)}</clipPath>`+R(16,y,358,58,0,DK,'fill-opacity=".8"')+`<g clip-path="url(#rk${i})">${img('course'+i,4,y,116,58)}</g>`+T(118,y+24,k.name,14,WH,'start',{e:sq(k.name,14,88)})+[0,1,2,3].map(j=>C(123+13*j,y+41,4,j<m?MEDC[j][0]:'#3A3F45')).join('')+(body>=0?carArt(body,210,y+10,.2):'')+T(362,y+27,r.t?ftime(r.t):'まだ走っていません',r.t?18:11.5,r.t?YE:NL,'end',r.t?{D:1}:{})+T(362,y+46,q?'3周のレース '+ftime(q.t):'',10.5,NL,'end',{w:800})+'</g>';y+=64});b+=T(195,y+12,'押すと、そのコースの試走へ進みます',11,NL,'middle',{w:800});y+=24}
+ if(!rTab){b=cTabs(6)+G(0,118,1,b);y+=118}
  if(rTab===2){const r=rankOf(P.rp),i=RANKS.indexOf(r),n=RANKS[i+1];b+=''+`<g class="emb">${at('ランクエンブレム/'+r.n,117,12,1.3)}</g>`+T(195,208,rankName(P.rp),21,WH,'middle',{D:1})+T(195,226,fmt(P.rp)+' ポイント',12,YE,'middle')+R(44,234,302,14,7,DK)+R(44,234,Math.max(14,302*(n?(P.rp-r.p)/(n.p-r.p):1)),14,7,'url(#bo)')+T(195,266,n?`${n.n}まで あと ${fmt(n.p-P.rp)}`:'いちばん上のランクです',12,NL,'middle',{w:800});
-  b+=panel(16,282,358,66,18)+T(32,306,r.n+'ランクでの、ランダムマッチの増減',12.5)+rpOf(P.rp).map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
+  b+=panel(16,282,358,66,18)+T(32,306,r.n+'ランクでの、ランクマッチの増減',12.5)+rpOf(P.rp).map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
   for(let k=3;k>=0;k--){const q=RANKS[k],on=k===i;b+=R(16,y,358,66,16,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${k<=i?1:.45}">${at('ランクエンブレム/'+q.n,28,y+5,.43)}</g>`+T(94,y+29,q.n,15)+T(94,y+49,fmt(q.p)+' ポイントから',11,NL,'start',{w:800})+(q.gem?prize(356-prizeW(q),y+39,q):T(356,y+39,'はじまり',12,NL,'end'));y+=74}}
  page('ranking','ランキング','',3,150,y+10,b,head)}
 const rowOf=(y,n,av,nm,v,me)=>R(16,y,358,44,14,me?OR:WH,`fill-opacity="${me?.22:.06}" ${st(me?OR:WH,1,me?.8:.14)}`)+T(40,y+28,n,15,NL,'middle',{D:1})+avatar(me?myFace():av,60,y+4,.3)+T(106,y+28,nm,14,WH,'start',{e:sq(nm,14,130)})+T(358,y+28,v,14,YE,'end',{D:1});
+// 試走の記録を送る。タイムではなくマシンと操作を送り、サーバーが走りを計算しなおして載せる
+const taSent=new Set();
+function taPost(c,quiet){const r=P.ta[c],k=c+':'+(r&&r.t);if(!r||!r.t||r.v!==5||!r.p||Dev.s.on||taSent.has(k)||!Net.ws||Net.ws.readyState!==1)return false;taSent.add(k);Net.raw({type:'taPost',uid:P.uid,course:c,quiet:quiet?1:0,p:Logic.SLOTS.map(s=>[r.p[s][0],r.p[s][1]]),i:r.i||[]});return true}
+// 前に出した記録のうち、サーバーにないものを順番に送る
+function taSync(my){let n=0;for(let c=0;c<Logic.COURSES.length;c++){const r=P.ta[c];if(r&&r.t&&r.v===5&&!(my[c]<=r.t+.004)&&!taSent.has(c+':'+r.t))setTimeout(()=>taPost(c,1),1700*n++)}}
 async function loadBoard(){if(await Net.connect())Net.raw({type:'board',uid:P.uid,course:rC});else{board=null;if(cur==='ranking')drawRank()}}
 
 /* ---------- 週末グランプリ。金曜 10:00 から日曜の終わりまで ---------- */
@@ -242,7 +254,8 @@ const Fr={on:new Map(),timer:0,
   case'frDel':P.friends=P.friends.filter(f=>f.id!==m.id);this.on.delete(m.id);save();this.paint();break;
   case'frInvite':Note.add({k:'inv',id:m.id,name:m.name,face:m.face,code:m.code,t:Date.now()});break;
   case'frSent':toast(m.text);break;
-  case'board':if((m.course|0)!==rC)break;board=m.list;if(cur==='ranking')drawRank();break}}};
+  case'boardMe':if(m.rank&&!m.quiet)toast(`${Logic.COURSES[m.course].name}の みんなのランキングで ${m.rank}位`);if(cur==='ranking'&&!rTab&&m.course===rC)loadBoard();break;
+  case'board':taSync(m.my||[]);if((m.course|0)!==rC)break;board=m.list;loadBoard.mine=m.mine;if(cur==='ranking')drawRank();break}}};
 /* 申請と招待の通知。画面の上に帯を出し、答えるまで一覧に残す。
    レース中とドラフト中は、じゃまにならない小さな帯で知らせるだけにして、終わってからボタンのある帯を出す */
 const Note={l:[],now:null,to:0,
@@ -286,7 +299,7 @@ function invitePick(){const l=P.friends.filter(f=>Fr.on.has(f.id)).slice(0,5),h=
 
 /* ---------- データ引き継ぎ ---------- */
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
-const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top','ga'];
+const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top','ga','tn'];
 const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},codeBase=()=>{const o=pickSave();delete o.pic;return'MR2.'+Keep.seal('mr_move',o).slice(3)};
 // 引き継ぎコード。アイコンの画像は、後ろに「.P字数.画像」で付ける。コードが長くなりすぎないように、画像を小さく作りなおす
 let codePic={of:'',pic:''};
@@ -307,7 +320,7 @@ function cleanSave(o){
   r.car=r.cars.includes(o.car)?o.car:0;r.flame=r.flames.includes(o.flame)?o.flame:0;r.ring=r.rings.includes(o.ring)?o.ring:0;r.rank=rankOf(r.rp).id;r.col={};for(const p of Logic.PARTS)r.col[p.id]=n(o.col&&o.col[p.id],0,15,0);bodyCol(r.col);r.stat={races:n(o.stat?.races,0,1e6,0),wins:n(o.stat?.wins,0,1e6,0),gp:n(o.stat?.gp,0,1e6,0)};
   const okp=q=>Logic.SLOTS.every(s=>q&&Array.isArray(q[s])&&Logic.BY[q[s][0]]&&RARS.includes(q[s][1]));r.best=(Array.isArray(o.best)?o.best:[]).filter(x=>x&&x.t>0&&okp(x.p)).slice(0,40).map(x=>({c:n(x.c,0,Logic.COURSES.length-1,0),t:+x.t,r:n(x.r,1,4,1),d:str(x.d,12),p:x.p}));r.friends=(Array.isArray(o.friends)?o.friends:[]).filter(f=>f&&/^\d{4}-\d{4}$/.test(f.id)).slice(0,50).map(f=>({id:f.id,name:str(f.name,8),face:n(f.face,0,4,0)}));
   r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]&&(typeof S0[k]!=='string'||/^[a-z]{1,12}$/.test(a[k]))?a[k]:S0[k];r.top=n(o.top,0,99999,0);{const g=o.gp;r.gp=g&&typeof g==='object'?{key:str(g.key,20),runs:n(g.runs,0,9,0),race:n(g.race,0,3,0),pts:{},best:n(g.best,0,4,0),log:(Array.isArray(g.log)?g.log:[]).slice(0,3).map(l=>Object.fromEntries(['me','b0','b1','b2','b3','b4'].filter(k=>l&&Number.isFinite(l[k])).map(k=>[k,n(l[k],0,3,0)])))}:null}
-  r.cnt={};for(const k of CNT)r.cnt[k]=n(o.cnt&&o.cnt[k],0,1e7,0);r.use={};for(const p of Logic.PARTS)r.use[p.id]=n(o.use&&o.use[p.id],0,1e6,0);r.ach={};for(const a of ACH)r.ach[a.id]=n(o.ach&&o.ach[a.id],0,a.n.length,0);r.title=/^[a-z0-9]+:\d$/.test(o.title)?o.title:'';r.seen=1;{const g=o.ga;r.ga=g&&Number.isInteger(g.s)&&g.s>=0&&g.s<2**32&&g.n>=0?{s:g.s,n:n(g.n,0,1e6,0),p:n(g.p,0,GA.pity-1,0)}:P.ga?{...P.ga}:null}r.taC=n(o.taC,0,Logic.COURSES.length-1,0);r.taP=okp(o.taP)?Object.fromEntries(Logic.SLOTS.map(s=>[s,[o.taP[s][0],o.taP[s][1]]])):null;r.ta={};
+  r.cnt={};for(const k of CNT)r.cnt[k]=n(o.cnt&&o.cnt[k],0,1e7,0);r.use={};for(const p of Logic.PARTS)r.use[p.id]=n(o.use&&o.use[p.id],0,1e6,0);r.ach={};for(const a of ACH)r.ach[a.id]=n(o.ach&&o.ach[a.id],0,a.n.length,0);r.title=/^[a-z0-9]+:\d$/.test(o.title)?o.title:'';r.seen=1;{const w=o.tn||{},g=w.cur;r.tn={won:n(w.won,0,CUPS.length,0),cur:null};if(g&&Number.isInteger(g.s)&&g.s>=0&&g.s<2**32&&CUPS[g.k]&&g.k<=r.tn.won&&Array.isArray(g.log)&&g.log.length<4){const log=[];for(const l of g.log){const t=cupTree({s:g.s,log})[log.length],q=t&&t[0];if(!q||!q.includes(0)||!Array.isArray(l)||l.length!==4||!q.every(i=>l.includes(i)))break;log.push(l.map(Number))}r.tn.cur={k:g.k,s:g.s,log}}}{const g=o.ga;r.ga=g&&Number.isInteger(g.s)&&g.s>=0&&g.s<2**32&&g.n>=0?{s:g.s,n:n(g.n,0,1e6,0),p:n(g.p,0,GA.pity-1,0)}:P.ga?{...P.ga}:null}r.taC=n(o.taC,0,Logic.COURSES.length-1,0);r.taP=okp(o.taP)?Object.fromEntries(Logic.SLOTS.map(s=>[s,[o.taP[s][0],o.taP[s][1]]])):null;r.ta={};
   for(let i=0;i<Logic.COURSES.length;i++){const x=o.ta&&o.ta[i];if(x&&!x.t&&x.m)r.ta[i]={m:n(x.m,0,4,0)};else if(x&&x.t>0&&okp(x.p))r.ta[i]={t:+x.t,m:n(x.m,0,4,0),...(x.v===5?{v:5}:{}),p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[x.p[s][0],x.p[s][1]]])),i:(Array.isArray(x.i)?x.i:[]).filter(q=>Array.isArray(q)&&q.length<4&&q.every(Number.isFinite)).slice(0,900)}}
   for(const k of['md','mw']){const x=o[k];r[k]=x&&x.base&&Array.isArray(x.got)?{key:str(x.key,16),base:Object.fromEntries(CNT.map(c=>[c,n(x.base[c],0,1e7,0)])),got:x.got.filter(q=>[0,1,2,9].includes(q))}:null}
   return r}catch(e){return null}}
@@ -329,7 +342,7 @@ const LEGAL=[['利用規約','h'],['このゲームについて','t'],['ギア�
  ['会員登録をしたとき','t'],['メールアドレスとパスワードは、GoogleのFirebaseが預かります。このゲームの運営者にパスワードは見えません。名前、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧は、GoogleのFirestoreに保存し、運営者が見ることがあります。「会員をやめる」を押すと、登録とサーバーの記録を消します。'],
  ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ハンドルとブーストの操作を送ります。会員は、ゲームの記録も自動で送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
  ['アイコンにした画像','t'],['切りぬいて小さくした画像だけを使い、元の写真は送りません。オンラインの間、おたがいにフレンドになっている人にだけ見せます。ほかの対戦相手とランキングには、えらんだレーサーの絵が出ます。ほかの人の写真や、人がいやな気持ちになる画像は使わないでください。'],
- ['ランキング','t'],['対戦を完走すると、名前、絵、タイムが「みんな」のランキングに載ります。月曜の0時か、サーバーの入れ替えのときに消えます。'],
+ ['ランキング','t'],['試走を完走すると、名前、絵、コースごとのいちばん速いタイムが「みんな」のランキングに載り、Firestoreに保存されます。確かめるために、使ったマシンと操作も送ります。会員をやめると、ランキングからも消えます。'],
  ['使っていないもの','t'],['広告、行動の追跡、クッキー、位置情報、カメラ、マイクは使っていません。文字の表示にGoogle Fontsを、会員の記録にFirebaseを、公開にRenderを使っており、接続元の情報がそれぞれに伝わります。'],
  ['お子さまへ','t'],['13さいより下の人は、会員登録をおうちの人にしてもらってください。名前には、本名や学校の名前を入れないでください。チャットの機能はありません。']];
 function drawLegal(){let y=14,b='';for(const[s,k]of LEGAL){if(k==='h'){y+=10;b+=R(16,y,358,40,12,'url(#rb)',st(WH,1,.15))+T(32,y+27,s,17,WH,'start',{D:1});y+=64}else if(k==='t'){b+=R(22,y-11,4,14,2,OR)+T(34,y+1,s,14);y+=24}else{const l=wrap(s,12.5,338);b+=l.map((x,i)=>T(24,y+i*21,x,12.5,'#D6D8DB','start',{w:800})).join('');y+=l.length*21+16}}page('legal','規約とプライバシー','tab:4',-1,104,y+30,b)}
@@ -337,9 +350,9 @@ function drawLegal(){let y=14,b='';for(const[s,k]of LEGAL){if(k==='h'){y+=10;b+=
 /* ---------- レースのあと ---------- */
 function afterRace(rank){const out=[],me=Rc.view[Rc.you],fin=Rc.race.cars.find(c=>c.seat===Rc.you).fin;P.stat.races++;if(rank===1)P.stat.wins++;
  let bonus=0,n=0;for(const s of Logic.SLOTS){const c=me.parts[s],v=c?learn(c.partId,c.rarity):0;if(v){bonus+=v;n++}}if(n)out.push(`新しいパーツ ${n}つ +${bonus}`);const cn=Rc.race.course;
- if(fin){const d=new Date(),was=P.best.filter(b=>b.c===cn)[0];P.best.push({c:cn,t:fin,r:rank,d:`${d.getMonth()+1}月${d.getDate()}日`,p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[me.parts[s].partId,me.parts[s].rarity]]))});P.best.sort((a,b)=>a.t-b.t);P.best=P.best.filter((b,i)=>P.best.slice(0,i).filter(x=>x.c===b.c).length<10);if(was&&fin<was.t)out.unshift('自己ベスト更新')}
- if(G0.last==='match'){const a=rankOf(P.rp),an=rankName(P.rp),v=rpOf(P.rp)[rank-1];P.rp=Math.max(0,P.rp+v);const b=rankOf(P.rp);P.rank=b.id;out.push(v>0&&rankName(P.rp)!==an?rankName(P.rp)+' にあがりました':`ランク ${v>0?'+':''}${v}`);if(b.p>a.p&&!(P.top>=b.p)){addMail({ic:'ランキング',t:b.n+'ランクになりました',b:`おめでとうございます。${b.n}ランクに上がりました。ごほうびを受け取ってください。`,coin:b.coin,gem:b.gem})}P.top=Math.max(P.top||0,a.p,b.p)}
- if(G0.last==='gp'){const r=new Logic.Race(Rc.race.machines,Rc.race.course,Rc.race.laps,Rc.race.seed);for(const i of Rc.race.inputs)r.addInput({...i});while(!r.done()&&r.tick<12000)r.step();gpScore(r.order())}
+ if(fin){const d=new Date(),was=P.best.filter(b=>b.c===cn)[0];P.best.push({c:cn,t:fin,r:rank,d:`${d.getMonth()+1}月${d.getDate()}日`,p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[me.parts[s].partId,me.parts[s].rarity]]))});P.best.sort((a,b)=>a.t-b.t);P.best=P.best.filter((b,i)=>P.best.slice(0,i).filter(x=>x.c===b.c).length<1);if(was&&fin<was.t)out.unshift('自己ベスト更新')}
+ if(G0.last==='rank'){const a=rankOf(P.rp),an=rankName(P.rp),v=rpOf(P.rp)[rank-1];P.rp=Math.max(0,P.rp+v);const b=rankOf(P.rp);P.rank=b.id;out.push(v>0&&rankName(P.rp)!==an?rankName(P.rp)+' にあがりました':`ランク ${v>0?'+':''}${v}`);if(b.p>a.p&&!(P.top>=b.p)){addMail({ic:'ランキング',t:b.n+'ランクになりました',b:`おめでとうございます。${b.n}ランクに上がりました。ごほうびを受け取ってください。`,coin:b.coin,gem:b.gem})}P.top=Math.max(P.top||0,a.p,b.p)}
+ if(G0.last==='gp'||G0.last==='cup'){const r=new Logic.Race(Rc.race.machines,Rc.race.course,Rc.race.laps,Rc.race.seed);for(const i of Rc.race.inputs)r.addInput({...i});while(!r.done()&&r.tick<12000)r.step();if(G0.last==='gp')gpScore(r.order());else out.unshift(Cup.score(r.order()))}
  if(rank===1)setTimeout(()=>confetti(60,260),200);out.push(...countRace(rank));return out}
 
 /* ---------- 操作 ---------- */
@@ -359,6 +372,7 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'buy':{const[a,i]=v.split(':');buyModal(a,+i);break}case'buyGo':buyModal.go();break;case'use':{const[a,i]=v.split(':');P[a]=+i;save();sendProfile();drawShop();break}
  case'shop':closeModal();if(cur!=='shop')go('shop',1);$('#shop .scroll').scrollTo({top:(v==='gem'?drawShop.gem-10:v==='coin'?drawShop.gem-200:0)*(1+EX/242),behavior:'smooth'});break;
  case'rC':rC=+v;board=rTab?board:[];loadBoard();drawRank();break;case'rTab':rTab=+v;if(!rTab)loadBoard();drawRank();break;case'reBoard':loadBoard();break;
+ case'cup':cupK=-1;go('ladder');break;case'cupK':cupK=+v;drawCup();break;case'cupGo':Cup.go(v);break;case'cupNo':toast('前のカップで優勝すると開きます');break;case'cupNext':Cup.next();break;case'rankTa':P.taC=+v;save();go('ta');break;case'rank':start('rank');break;
  case'gp':go('gp');break;case'gpGo':start('gp');break;case'gpNext':goHome('gp');gpEnd();break;
  case'mails':go('mail');break;case'mail':mailModal(v);break;case'mailGet':mailGet(P.mails.filter(m=>m.id==v));break;case'mailAll':mailGet(P.mails);break;
  case'friends':go('friends');Fr.poll();break;case'copyId':copy(P.id,'IDをコピーしました');break;

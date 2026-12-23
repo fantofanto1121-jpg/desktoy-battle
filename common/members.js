@@ -45,12 +45,16 @@ module.exports=({game,guard})=>{
  async function report(o){if(!on)return false;try{const d=new Date(),j=new Date(+d+324e5).toISOString(),id=`${j.slice(0,10)}_${j.slice(11,16).replace(':','-')}_${String(o['相手の名前']).replace(/[\/\u0000-\u001f]/g,'-')}_${crypto.randomBytes(3).toString('hex')}`,fields={'日時':{timestampValue:d.toISOString()},'対応':str('まだ'),'ゲーム':str(game)};
   for(const k in o)fields[k]=str(o[k]);const r=await commit([{update:{name:`${root()}/reports/${id}`,fields},currentDocument:{exists:false}}]);return r.ok}catch{return false}}
 
+ // ランキング。ranking/ゲーム_番号 …… 一覧(読める)と d(サーバーが使う中身)。版(v)がちがう記録は使わない
+ async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(m&&m[1]===game&&+x.fields.v.integerValue===v)o[+m[2]]=JSON.parse(x.fields.d.stringValue)}return o}
+ async function board(i,name,v,l){try{const r=await commit([{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);return r.ok}catch{return false}}
+
  // 同じ会員の保存は、順番に1つずつ
  const turn=(u,f)=>{const p=(lock.get(u)||Promise.resolve()).then(f,f);lock.set(u,p);p.catch(()=>{}).finally(()=>{if(lock.get(u)===p)lock.delete(u)});return p};
  async function act(p,m){const u=await who(m.token);return turn(u,async()=>{const now=Date.now();
   if(p==='/api/load'){cache.delete(u);const d=await load(u);return d?{rev:d.rev,t:d.t,sid:d.meta.sid,state:d.state}:{rev:0}}
-  if(p==='/api/leave'){const del=[];for(const g of['race','cat']){const x=await api(doc(u,g));if(x.ok){const f=(await x.json()).fields;if(f.name)del.push({delete:list(u,f.name.stringValue,g)})}else if(x.status!==404)throw err(503,'down');del.push({delete:doc(u,g)})}
-   const r=await commit(del);if(!r.ok)throw err(503,'down');cache.delete(u);return{ok:1}}
+  if(p==='/api/leave'){const del=[];let gone='';try{const d=await load(u);gone=d&&d.state.uid||''}catch{}for(const g of['race','cat']){const x=await api(doc(u,g));if(x.ok){const f=(await x.json()).fields;if(f.name)del.push({delete:list(u,f.name.stringValue,g)})}else if(x.status!==404)throw err(503,'down');del.push({delete:doc(u,g)})}
+   const r=await commit(del);if(!r.ok)throw err(503,'down');cache.delete(u);if(gone&&handle.onLeave)handle.onLeave(gone);return{ok:1}}
   // 見た目だけの保存。ほかは、サーバーにある記録のまま
   if(m.look&&typeof m.look==='object'){cache.delete(u);const w=await load(u);if(!w)return{rev:0,why:'none'};if(now-w.t<2000)throw err(429,'wait');const st={...w.state};for(const k of['name','avatar','pic','picOn'])if(Object.hasOwn(st,k)&&Object.hasOwn(m.look,k))st[k]=m.look[k];const g=guard(w,st,now),d={state:g.state,meta:{...g.meta,sid:w.rev===m.rev&&/^\w{6,20}$/.test(m.sid)?m.sid:''},rev:w.rev+1,t:now};await store(u,d,w);return{rev:d.rev,t:now}}
   let was=await load(u);if(!m.state||typeof m.state!=='object')throw err(400,'bad');const same=()=>was&&m.sid&&was.meta.sid===m.sid||(was?was.rev:0)===m.rev;   // 同じ端末なら、返事を受け取りそこねていても続けて保存できる
@@ -67,4 +71,4 @@ module.exports=({game,guard})=>{
   if(!on){out(503,{why:'off'});return true}let o=null;try{o=q.headers.origin&&new URL(q.headers.origin).host}catch{o='?'}if(o&&o!==q.headers.host){out(403,{why:'origin'});return true}
   const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0],n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>120){out(429,{why:'wait'});return true}
   const a=[];let len=0;q.on('data',c=>{len+=c.length;if(len>600000){out(413,{why:'big'});q.destroy()}else a.push(c)});q.on('error',()=>{});q.on('end',async()=>{try{let m;try{m=JSON.parse(Buffer.concat(a).toString('utf8'))}catch{throw err(400,'bad')}out(200,await act(p,m))}catch(e){if(!e.code||typeof e.code!=='number'){console.error(e);out(500,{why:'down'})}else out(e.code,{why:e.why})}});return true};
- return Object.assign(handle,{report})};
+ return Object.assign(handle,{report,boards,board,on})};

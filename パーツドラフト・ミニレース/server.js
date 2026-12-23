@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const Logic=new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]+';return Logic')();
 const PORT=+process.env.PORT||8106;
 const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});
-const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/manifest+json; charset=utf-8','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'};
+const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json; charset=utf-8','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'};
 const cache=new Map();   // 起動中に変わらないので、圧縮した結果を持っておく
 const members=require('../common/members.js')({game:'race',guard:require('./guard.js')(Logic)});
 const signs=require('./signs.js')({members});   // コースの看板の画像
@@ -16,8 +16,9 @@ const server=http.createServer((q,s)=>{{let p='';try{p=new URL(q.url,'http://x')
  if(p!=='/index.html'&&!f.startsWith(path.join(__dirname,'assets')+path.sep)){s.writeHead(404);return s.end()}
  const out=c=>{const gz=c.gz&&/\bgzip\b/.test(q.headers['accept-encoding']||''),h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache','ETag':c.tag,'Vary':'Accept-Encoding','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer'};
   if(q.headers['if-none-match']===c.tag){s.writeHead(304,h);return s.end()}if(gz)h['Content-Encoding']='gzip';const b=gz?c.gz:c.b;h['Content-Length']=b.length;s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:b)};
- if(cache.has(f))return out(cache.get(f));
- fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',gz:/\.(html|js|svg|webmanifest)$/.test(f)?zlib.gzipSync(b):null};cache.set(f,c);out(c)})});
+ let iv=false;if(p==='/index.html')try{iv=/^\d{4}[a-z0-9]{6}$/.test(new URL(q.url,'http://x').searchParams.get('room')||'')}catch{}const ck=f+(iv?'?room':'');   // 招待リンクは、LINE などに出る題と説明をかえる
+ if(cache.has(ck))return out(cache.get(ck));
+ fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}if(iv)b=Buffer.from(b.toString('utf8').replace(/(og:title" content=")[^"]*/,'$1ギアドラフトのルームに招待されました').replace(/(og:description" content=")[^"]*/,'$1押すと、そのままルームに入れます。アプリを入れなくても遊べます。'));const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',gz:/\.(html|js|svg|webmanifest)$/.test(f)?zlib.gzipSync(b):null};cache.set(ck,c);out(c)})});
 
 // WebSocket の最小実装(テキストのみ、1通 16KB まで)
 function accept(req,sock,onText,onClose){
@@ -39,7 +40,7 @@ function accept(req,sock,onText,onClose){
 
 const rooms=new Map(),clients=new Map();   // 番号 -> 部屋、pid -> {conn, room}
 const send=(pid,m)=>{const c=clients.get(pid);if(c&&c.conn)c.conn.send(m)};
-function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,seed:crypto.randomInt(2**31),mode,maxPlayers,lv,lazy:true,send,now:Date.now()});rooms.set(code,r);return r}
+function newRoom(mode,maxPlayers,lv){let code;do code=String(crypto.randomInt(1000,10000));while(rooms.has(code));const r=new Logic.Room({code,key:mode==='private'?Array.from(crypto.randomBytes(6),b=>(b%36).toString(36)).join(''):'',seed:crypto.randomInt(2**31),mode,maxPlayers,lv,lazy:true,send,now:Date.now()});rooms.set(code,r);return r}
 const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)||'プレイヤー';
 // みんなのランキング(試走の1周のタイム)
 const ranks=require('./ranks.js')({Logic,members});members.onLeave=uid=>ranks.drop(uid);
@@ -61,7 +62,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
  const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(19,m.flame|0));own(m)};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
   if(m.type==='hello'){if(pid||!/^p_\w{1,40}$/.test(m.pid))return;pid=m.pid;me=clients.get(pid)||{room:null};const old=me.conn;me.conn=conn;if(old)old.end();me.name=clean(m.name);look(m);clients.set(pid,me);
-   conn.send({type:'welcome',now});if(me.room&&!(rooms.get(me.room.code)===me.room&&me.room.rejoin(pid,now)))me.room=null;return}
+   const had=me.room&&rooms.get(me.room.code)===me.room&&me.room.of(pid);conn.send({type:'welcome',room:had?1:0,now});if(me.room&&!(had&&me.room.rejoin(pid,now)))me.room=null;return}
   if(!pid||me.conn!==conn)return;
   if(friends.on(me,pid,m,x=>conn.send({...x,now:Date.now()}))){if(me.fr&&m.type==='frHello'){seen.delete(pid);seen.set(pid,{id:me.fr.id});if(seen.size>2000)seen.delete(seen.keys().next().value)}return}
   if(m.type==='report'){report(me,pid,m,now).catch(e=>console.error(e));return}
@@ -71,8 +72,11 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
   if(/^(createRoom|joinRoom|quickMatch)$/.test(m.type))own(m);
   if(m.type==='createRoom')enter(newRoom('private',Math.max(2,Math.min(4,m.maxPlayers|0||4)),Logic.level(m.lv)));
+  else if(m.type==='joinRoom'&&m.key!==undefined){   // 招待リンク。入れないときは、今いる部屋から出さずに、わけだけ返す
+   const r=rooms.get(String(m.code)),no=!r||r.closed||!r.key||r.key!==m.key?'gone':r.of(pid)?'':r.phase!=='lobby'?'busy':r.seats.length>=r.maxPlayers?'full':'';
+   if(no)conn.send({type:'error',inv:no,text:'そのルームには入れません',now});else if(r.of(pid))r.state(now);else enter(r)}
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
   else if(m.type==='quickMatch'){const k=[0,1,2,3].includes(m.rank)?m.rank:-1;enter([...rooms.values()].find(r=>r.mode==='match'&&(r.rank??-1)===k&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||(k<0?newRoom('match',4):Object.assign(newRoom('match',4,k),{rank:k,wait:20000})))}   // ランクマッチは、同じランクの部屋だけに入る。いなければ、ランクに合わせた強さのCPUと走る
   else if(me.room){me.room.on(pid,m,now);if(m.type==='leave'||!me.room.of(pid))me.room=null}}});
-setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-r.born>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
+setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-Math.max(r.born,r.joinAt||0)>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
 server.listen(PORT,()=>console.log('起動しました  http://localhost:'+PORT));

@@ -58,7 +58,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
  if(online>=500||rooms.size>=300||origin&&origin!==req.headers.host)return sock.destroy();online++;sock.once('close',()=>online--);
  const conn=accept(req,sock,text=>{const t=Date.now();quota=Math.min(60,quota+(t-qt)*.06);qt=t;if(--quota<0)return;let m;try{m=JSON.parse(text)}catch{return}try{handle(m)}catch(e){console.error(e)}},()=>{if(me&&me.conn===conn){me.conn=null;friends.off(me);if(me.room)me.room.offline(pid,Date.now());else clients.delete(pid)}});
  const own=m=>{if(Array.isArray(m.cars))me.cars=Logic.garage(m.cars)};
- const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(7,m.flame|0));own(m)};
+ const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(19,m.flame|0));own(m)};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
   if(m.type==='hello'){if(pid||!/^p_\w{1,40}$/.test(m.pid))return;pid=m.pid;me=clients.get(pid)||{room:null};const old=me.conn;me.conn=conn;if(old)old.end();me.name=clean(m.name);look(m);clients.set(pid,me);
    conn.send({type:'welcome',now});if(me.room&&!(rooms.get(me.room.code)===me.room&&me.room.rejoin(pid,now)))me.room=null;return}

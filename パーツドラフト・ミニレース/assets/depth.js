@@ -6,22 +6,25 @@
 // 炎は、レース中と同じ立体の計算(R3.fire)で10コマ作って、くり返す。1回の描画で1コマだけ作るので、開いたときに重くならない
 // 原点は車の後ろの中央。y が大きいほど後ろ。p は強さ 0〜1、t はミリ秒
 const FlameFx=(()=>{const N=10,W_=72,H_=96,C=[];let made=0;const fr=v=>v-Math.floor(v);
- const get=(i,t)=>{const a=C[i]||(C[i]=[]);if(a.length<N&&made!==t){made=t;const S=Fx.ST[i],q=a.length,o=R3.fire([-1,1].map(s=>({o:[s*.20,0,0],r:[1,0,0],u:[0,1,0],b:[0,0,-1],L:2.3*S.L*(1+.05*Math.sin(q*2+s)),R:.12*S.R,k:8*S.k,dia:S.dia+.3,c:S.c,blue:S.blue,bend:[0,.03],seed:s*.21+i*.3,g:-1e4,ma:3})),q*.043+i,W_,H_);if(o)a.push(o)}return a.length?a[Math.floor(t/45)%a.length]:null};
+ const get=(i,t)=>{const a=C[i]||(C[i]=[]);if(a.length<N&&made!==t){made=t;const S=Fx.ST[i],q=a.length,o=R3.fire([-1,1].map(s=>({o:[s*.20,0,0],r:[1,0,0],u:[0,1,0],b:[0,0,-1],L:2.3*Math.min(1.45,S.L)*(1+.05*Math.sin(q*2+s))*(S.pop?.55+.5*Math.abs(Math.sin(q*1.26)):1),R:.12*Math.min(1.2,S.R),k:8*S.k*(S.pop?.5+.8*Math.abs(Math.sin(q*1.26)):1),dia:S.dia+.3,c:S.c,blue:S.blue,bend:[0,.03+(S.up||0)],seed:s*.21+i*.3,g:-1e4,ma:3})),q*.043+i,W_,H_);if(o)a.push(o)}return a.length?a[Math.floor(t/45)%a.length]:null};
  // 流れていく粒。n こ、f(横, 進みぐあい, 番号)
  const flow=(t,n,sp,f)=>{for(let i=0;i<n;i++)f(fr(Math.sin(i*91.7+3)*437.5)-.5,fr(t*sp+i/n),i)};
  return(c,i,p,t)=>{const S=Fx.ST[i]||Fx.ST[0],g=get(Fx.ST[i]?i:0,t);c.save();
-  if(S.sm)flow(t,12,.0011,(x,k,j)=>{const r=5+k*13,y=16+k*66,X=(j%2?7:-7)+x*16*k,q=c.createRadialGradient(X-r*.2,y-r*.25,0,X,y,r),a=.42*(1-k);q.addColorStop(0,`rgba(214,232,222,${a})`);q.addColorStop(1,'rgba(150,176,164,0)');c.fillStyle=q;c.fillRect(X-r,y-r,r*2,r*2)});
+  if(S.sm)flow(t,12,.0011,(x,k,j)=>{const r=5+k*13,y=16+k*66,X=(j%2?7:-7)+x*16*k,q=c.createRadialGradient(X-r*.2,y-r*.25,0,X,y,r),a=(S.sa?Math.min(.8,S.sa[3]*1.6):.42)*(1-k),m=S.sm.map(v=>Math.min(255,v*268)|0);q.addColorStop(0,`rgba(${m},${a})`);q.addColorStop(1,`rgba(${m.map(v=>v*.7|0)},0)`);c.fillStyle=q;c.fillRect(X-r,y-r,r*2,r*2)});
   if(g){c.globalCompositeOperation='lighter';c.globalAlpha=p;c.imageSmoothingQuality='high';c.drawImage(g,-27,2,54,72);c.globalAlpha=1}
-  if(S.petal){c.globalCompositeOperation='source-over';flow(t,14,.0010,(x,k,j)=>{c.save();c.globalAlpha=Math.min(1,(1-k)*2);c.translate((j%2?7:-7)+x*44*(.2+k),10+k*78);c.rotate(t*.004*(x>0?1:-1)+j);c.scale(1,.5);c.fillStyle=j%2?'#F6CBD6':'#E9A9BB';c.beginPath();c.arc(0,0,2.2,0,7);c.fill();c.restore()})}
+  if(S.petal){c.globalCompositeOperation='source-over';const z=(S.pz||.05)/.05;flow(t,14*(S.pn||.7)/.7|0,.0010,(x,k,j)=>{c.save();c.globalAlpha=Math.min(1,(1-k)*2);c.translate((j%2?7:-7)+x*44*(.2+k),10+k*78);c.rotate(t*.004*(x>0?1:-1)+j);c.scale(1,.5);const e=S.sh?.6+.6*Math.abs(Math.sin(t*.006+j*2)):.94;c.fillStyle=`rgb(${S.petal[j%S.petal.length].map(v=>Math.min(255,v*255*e)|0)})`;c.beginPath();c.arc(0,0,2.2*z,0,7);c.fill();c.restore()})}
+  if(S.emb||S.grit)flow(t,S.grit?16:14*S.emb|0,.0012,(x,k,j)=>{c.globalAlpha=(1-k)*.95;c.fillStyle=S.grit?'#B08A58':j%3?'#FF8A2E':'#FFC46A';c.beginPath();c.arc((j%2?7:-7)+x*48*(.15+k),6+k*76-(S.emb?k*k*14:0),.55+.4*(j%3)/2,0,7);c.fill()});c.globalAlpha=1;
   if(S.shower||S.glit){c.lineCap='round';flow(t,S.shower?26:14,S.shower?.003:.0014,(x,k,j)=>{const X=(j%2?7:-7)+x*52*k,y=6+k*80;c.globalAlpha=(1-k)*(S.glit?.55+.45*Math.sin(t*.03+j):1);c.strokeStyle=k<.35?'#FFF0C4':k<.7?'#FFB84E':'#D9682A';c.lineWidth=.9;c.beginPath();c.moveTo(X,y);c.lineTo(X+x*3,y+(S.shower?6:2.5)*(1-k)+1);c.stroke()})}
   if(S.arc){const r=Logic.rng(Math.floor(t/60)*7+99);c.strokeStyle='#DDE0FF';c.lineWidth=.8;for(const s of[-7,7]){c.globalAlpha=.7;c.beginPath();c.moveTo(s,8);let y=8;while(y<44){y+=6+r()*6;c.lineTo(s+(r()-.5)*(6+y*.3),y)}c.stroke()}}
   c.restore()}})();
 // ショップの見本。走っている車を小さな画面に描く
 const demos=window.demos2=new Set();
-function demo(host,i,x,y,w,h,k=1){const e=document.createElement('canvas');e.width=w*DPR;e.height=h*DPR;e.className='demo';e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;host.append(e);demos.add({e,i,w,h,k,last:0})}
+function demo(host,i,x,y,w,h,k=1){const e=document.createElement('canvas');e.width=w*DPR;e.height=h*DPR;e.className='demo';e.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;host.append(e);const o={e,i,w,h,k,last:0,on:1};demos.add(o);if(demoIO){e._o=o;demoIO.observe(e)}}
+// 画面に見えていない見本は描かない
+const demoIO=window.IntersectionObserver?new IntersectionObserver(l=>{for(const x of l)x.target._o.on=x.isIntersecting},{rootMargin:'60px'}):null;
 // 道は24コマのくり返し(road.webp)。車は、今ホームに飾っている車のうしろ姿
 const PIC={};const pic=n=>{if(!PIC[n]){PIC[n]=new Image();PIC[n].src=`assets/pic/${n}.webp`}return PIC[n].complete&&PIC[n].naturalWidth?PIC[n]:null};
-function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o);continue}if(t-o.last<30)continue;o.last=t;const c=o.e.getContext('2d'),{w,h}=o,rd=pic('road'),car=pic(P.car<5?'back'+P.car:'b_'+CARS[P.car].k);c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#3F444F';c.fillRect(0,0,w,h);
+function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o);demoIO?.unobserve(o.e);continue}if(!o.on||t-o.last<30)continue;if(o.draw){o.last=t;o.draw(o,t);continue}o.last=t;const c=o.e.getContext('2d'),{w,h}=o,rd=pic('road'),car=pic(P.car<5?'back'+P.car:'b_'+CARS[P.car].k);c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#3F444F';c.fillRect(0,0,w,h);
   const k=Math.max(w/152,h/224),sw=152*k,sh=224*k;if(rd)c.drawImage(rd,Math.floor(t*.024+o.i*5)%24*152,0,152,224,(w-sw)/2,(h-sh)/2,sw,sh);if(!car)continue;
   const z=sw*.72,x=w/2+Math.sin(t*.0017+o.i)*1.2,y=h/2-sh*.07+Math.sin(t*.045+o.i)*.35;c.fillStyle='rgba(5,8,20,.5)';c.beginPath();c.ellipse(x,y+z*.40,z*.50,z*.085,0,0,7);c.fill();c.drawImage(car,x-z/2,y-z/2,z,z);
   c.save();c.translate(x,y+z*.35);c.scale(z/64,z/64*.80);FlameFx(c,o.i,.94+.05*Math.sin(t*.01),t);c.restore()}}

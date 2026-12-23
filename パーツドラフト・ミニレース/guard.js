@@ -48,11 +48,12 @@ module.exports=Logic=>{
   for(const x of R.ACH)for(let i=o.ach[x.id]||0;i<n.ach[x.id];i++){inC+=R.ACR[i].coin;inG+=R.ACR[i].gem||0}
   // 勝ち上がり戦: 優勝するには、そのぶんの1位が要る
   {const ow=o.tn?o.tn.won:0;n.tn.won=big(n.tn.won,ow);if(n.tn.won-ow>D('win')){no('勝ち上がり');n.tn.won=ow+Math.max(0,D('win'))}for(let i=ow;i<n.tn.won;i++){inC+=R.CUPS[i].coin;inG+=R.CUPS[i].gem||0}}
-  const poolC=()=>m.c+m.wc+m.lc,poolG=()=>m.g+m.wg+m.lg,got=[],free=new Set();
-  // ガチャ: 前の続きから同じ回数だけ引きなおし、当たった車と、かぶったときのコインを決める
-  {const og=o.ga,ng=n.ga;if(!ng)n.ga=og||null;else{const s=og?og.s:ng.s,k=ng.n-(og?og.n:0),cost=k>0?R.gaCost(k):0;let g=og?{...og}:{s,n:0,p:0};
-   if(k<0||k>2000||cost>o.gems+inG+poolG())no('ガチャ');else{const have=new Set(o.cars);for(let i=0;i<k;i++){const x=R.gaRoll(g);g=x.g;if(have.has(x.i))inC+=R.GA.dup[R.RARS[x.q]];else{have.add(x.i);free.add(x.i)}}outG+=cost;n.cars=[...new Set([...n.cars,...free])]}n.ga=g}}
-  for(const[k,L]of[['cars',R.CARS],['flames',R.FLAMES],['rings',R.RINGS]])for(const i of n[k])if(!o[k].includes(i)){const c=L[i];if(c.un||k==='cars'&&free.has(i))continue;outC+=c.coin||0;outG+=c.gem||0;got.push([k,i,c])}
+  const poolC=()=>m.c+m.wc+m.lc,poolG=()=>m.g+m.wg+m.lg,got=[],free={cars:new Set(),flames:new Set(),rings:new Set()};
+  // ガチャ: 前の続きから同じ回数だけ引きなおし、当たった品と、かぶったときのコインを決める。
+  // o は車が当たる形だったころの回数。まだ記録にない人からは、2027年1月末まで受け取り、そのあとは変えられない
+  {const og=o.ga,ng=n.ga;if(!ng)n.ga=og||null;else{const s=og?og.s:ng.s,k=ng.n-(og?og.n:0),cost=k>0?R.gaCost(k):0;const go=og&&og.o!==undefined?og.o:now<OLDEND?Math.max(og?og.n:0,Math.min(ng.n,ng.o)):og?og.n:0;let g={...(og||{s,n:0,p:0}),o:go};
+   if(k<0||k>2000||cost>o.gems+inG+poolG())no('ガチャ');else{for(let i=0;i<k;i++){const x=R.gaRoll(g),f=free[x.k];g=x.g;if(o[x.k].includes(x.i)||f.has(x.i))inC+=R.GA.dup[R.RARS[x.q]];else f.add(x.i)}outG+=cost;for(const q in free)n[q]=[...new Set([...n[q],...free[q]])]}n.ga=g}}
+  for(const[k,L]of[['cars',R.CARS],['flames',R.FLAMES],['rings',R.RINGS]])for(const i of n[k])if(!o[k].includes(i)){const c=L[i];if(c.un||free[k].has(i))continue;if(c.ga){no('ガチャの品');n[k]=n[k].filter(v=>v!==i);continue}outC+=c.coin||0;outG+=c.gem||0;got.push([k,i,c])}
   const left=()=>{const g=o.gems+inG+poolG()-outG,c=o.coins+inC+poolC()-outC;return[c+Math.max(0,g)*37.5,g]};
   while(got.length&&(left()[0]<0||left()[1]<0)){const g=left()[1]<0,j=got.findIndex(x=>g?x[2].gem:x[2].coin);const[k,i,c]=got.splice(j<0?0:j,1)[0];no('買いもの');n[k]=n[k].filter(v=>v!==i);outC-=c.coin||0;outG-=c.gem||0}
   // ジェムはコインに替えられる(いちばん得な替え方で 1 につき 37.5)。上限をこえた分は、確かめられた額まで戻す

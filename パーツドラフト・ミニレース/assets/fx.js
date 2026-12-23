@@ -26,11 +26,24 @@ const ST=[
  {c:[[1,.93,.70],[1,.52,.13],[.74,.13,.02],[.28,.40,1]],k:1,L:1,R:1,dia:.25,blue:8},
  {c:[[.95,.95,.96],[.52,.62,.86],[.17,.22,.46],[.58,.70,.95]],k:.62,L:1.35,R:.92,dia:1.3,blue:3},
  {c:[[.93,1,.92],[.44,.74,.56],[.10,.30,.22],[.48,.78,.70]],k:.8,L:.95,R:1,dia:.1,blue:6,sm:[.76,.88,.82]},
- {c:[[1,.94,.90],[1,.56,.58],[.70,.18,.28],[.72,.48,.86]],k:.85,L:1,R:1,dia:.15,blue:7,petal:1},
+ {c:[[1,.94,.90],[1,.56,.58],[.70,.18,.28],[.72,.48,.86]],k:.85,L:1,R:1,dia:.15,blue:7,petal:[[1,.80,.86],[.98,.68,.76]]},
  {c:[[1,.95,.76],[1,.70,.24],[.66,.30,.03],[1,.82,.50]],k:.8,L:1.05,R:.95,dia:.4,blue:9,glit:1},
  {c:[[1,.95,.80],[1,.62,.22],[.74,.20,.03],[.9,.8,.7]],k:1,L:.7,R:.9,dia:0,blue:9,shower:1},
  {c:[[.96,.96,1],[.58,.58,.88],[.20,.19,.44],[.68,.70,.95]],k:.62,L:.95,R:.9,dia:.5,blue:5,arc:1},
- {c:[[.90,.98,.62],[1,.62,.18],[.70,.12,.12],[.26,.42,.92]],k:.72,L:1.3,R:1,dia:0,blue:2.6}];
+ {c:[[.90,.98,.62],[1,.62,.18],[.70,.12,.12],[.26,.42,.92]],k:.72,L:1.3,R:1,dia:0,blue:2.6},
+ // ここから、くじで出る演出。sm 煙の色、sa [太さ, ふくらみ, 長さ, こさ]、petal 舞う物の色、pz 大きさ、pn 量、sh 光り方、emb 火の粉の量、grit 砂つぶ、pop 息つぎ、up 上へ立つ強さ
+ {c:[[.80,.90,1],[.20,.42,.95],[.04,.11,.46],[.24,.46,1]],k:.62,L:.85,R:.85,dia:.3,blue:2},
+ {c:[[1,.80,.46],[.86,.34,.07],[.36,.09,.02],[.5,.4,.4]],k:.45,L:.55,R:.9,dia:0,blue:9,sm:[.13,.125,.13],sa:[.24,2.5,.95,.52]},
+ {c:[[1,.90,.66],[1,.54,.16],[.66,.18,.03],[.6,.5,.5]],k:.7,L:.7,R:.9,dia:0,blue:9,sm:[.72,.58,.39],sa:[.24,2.5,.95,.42],grit:[.66,.50,.30]},
+ {c:[[1,.94,.88],[.66,.55,.52],[.24,.20,.22],[.5,.55,.7]],k:.3,L:.7,R:.9,dia:0,blue:6,sm:[.95,.96,.97],sa:[.24,3.1,1.15,.56]},
+ {c:[[1,.92,.68],[1,.50,.14],[.72,.14,.03],[.5,.4,.6]],k:.9,L:1,R:1,dia:.1,blue:8,petal:[[.80,.17,.07],[.93,.46,.10],[.90,.68,.17],[.62,.10,.07]],pz:.082,pn:1.7},
+ {c:[[1,.94,.74],[1,.56,.14],[.78,.16,.02],[.40,.45,.9]],k:1.25,L:1.05,R:1.5,dia:0,blue:7,pop:1,sm:[.30,.29,.29],sa:[.20,2,.6,.16]},
+ {c:[[1,.96,.95],[.62,.50,.98],[.22,.17,.60],[1,.70,.42]],k:.8,L:1.65,R:.95,dia:2.3,blue:4},
+ {c:[[.96,.98,1],[.56,.68,.84],[.18,.26,.42],[.5,.62,.9]],k:.55,L:.9,R:.95,dia:.1,blue:4,sm:[.90,.94,.98],sa:[.18,2.3,.8,.22],petal:[[.97,.98,1],[.90,.94,.99]],pz:.026,pn:1.6},
+ {c:[[1,.84,.52],[1,.40,.08],[.56,.09,.01],[.8,.4,.2]],k:.75,L:.85,R:1.05,dia:0,blue:9,emb:1.6},
+ {c:[[.93,1,.88],[.24,.72,.40],[.03,.30,.20],[.24,.50,.88]],k:.78,L:1.15,R:1,dia:.2,blue:3.2},
+ {c:[[1,.93,.70],[1,.50,.11],[.70,.12,.01],[1,.72,.36]],k:1.15,L:1.55,R:1.75,dia:.2,blue:9,up:.16,emb:1.1,sm:[.20,.19,.19],sa:[.30,2.6,.8,.22]},
+ {c:[[1,.96,.82],[1,.72,.30],[.62,.32,.05],[1,.80,.48]],k:.85,L:1.15,R:1,dia:.3,blue:8,petal:[[1,.78,.30],[.96,.68,.20],[1,.86,.46]],pz:.054,pn:2.2,sh:1}];
 // 車1台ぶん。k は描く車、c は計算の車、v は見た目の覚え
 function car(k,dt,r,myD,LK,me,gr){const{c,v,d}=k,id=c.seat,ice=c.ice,nat=gr!=='road'&&gr!=='stone',V=c.v,now=r.tick,LOW=R3.lv<1;
  const L=c.dr?(c.dc>1.75?3:c.dc>1.05?2:c.dc>.5?1:0):0,seen=d>myD-12&&d<myD+(me?99:80),boost=c.boost>0;
@@ -42,16 +55,20 @@ function car(k,dt,r,myD,LK,me,gr){const{c,v,d}=k,id=c.seat,ice=c.ice,nat=gr!=='r
  /* 炎 */
  if(fl.length>40)fl=[];   // 描画が止まっている間に、たまらないように
  const S=ST[v.flame|0]||ST[0],[px,py,pz]=J.pipe,one=px<.12;
- if(v.fx>.01){const t=performance.now()/1000,fk=.90+.07*Math.sin(t*61+id*3)+.05*Math.sin(t*97+id),ln=(1.75+1.55*v.pw)*S.L*(.35+.65*v.fx)*(1+.75*v.fb)*fk,rad=(.105+.035*v.pw)*S.R*(one?1.25:1)*(1+.35*v.fb);
+ if(v.fx>.01){const t=performance.now()/1000,pk=S.pop?.45+.85*Math.max(0,Math.sin(t*23+id*2)*.7+Math.sin(t*37+id)*.45):1,fk=(.90+.07*Math.sin(t*61+id*3)+.05*Math.sin(t*97+id))*(.5+.5*pk),ln=(1.75+1.55*v.pw)*S.L*(.35+.65*v.fx)*(1+.75*v.fb)*fk,rad=(.105+.035*v.pw)*S.R*(one?1.25:1)*(1+.35*v.fb);
   // 空気は、車の向きではなく、進む向きの反対へ流れる。炎の先は、そちらへ曲がる
-  const sn=Math.sin(J.yw),cs=Math.cos(J.yw),vx=sn*V+cs*(c.lx||0),vz=cs*V-sn*(c.lx||0),vy=c.air>0?c.vy:V*Math.tan(k.pitch),q=1/Math.max(8,Math.hypot(vx,vy,vz)),W=[-vx*q,-vy*q,-vz*q],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],bend=[cl(dt3(W,J.r)*.6,-.45,.45),cl(dt3(W,J.u)*.6+.03,-.35,.35)];
+  const sn=Math.sin(J.yw),cs=Math.cos(J.yw),vx=sn*V+cs*(c.lx||0),vz=cs*V-sn*(c.lx||0),vy=c.air>0?c.vy:V*Math.tan(k.pitch),q=1/Math.max(8,Math.hypot(vx,vy,vz)),W=[-vx*q,-vy*q,-vz*q],dt3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],bend=[cl(dt3(W,J.r)*.6,-.45,.45),cl(dt3(W,J.u)*.6+.03+(S.up||0),-.35,.42)];
   const b=[-J.f[0],-J.f[1],-J.f[2]],g=c.air>0?-1e4:J.w(0,0,pz)[1]-.35;
-  for(const s of one?[0]:[-1,1]){const o=J.w(px*s,py,pz+.05);fl.push({o,r:J.r,u:J.u,b,L:ln*(1+.05*Math.sin(t*73+s*2)),R:rad,k:(7.2+1.2*v.pw+4*v.fb)*S.k*v.fx,dia:S.dia+1.1*v.pw,c:S.c,blue:S.blue*(1-.45*v.pw),bend,seed:id*.37+s*.21,g,ma:3+2*v.pw,z:d});
+  for(const s of one?[0]:[-1,1]){const o=J.w(px*s,py,pz+.05);fl.push({o,r:J.r,u:J.u,b,L:ln*(1+.05*Math.sin(t*73+s*2)),R:rad,k:(7.2+1.2*v.pw+4*v.fb)*S.k*pk*v.fx,dia:S.dia+1.1*v.pw,c:S.c,blue:S.blue*(1-.45*v.pw),bend,seed:id*.37+s*.21,g,ma:3+2*v.pw,z:d});
    if(em&&near){const[qd,qu,qh]=J.road(px*s,py,pz-.25);
     if(R()<.35+.5*v.pw)spark(qd,qu,qh,V*.72+R()*6,(R()-.5)*3.2,(R()-.3)*2.6,.30,.012);
     if(S.shower)for(let i=0;i<3;i++)spark(qd,qu,qh,V*.62+R()*10,(R()-.5)*6,R()*3.4,.42,.013);
-    if(S.sm)smoke(qd-.4,qu,qh,V*.62,(R()-.5)*1.4,.5+R()*.6,S.sm,.20,2.0,.75,.34);else if(v.pw>.3&&R()<.5)smoke(qd-1.2,qu,qh,V*.45,(R()-.5)*1.4,.6+R()*.5,[.34,.33,.33],.24,1.7,.6,.16);
-    if(S.petal&&R()<.7)emit({k:3,d:qd-.3,u:qu,h:qh,vd:V*.66+R()*4,vu:(R()-.5)*4,vh:.6+R()*2,g:1.6,z:.05+R()*.025,l:1.1,c:R()<.5?[1,.80,.86]:[.98,.68,.76],r:R()*6,rv:(R()-.5)*14});
+    // ほかの車の煙は、うしろの人の前をふさがないように、うすくする
+    if(S.sm){const[z,zg,l,a]=S.sa||[.20,2.0,.75,.34];smoke(qd-.4,qu,qh,V*.62,(R()-.5)*1.4,.5+R()*.6,S.sm,z,zg,l,me?a:Math.min(a,.34))}else if(v.pw>.3&&R()<.5)smoke(qd-1.2,qu,qh,V*.45,(R()-.5)*1.4,.6+R()*.5,[.34,.33,.33],.24,1.7,.6,.16);
+    if(S.petal)for(let i=(S.pn||.7)*(LOW?.6:1);R()<i;i--)emit({k:3,d:qd-.3,u:qu,h:qh,vd:V*.66+R()*4,vu:(R()-.5)*4,vh:.6+R()*2,g:1.6,z:(S.pz||.05)*(1+R()*.5),l:1.1,c:S.petal[R()*S.petal.length|0],sh:S.sh,r:R()*6,rv:(R()-.5)*14});
+    // 火の粉: 軽いので落ちずに、流されながら上がる
+    if(S.emb)for(let i=S.emb*(LOW?.6:1);R()<i;i--)emit({k:0,d:qd-R(),u:qu,h:qh,vd:V*.60+R()*V*.16,vu:(R()-.5)*3.4,vh:.5+R()*2.6,g:-.6,z:.011+R()*.010,l:.5+R()*.7,c:R()<.4?[1,.66,.24]:[1,.42,.10]});
+    if(S.grit)for(let i=0;i<2;i++)chip(qd-R(),qu,qh,V*.6+R()*5,(R()-.5)*4,.6+R()*2.4,S.grit,.010+R()*.018,.6);
     if(S.glit)for(let i=0;i<2;i++)spark(qd-R(),qu,qh,V*.74+R()*3,(R()-.5)*2.6,(R()-.3)*2,.75,.014,[1,.86,.46])}
    if(S.arc&&near){let a=o;for(let i=1;i<5;i++){const e=J.w(px*s+(R()-.5)*.15*i*.6,Math.max(.12,py+(R()-.5)*.16*i*.6),pz-i*.17*(1+v.pw*.5));fl.arc=fl.arc||[];fl.arc.push([a,e,v.fx]);a=e}}}
   if(me){const h=J.w(0,py+.12,pz-ln*.7);heat=[...h,.55*v.fx*(1+.8*v.pw)]}}
@@ -95,7 +112,7 @@ function draw(bill,quad,at,puff,dt,F,bst,myD,u0,ts){const LK=R3.LOOK[R3.course],
  const seg=(a,b,yw,w,c,al)=>{const x=Math.cos(yw)*w,y=-Math.sin(yw)*w;A[0]=a[0]-x;A[1]=a[1]-w;A[2]=a[2]-y;A[3]=a[0]+x;A[4]=a[1]+w;A[5]=a[2]+y;A[6]=b[0]-x;A[7]=b[1]-w;A[8]=b[2]-y;A[9]=b[0]+x;A[10]=b[1]+w;A[11]=b[2]+y;quad(A,'dot',c,al)};
  for(const q of parts){if(q.k===1)continue;const a=at(q.d,q.u,q.h),yw=a[3],k=q.t/q.l,x=a[0],y=a[1],z=a[2],mw=Math.max(q.z,(q.d-myD+9)*.0011);
   if(q.k===0){const e=[x,y,z],b=at(q.d-(q.vd-F*.86)*.020-.03,q.u-q.vu*.020,Math.max(.01+q.fl,q.h-q.vh*.020)),c=q.c||(k<.3?[1,.94-.5*k,.74-1.3*k]:[1,.79-.75*(k-.3),Math.max(.02,.35-.7*(k-.3))]);seg(e,b,yw,mw*(1.5-.7*k),c,-(1-k*k)*(q.c?.65+.35*Math.sin(q.t*60+q.d):1))}
-  else{const c=Math.cos(q.r+q.rv*q.t)*mw,s=Math.sin(q.r+q.rv*q.t)*mw,rx=Math.cos(yw),rz=-Math.sin(yw),j=q.k===3?.55:.8;A.set([x-rx*c,y-s,z-rz*c,x+rx*s*j,y-c*j,z+rz*s*j,x-rx*s*j,y+c*j,z-rz*s*j,x+rx*c,y+s,z+rz*c]);quad(A,'one',[q.c[0]*lit[0],q.c[1]*lit[1],q.c[2]*lit[2]],k<.75?1:(1-k)*4)}}
+  else{const c=Math.cos(q.r+q.rv*q.t)*mw,s=Math.sin(q.r+q.rv*q.t)*mw,rx=Math.cos(yw),rz=-Math.sin(yw),j=q.k===3?.55:.8;A.set([x-rx*c,y-s,z-rz*c,x+rx*s*j,y-c*j,z+rz*s*j,x-rx*s*j,y+c*j,z-rz*s*j,x+rx*c,y+s,z+rz*c]);const e=q.sh?.55+1.1*Math.abs(Math.sin(q.r+q.rv*q.t*1.3)):1;quad(A,'one',[q.c[0]*lit[0]*e,q.c[1]*lit[1]*e,q.c[2]*lit[2]*e],k<.75?1:(1-k)*4)}}
  // いなずま: 口のまわりを走る、細い放電
  for(const[a,b,q]of fl.arc||[]){seg(a,b,ts,.010,[.96,.97,1],-q);seg(a,b,ts,.035,[.45,.47,.85],-.30*q)}
  // 口もとの光

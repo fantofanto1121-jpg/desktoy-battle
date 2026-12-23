@@ -1,9 +1,10 @@
-/* 開発者モード。設定の見出しを続けて7回押すと開く。
+/* 開発者モード。サーバーが管理者と認めた会員だけが、設定の見出しを続けて7回押すと開ける。
+   管理者でなくなったときや、前に開いたままの端末では、自動で閉じる。手元のファイルを直に開いたときだけは、確かめずに開ける。
    変えるのはこの端末の保存データだけ。会員のサーバーの記録には入らない。オンラインの対戦とランキングには手を出さない。 */
 const Dev=(()=>{const K='mr_dev',B='mr_dev_bak';let s={};try{s=JSON.parse(localStorage.getItem(K))||{}}catch{}
  const keep=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch{}};
  const bak=()=>{try{return JSON.parse(localStorage.getItem(B))}catch{return null}};
- return{s,keep,bak,
+ return{s,keep,bak,get ok(){return location.protocol==='file:'||Adm.on},get on(){return!!s.on&&this.ok},
   open(){s.on=1;try{localStorage.setItem(B,JSON.stringify({t:Date.now(),d:Keep.seal('mr_player',P)}))}catch{}keep()},
   load(d){const o=typeof d==='string'?Keep.open('mr_player',d)||Keep.legacy(d):d;if(!o){toast('控えを読めませんでした');return}save.off=true;Keep.write('mr_player',o);location.reload()},
   local:()=>!!Net.room||G0.last==='ta'}})();
@@ -24,7 +25,7 @@ function drawDev(){let y=8,b='';
 DRAW.dev=drawDev;
 
 const devAsk=(t,s,a,ok)=>modal(316,200,T(195,364,t,18,WH,'middle',{D:1})+T(195,392,s,12,NL,'middle',{w:800})+btn('close',44,424,145,52,'やめる','navy')+btn('dev:'+a,201,424,145,52,ok,'primary'));
-function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(t)};switch(k){
+function devAct(a){if(!Dev.ok)return;const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(t)};switch(k){
  case'tap':{const t=Date.now();devAct.n=t-(devAct.t||0)<1500?devAct.n+1:1;devAct.t=t;if(Dev.s.on)break;if(devAct.n>=7){devAct.n=0;Dev.open();drawSettings();drawDev();show('dev',1);toast('開発者モードを開きました')}else if(devAct.n>=4)toast(`あと${7-devAct.n}回で開発者モード`);break}
  case'open':drawDev();show('dev',1);break;
  case'coin':P.coins=n?P.coins+n:0;done('コインを変えました');break;
@@ -44,17 +45,22 @@ function devAct(a){const[k,v]=a.split(':'),n=+v,done=t=>{save();drawDev();toast(
 // 会員は、開発者モードで変えた分をサーバーの記録に戻す
 function devLeft(){if(Acct.me)Acct.look(myLook()).then(()=>Acct.reload())}   // 名前とアイコンは、開発者モードの間に変えたものを残す
 {const a0=act;act=a=>{if(a.startsWith('dev:'))devAct(a.slice(4));else if(a==='again'&&G0.last==='dev'){const c=devAct.c;goHome();setTimeout(()=>devAct('race:'+c),300)}else a0(a)};
- const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(Lf(`<g data-act="dev:tap">${R(62,50,76,44,0,'#000','opacity="0"')}</g>`),66,50,CX+12,4)+(Dev.s.on?mv(Rt(sbtn('dev:open',258,60,116,32,'開発者モード','navy',12.5)),258,60,CX+90,14):''));};
+ const d0=drawSettings;drawSettings=()=>{d0();$('#settings svg').insertAdjacentHTML('beforeend',mv(Lf(`<g data-act="dev:tap">${R(62,50,76,44,0,'#000','opacity="0"')}</g>`),66,50,CX+12,4)+(Dev.on?mv(Rt(sbtn('dev:open',258,60,116,32,'開発者モード','navy',12.5)),258,60,CX+90,14):''));};
  // 自動運転で走ったタイムは、自己ベストに残さない
  const f0=taFinish;taFinish=()=>{if(Rc.devAuto)setTimeout(()=>{if(cur==='race'){goHome('ta');toast('自動運転の記録は残りません')}},600);else f0()}}
 
+// 管理者と確かめられるまでは、開いたままの印があっても何も動かない。ちがうと分かったら閉じて、会員はサーバーの記録に戻す
+function devGate(){if(!Dev.s.on||Dev.ok||!Acct.ready)return;if(Acct.me&&!Adm.no){Adm.check();return}
+ Dev.s.on=Dev.s.auto=Dev.s.fps=0;Dev.keep();if(cur==='dev'){drawSettings();show('settings',-1)}else if(cur==='settings')drawSettings();devLeft()}
+setInterval(devGate,1000);
+
 /* 自動運転と自動のパーツ選び。1人用のレースと試走でだけ動く */
-setInterval(()=>{if(Dev.s.on&&G0.last==='dev'&&Net.room&&Net.room.phase==='draft')for(const q of Net.room.seats)if(q.bot&&q.botAt>Date.now()+500)q.botAt=Date.now()+500;   // 相手を待たずに進める
- if(!Dev.s.on||!Dev.s.auto||!Dev.local())return;
+setInterval(()=>{if(Dev.on&&G0.last==='dev'&&Net.room&&Net.room.phase==='draft')for(const q of Net.room.seats)if(q.bot&&q.botAt>Date.now()+500)q.botAt=Date.now()+500;   // 相手を待たずに進める
+ if(!Dev.on||!Dev.s.auto||!Dev.local())return;
  if(cur==='draft'){if(G0.room&&G0.room.phase==='draft'&&!D.sent&&!D.busy&&D.hand&&D.hand.length){if(!D.sel)selectCard(D.hand[0].uid);else decide()}return}
  if(cur!=='race'||!Rc||Rc.shown||Rc.race.tick<1)return;const r=Rc.race,k=myCar();if(!k||k.fin!==null)return;Rc.devAuto=1;
  const m={...k,e:{...k.e},skill:.9},q=Object.create(r);let f=0;q.fire=()=>{f=1};r.drive.call(q,m,r.tick-r.tick%12+((12-Rc.you*2)%6+6)%6,Logic.curv(m.dist,r.course));k.tx=m.tx;steer(m.st);if(f)boost()},60);
 
 /* fps */
 {const e=document.createElement('div');e.id='devFps';e.style.cssText="position:absolute;left:160px;width:70px;top:22px;padding:3px 0;text-align:center;font:800 12px 'M PLUS Rounded 1c',sans-serif;color:#fff;background:rgba(10,15,36,.72);border-radius:9px;pointer-events:none;z-index:4000;display:none";$('#app').append(e);
- let n=0,t=performance.now();(function k(){n++;const q=performance.now();if(q-t>=500){const on=Dev.s.on&&Dev.s.fps;e.style.display=on?'block':'none';if(on)e.textContent=Math.round(n*1000/(q-t))+' fps';n=0;t=q}requestAnimationFrame(k)})()}
+ let n=0,t=performance.now();(function k(){n++;const q=performance.now();if(q-t>=500){const on=Dev.on&&Dev.s.fps;e.style.display=on?'block':'none';if(on)e.textContent=Math.round(n*1000/(q-t))+' fps';n=0;t=q}requestAnimationFrame(k)})()}

@@ -7,10 +7,10 @@ const Signs=(()=>{const N=5;let l=Array(N).fill(''),t=0,job=null;
  sync();setInterval(()=>{if(!document.hidden&&cur!=='race')sync()},20000);
  return{N,use,get l(){return l}}})();
 
-const Adm=(()=>{let ok='',asked='';
+const Adm=(()=>{let ok='',ng='',asked='';
  const why=e=>e.status===403?'管理者だけが変えられます':e.status===400?'この画像は使えませんでした':'サーバーにつながりませんでした。もう一度ためしてください';
- return{get on(){return!!Acct.me&&ok===Acct.me.uid},
-  async check(){const u=Acct.me&&Acct.me.uid;if(!u||asked===u)return;asked=u;try{await Acct.call('signs',{});ok=u;if(cur==='settings')drawSettings()}catch(e){if(e.status!==403)setTimeout(()=>{if(asked===u)asked=''},15000)}},
+ return{get on(){return!!Acct.me&&ok===Acct.me.uid},get no(){return!!Acct.me&&ng===Acct.me.uid},   // no: 管理者ではないと、サーバーが答えた
+  async check(){const u=Acct.me&&Acct.me.uid;if(!u||asked===u)return;asked=u;try{await Acct.call('signs',{});ok=u;if(cur==='settings')drawSettings()}catch(e){if(e.status===403)ng=u;else setTimeout(()=>{if(asked===u)asked=''},15000)}},
   async set(i,img){try{const r=await Acct.call('signs',{i,img});await Signs.use(r.l);return true}catch(e){toast(why(e));return false}}}})();
 
 function drawAdm(){let y=8,b=T(22,y+14,'コースの看板',15,WH,'start',{D:1})+T(370,y+13,'遊んでいる全員に見えます',10.5,NL,'end',{w:800});y+=26;
@@ -53,4 +53,4 @@ function admAct(a){const[k,v]=a.split(':'),i=+v;if(!Adm.on)return;switch(k){
  case'del':modal(316,200,T(195,364,'元の絵に戻しますか?',18,WH,'middle',{D:1})+T(195,392,`看板${i+1}の画像は、消えます`,12,NL,'middle',{w:800})+btn('close',44,424,145,52,'やめる','navy')+btn('adm:delGo:'+i,201,424,145,52,'戻す','primary'));break;
  case'delGo':closeModal();Adm.set(i,'').then(ok=>{if(ok){if(cur==='adm')drawAdm();toast('元の絵に戻しました')}});break}}
 {const a0=act;act=a=>a.startsWith('adm:')?admAct(a.slice(4)):a0(a);
- const d0=drawSettings;drawSettings=()=>{d0();Adm.check();if(Adm.on)$('#settings svg').insertAdjacentHTML('beforeend',mv(Rt(sbtn('adm:open',134,60,116,32,'管理者パネル','navy',12.5)),134,60,CX+(Dev.s.on?214:90),14))}}
+ const d0=drawSettings;drawSettings=()=>{d0();Adm.check();if(Adm.on)$('#settings svg').insertAdjacentHTML('beforeend',mv(Rt(sbtn('adm:open',134,60,116,32,'管理者パネル','navy',12.5)),134,60,CX+(Dev.on?214:90),14))}}

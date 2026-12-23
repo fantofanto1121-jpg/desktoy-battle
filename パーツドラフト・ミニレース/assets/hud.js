@@ -13,11 +13,22 @@ const HUD=(()=>{
  const A0=138,A1=402,VMAX=480,VRED=400,ang=v=>A0+(A1-A0)*cl(v/VMAX,0,1);
  const left=()=>S.boostButton==='left',bx=()=>left()?LX+82:RX-82,by=()=>VH-82,mx=()=>left()?RX-84:LX+84,my=()=>VH-78;
 
- function map(){const x=RX-72,y=68,k=1.08,c=Rc.race.course,d=MAPS[c];
-  const E=(i,j)=>`translate(${mapPts[i][0].toFixed(1)} ${mapPts[i][1].toFixed(1)}) rotate(${(Math.atan2(mapPts[j+1][1]-mapPts[j][1],mapPts[j+1][0]-mapPts[j][0])*57.3).toFixed(0)})`;
-  // はじめの線は白い棒、終わりの線は市松
-  return G(x-320*k,y-102*k,k,L(d,'#000',7.5,'opacity=".36"')+L(d,WH,3.6)+`<path d="M0 -6V6" stroke="${WH}" stroke-width="3" transform="${E(0,0)}"/><g transform="${E(600,599)}"><rect x="-1" y="-7" width="6" height="14" fill="#111315"/><path d="M-1 -7h3v3.5h-3zM2 -3.5h3v3.5h-3zM-1 0h3v3.5h-3zM2 3.5h3v3.5h-3z" fill="${WH}"/></g>`
-   +[...Rc.order].reverse().map(v=>`<g id="hm${v.seat}">${v.seat===Rc.you?`<path d="M10 0L-6 6L-3 0L-6 -6Z" fill="${YE}" ${st('#111315',1.6)} stroke-linejoin="round" transform="scale(1.15)"/>`:C(0,0,4.6,DOTC[v.color],st('#111315',1.6))}</g>`).join(''))}
+ // 地図。自分の車はいつも同じ所にいて、進む向きが上。道のほうが流れるので、周が変わっても途切れない
+ const MW=148,MH=136,MX=74,MY=102,MK=.17,MD=2.5;
+ const map=()=>`<canvas id="hMap" width="${MW*MD}" height="${MH*MD}" style="position:absolute;left:${RX-MW-2}px;top:${2}px;width:${MW}px;height:${MH}px;pointer-events:none"></canvas>`;
+ function mapDraw(pos,now){if(Rc.mapAt&&now-Rc.mapAt<30)return;Rc.mapAt=now;const c=Rc.mapC&&Rc.mapC.isConnected?Rc.mapC:Rc.mapC=$('#hMap');if(!c)return;const x=c.getContext('2d'),r=Rc.race,you=Rc.you,u=s=>Rc.view[s].u||0,d0=pos[you],[X,Y,H]=mapAt(d0,u(you));
+  const co=Math.cos(-H-Math.PI/2)*MK,si=Math.sin(-H-Math.PI/2)*MK,to=(p)=>[MX+(p[0]-X)*co-(p[1]-Y)*si,MY+(p[0]-X)*si+(p[1]-Y)*co];
+  x.setTransform(MD,0,0,MD,0,0);x.globalCompositeOperation='source-over';x.clearRect(0,0,MW,MH);x.lineJoin='round';x.lineCap='butt';
+  const a=Math.max(-MPRE+4,d0-330),b=Math.min(r.total+MPRE-4,d0+760);x.beginPath();for(let d=a;;d+=8){const e=Math.min(d,b),q=to(mapAt(e));d===a?x.moveTo(...q):x.lineTo(...q);if(e>=b)break}
+  x.strokeStyle='rgba(10,12,16,.55)';x.lineWidth=8.5;x.stroke();x.strokeStyle='#FFFFFF';x.lineWidth=4.6;x.stroke();
+  // 周の変わり目は細い線、ゴールは市松
+  for(let l=0;l<=r.laps;l++){const d=l*LAP;if(d<a||d>b)continue;const p=mapAt(d),q=to(p),t=p[2]-H-Math.PI/2;x.save();x.translate(...q);x.rotate(t);if(l<r.laps){x.fillStyle='#111315';x.fillRect(-3,-8,6,16);x.fillStyle='#FFFFFF';x.fillRect(-1.2,-8,2.4,16)}else{x.fillStyle='#111315';x.fillRect(-4,-10,8,20);x.fillStyle='#FFFFFF';for(let i=0;i<10;i++)x.fillRect(i%2?0:-4,-10+i*2*1,4,2)}x.restore()}
+  // 端は、自然に消えていく
+  x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(MX,68,46,MX,68,74);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,MW,MH);x.globalCompositeOperation='source-over';
+  // 相手。地図より先や後ろの車は、道の見える端に小さく出す
+  for(const v of[...Rc.order].reverse()){if(v.seat===you)continue;let d=pos[v.seat],far=false,q=to(mapAt(d,u(v.seat)));const s=Math.sign(d-d0)||1,out=q=>Math.hypot(q[0]-MX,q[1]-68)>62;if(Math.abs(d-d0)>800||out(q)){far=true;let e=0;while(e<800&&!out(to(mapAt(d0+s*(e+6)))))e+=6;q=to(mapAt(d0+s*e))}
+   x.globalAlpha=far?.75:1;x.beginPath();x.arc(q[0],q[1],far?3.4:4.3,0,7);x.fillStyle=DOTC[v.color];x.fill();x.lineWidth=1.6;x.strokeStyle='#111315';x.stroke()}
+  x.globalAlpha=1;x.beginPath();x.moveTo(MX,MY-9.5);x.lineTo(MX+6.8,MY+6.5);x.lineTo(MX,MY+3);x.lineTo(MX-6.8,MY+6.5);x.closePath();x.fillStyle=YE;x.fill();x.lineWidth=1.8;x.strokeStyle='#111315';x.stroke()}
  function meter(){let g='';for(let v=0;v<=VMAX;v+=40){const a=ang(v),[x0,y0]=pol(62,a),[x1,y1]=pol(v%80===0?54:58,a);g+=L(`M${x0} ${y0}L${x1} ${y1}`,v>=VRED?RED:WH,v%80===0?2.2:1.2,'opacity=".9"')}
   return G(mx(),my(),1,C(0,0,92,'url(#huS)')+`<path d="${arcD(66,A0,ang(VRED))}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"/><path d="${arcD(66,ang(VRED)+1.5,A1)}" fill="none" stroke="${RED}" stroke-width="3"/><path id="huA" d="${arcD(66,A0,A1)}" fill="none" stroke="#fff" stroke-width="5.5" pathLength="100" stroke-dasharray="0 200"/>`+g
    +N(0,16,'0',56,WH,'middle',{id:'hV',sw:2})+N(0,38,'km/h',15,DIM,'middle',{c:'N',sw:2}))}
@@ -32,7 +43,7 @@ const HUD=(()=>{
    +`<g class="box" id="hRankG">`+N(X-3,72,'1',88,WH,'start',{id:'hRank',sw:4})+'</g>'+N(X+44,72,'/'+n,34,DIM,'start')
    +N(X+90,38,'LAP',14,DIM,'start',{c:'N',sw:2})+N(X+116,39,'1/'+Rc.race.laps,24,WH,'start',{id:'hLap'})+N(X+90,71,'0:00.0',31,WH,'start',{id:'hTime'})
    +`<g id="hGap" style="opacity:0"><g id="huG">${L(`M${X+1} 96l6 -7l6 7`,YE,2.6)}</g>`+T(X+19,98,'',14,WH,'start',{id:'hGapN',s:1,sw:2.5})+N(X+176,99,'',21,WH,'end',{id:'hGapT'})+'</g>'
-   +map()+meter()+wheel()+button()+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)}
+   +meter()+wheel()+button()+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)+map()}
  // 案内。画面の下のまん中に、黒い帯で出す
  function tip(s){const a=LX+215,b=RX-165,w0=b-a,z=15,m=w0-22,cut=[...s].flatMap((c,i)=>'、。'.includes(c)&&i<s.length-1?[[s.slice(0,i+1),s.slice(i+1)]]:[]).map(t=>[Math.max(tw(t[0],z),tw(t[1],z)),t]).sort((x,y)=>x[0]-y[0])[0],l=tw(s,z)<=m-10?[s]:cut&&cut[0]<=m?cut[1]:wrap(s,z,m-14),w=Math.min(w0,Math.max(...l.map(t=>tw(t,z)))+30),h=13+21*l.length,x=(a+b)/2-w/2;
   $('#hTip').innerHTML=R(x,10,w,h,0,'#0B0D0F','fill-opacity=".72"')+R(x,10,3,h,0,YE)+l.map((t,i)=>T(x+w/2+1.5,31+21*i,t,z,WH,'middle')).join('')}
@@ -65,5 +76,5 @@ const HUD=(()=>{
  function charge(c,g,me){const L=me.dc>1.75?3:me.dc>1.05?2:me.dc>.5?1:0,y=g[1]+38,w=[[0,.5],[.5,1.05],[1.05,1.75]],col=[WH,WH,YE,HOT][L];
   for(let i=0;i<3;i++){const x=g[0]-73+i*50,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-1,y-1,48,7);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,46,5);if(p>0){c.fillStyle=me.dr?col:WH;c.fillRect(x,y,46*p,5)}}
   text(c,me.dr?['ドリフト','ドリフト','いいぞ','最高'][L]:'風よけ',g[0],y+19,14,me.dr?col:WH,3)}
- return{draw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
+ return{draw,map:mapDraw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
 const drawHud=HUD.draw,tipBox=HUD.tip;

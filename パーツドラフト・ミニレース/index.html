@@ -994,18 +994,20 @@ let DPR=2;const DOTC=[RE,OR,TE,YE];
 
 /* ---------- レース: はじまり ---------- */
 let Rc=null,Rp=null;const cv=$('#cv'),cx=cv.getContext('2d');function sizeCv(){const w=390+2*OX;DPR=Math.min(PX,gfxLv()<2?Math.sqrt([.7e6,1.2e6][gfxLv()]/(w*VH)):2800/w);cv.width=Math.round(w*DPR);cv.height=Math.round(VH*DPR);for(const e of[cv,$('#gl')]){e.style.left=-OX+'px';e.style.width=w+'px'}const g=$('#gl');g.style.top=-ST+'px';g.style.height=VH+ST+'px'}sizeCv();
-const LAP=Logic.LAP;let mapPts=[];
+const LAP=Logic.LAP;let mapPts=null;
 /* コースの地図。レースの計算と同じ曲がりから、2mごとに道の形をたどって作る(たて横の比は本物のまま)。
    道は輪ではなく、スタートの線からゴールの線まで先へのびる。向きは、わくに一番大きく入り、左から右へ進むように決める */
 const MAPT=Logic.COURSES.map((_,i)=>{let x=0,y=0,h=0;const P=[[0,0]];for(let d=0;d<LAP;d++){const k=Logic.curv(d+.5,i);h+=k/2;x+=Math.cos(h);y+=Math.sin(h);h+=k/2;if(d&1)P.push([x,y])}
  let best=null;for(let a=-80;a<=20;a+=2){const C=Math.cos(a/57.2958),S=Math.sin(a/57.2958),Q=P.map(([x,y])=>[x*C-y*S,x*S+y*C]),X=Q.map(q=>q[0]),Y=Q.map(q=>q[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),k=Math.min(108/(x1-x0),86/(y1-y0));if(!best||k>best.k)best={k,Q,cx:(x0+x1)/2,cy:(y0+y1)/2}}
  return best.Q.map(([x,y])=>[320+(x-best.cx)*best.k,102+(y-best.cy)*best.k])}),MAPS=MAPT.map(P=>'M'+P.filter((_,i)=>i%5===0).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'));
-const mapOf=i=>MAPT[i];
-// 道のりから、地図の上の場所と向き。スタート前は線の上、ゴールのあとは終わりの線の上
-const mapAt=(d,total)=>{const l=d<=0?0:d>=total?LAP:d%LAP,q=l/2,i=Math.min(599,q|0),f=q-i,a=mapPts[i],b=mapPts[i+1];return[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,Math.atan2(b[1]-a[1],b[0]-a[0])*57.3]};
+/* レース中の地図。道は輪ではなく、2周目も同じ曲がりが先へ続くので、レースの全部の周をつないだ道を、3D と同じ計算で作る(長さは m)。
+   前後に少しだけ余分を持つ。mapAt: 道のり d、道のまん中から右へ u の場所と、進む向き */
+const MSTEP=4,MPRE=60;
+const mapRoad=(i,total)=>{const n=Math.round((total+MPRE*2)/MSTEP),P=new Float32Array((n+1)*3);let x=0,y=0,h=0;for(let k=0;k<=n;k++){P[k*3]=x;P[k*3+1]=y;P[k*3+2]=h;for(let m=0;m<MSTEP;m++){const c=Logic.curv(k*MSTEP-MPRE+m+.5,i);h+=c/2;x+=Math.cos(h);y+=Math.sin(h);h+=c/2}}return{P,n}};
+const mapAt=(d,u=0)=>{const{P,n}=mapPts,q=cl((d+MPRE)/MSTEP,0,n-.001),i=(q|0)*3,f=q-(q|0),g=k=>P[i+k]+(P[i+k+3]-P[i+k])*f,h=g(2);return[g(0)-Math.sin(h)*u,g(1)+Math.cos(h)*u,h]};
 function raceStart(m){const on=Rc||Rp;if(on&&on.startAt===m.startAt){on.race.sync(m.inputs);return}
  const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you};   // 絵を読み込む間に届いた操作も、ここで受け取る
- mapPts=mapOf(race.course);
+ mapPts=mapRoad(race.course,race.total);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
  order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
  const go=async()=>{try{await Promise.all([R3.load(),R3.needCourse(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);
@@ -1076,8 +1078,8 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  watch(me,tv,pn);drawRace(pos,me,dt,tv,f);
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
  setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
- if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);
-  for(const c of r.cars){const q=mapAt(pos[c.seat],r.total);$('#hm'+c.seat).setAttribute('transform',`translate(${q[0].toFixed(1)} ${q[1].toFixed(1)})${c.seat===Rc.you?` rotate(${q[2].toFixed(0)})`:''}`)}}
+ if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
+ HUD.map(pos,pn);
  Rc.gauge=me.gauge<Rc.gauge?Math.max(me.gauge,Rc.gauge-dt*9):Math.min(me.gauge,Rc.gauge+dt*4);const full=me.gauge>=4.99;for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');
  if(Rc.full!==full){Rc.full=full;HUD.full(full);if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}
  if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`translate(${(Rc.knobS*.57).toFixed(1)} 0)`));

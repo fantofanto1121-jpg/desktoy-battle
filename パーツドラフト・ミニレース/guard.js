@@ -32,7 +32,7 @@ module.exports=Logic=>{
   if(sum(Object.fromEntries(Logic.COURSES.map((_,i)=>[i,D('win'+i)])))>r){no('コース');Logic.COURSES.forEach((_,i)=>n.cnt['win'+i]=o.cnt['win'+i]||0)}
   if(sum(n.use)-sum(o.use)>r*4){no('熟練度');n.use=o.use}n.stat={races:Math.min(big(n.stat.races,o.stat.races),n.cnt.race),wins:Math.min(big(n.stat.wins,o.stat.wins),n.cnt.win),gp:Math.min(big(n.stat.gp,o.stat.gp),n.cnt.gp)};
   // 試走のメダルは、そのタイムで走ったときだけ
-  for(const k in n.ta){const x=n.ta[k],om=o.ta[k]&&o.ta[k].m||0;if(x.m>om){const ok=x.t>=R.MEDT[k][3]-5&&a>0?R.MEDT[k].filter(t=>x.t<=t).length:was?0:n.cnt.ta>0&&!x.t?x.m:0;if(ok<x.m){no('メダル');x.m=Math.max(om,ok)}}}
+  for(const k in n.ta){const x=n.ta[k],om=o.ta[k]&&o.ta[k].m||0;if(x.m>om){const ok=x.t>=R.MEDT[k][3]-2.6&&a>0?R.MEDT[k].filter(t=>x.t<=t).length:was?0:n.cnt.ta>0&&!x.t?x.m:0;if(ok<x.m){no('メダル');x.m=Math.max(om,ok)}}}
   // 図鑑: レースで使った4つまで。持っていない車のボディは載らない
   {let c=0;for(const p of Logic.PARTS)for(const b of[1,2,4,8])if(n.col[p.id]&b&&!((o.col[p.id]||0)&b))c++;if(c>r*4+Math.ceil(r/3)+1){no('図鑑');n.col={...o.col}}}
   // 実績: 条件を満たした段まで

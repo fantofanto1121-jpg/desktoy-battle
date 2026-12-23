@@ -33,15 +33,15 @@ const Acct=(()=>{
  async function first(){if(me){FLAG.del();return}await Promise.race([config(),new Promise(f=>setTimeout(f,4000))]);if(conf&&!conf.on&&!conf.off)return;gate=true;while(!C.shown())await new Promise(f=>setTimeout(f,60));open('up');await config();if(gate&&!conf.on&&!conf.off)pass()}
  function css(){if(document.getElementById('memCss'))return;const t=C.theme,s=document.createElement('style');s.id='memCss';s.textContent=`
 #mem{position:fixed;inset:0;z-index:7500;overflow-y:auto;background:${t.shade};padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 14px max(14px,env(safe-area-inset-left));font:700 15px/1.6 ${t.font};color:${t.ink};touch-action:pan-y}
-#mem form{box-sizing:border-box;max-width:480px;margin:0 auto;background:${t.card};border-radius:22px;padding:18px 20px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#mem form{box-sizing:border-box;max-width:480px;margin:0 auto;background:${t.card};border-radius:${t.r??22}px;padding:18px 20px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #mem h2{font-size:20px;margin:0 0 4px;font-weight:inherit}
 #mem p{font-size:13px;color:${t.mute};margin:0 0 10px}
 #mem label{display:block;font-size:13px;margin:6px 2px 3px}
-#mem input{box-sizing:border-box;width:100%;height:46px;border-radius:13px;border:2px solid ${t.line};background:${t.field};color:${t.ink};padding:0 14px;font:inherit;font-size:17px;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+#mem input{box-sizing:border-box;width:100%;height:46px;border-radius:${t.r??13}px;border:2px solid ${t.line};background:${t.field};color:${t.ink};padding:0 14px;font:inherit;font-size:17px;outline:none;user-select:text;-webkit-user-select:text;touch-action:auto}
 #mem input:focus{border-color:${t.main}}
 #mem .er{min-height:22px;font-size:13px;color:${t.bad};margin:6px 2px}
 #mem .rw{display:flex;gap:10px}
-#mem button{flex:1;height:48px;border:0;border-radius:24px;font:inherit;font-size:16px;cursor:pointer;background:${t.main};color:${t.mainInk}}
+#mem button{flex:1;height:48px;border:0;border-radius:${t.r??24}px;font:inherit;font-size:16px;cursor:pointer;background:${t.main};color:${t.mainInk}}
 #mem button.sub{background:${t.sub};color:${t.subInk}}
 #mem button.bad{background:${t.bad};color:#fff}
 #mem button.ln{display:block;width:100%;height:40px;margin-top:4px;background:none;color:${t.link};font-size:13.5px;text-decoration:underline}
@@ -55,8 +55,8 @@ const Acct=(()=>{
 #mem.gate .art .car{width:92%;margin:2% auto 0}
 #mem.gate .art b{display:block;margin-top:3%;font-size:clamp(14px,1.9vw,21px);line-height:1.5;font-weight:inherit;text-shadow:0 2px 6px rgba(0,0,0,.6)}
 #mem.gate form{flex:0 0 clamp(330px,44vw,440px);margin:0;border:2px solid ${t.line};padding:14px 18px 10px}
-#mem .tb{display:flex;gap:4px;background:${t.field};border-radius:16px;padding:4px;margin-bottom:8px}
-#mem .tb button{height:40px;border-radius:12px;font-size:15px;background:none;color:${t.mute}}
+#mem .tb{display:flex;gap:4px;background:${t.field};border-radius:${t.r??16}px;padding:4px;margin-bottom:8px}
+#mem .tb button{height:40px;border-radius:${t.r??12}px;font-size:15px;background:none;color:${t.mute}}
 #mem .tb button.on{background:${t.sub};color:${t.subInk}}
 #mem.gate .pw{position:relative}#mem.gate .pw input{padding-right:76px}
 #mem.gate .pw button{position:absolute;right:2px;top:2px;width:70px;height:42px;background:none;color:${t.link};font-size:13px}

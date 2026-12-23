@@ -117,7 +117,7 @@ function confetti(n=46,y0=300){const c=[OR,YE,TE,RE,WH,'#5B86F5'],box=document.c
  setTimeout(()=>box.remove(),2800)}
 function layer(id){let e=$('#'+id);if(!e){e=document.createElement('div');e.id=id;e.className='scr';$('#flash').before(e)}return e}
 // 上の帯と下のタブは動かず、間だけがたてに動く画面
-function page(id,title,back,tab,top,H,body,head='',bg=bgS,foot=''){const e=layer(id),o=$('.scroll',e),s=o&&e._top===top&&e._k===head?o.scrollTop:0,bot=tab>=0?86:0;e._top=top;e._k=head;
+function page(id,title,back,tab,top,H,body,head='',bg=bgOf(HC),foot=''){const e=layer(id),o=$('.scroll',e),s=o&&e._top===top&&e._k===head?o.scrollTop:0,bot=tab>=0?86:0;e._top=top;e._k=head;
  const x0=tab>=0?CX+4:LX,x1=RX-4-(foot?236:0);   // 横向き: 左の帯と右のボタンのあいだ
  const z=LS?Math.min(1.24,(x1-x0)/390):1+EX/242,t=LS?54:top,h=LS?VH-54:844-top-bot-(foot?84:0),l=LS?(x0+x1)/2-195*z:195-195*z;   // 広い画面では、中身を大きくして幅を使う
  const hd=LS?G((back?LX-14:CX-14),-50,1,T(back?66:22,82,title,23,WH))+G(RX-380,-50,1,head):T((back?66:22)-EX,82,title,25,WH)+head;
@@ -221,7 +221,7 @@ function drawGp(){const{open,left,g}=gpState(),me=[...gpTable()],mid=g.race>0,fu
  b+=T(195,672,'3レースの合計点で順位が決まります。1位10点、2位6点、3位3点、4位1点',10.5,NL,'middle',{w:800});const tbl=b;b='';
  b+=!open&&!mid?btn('none',16-EX,690,358+2*EX,60,'金曜 10:00 からエントリーできます','ghost',18):full?btn('none',16-EX,690,358+2*EX,60,'今週の出場は終わりました','ghost',18):btn('gpGo',16-EX,690,358+2*EX,60,GPN[g.race]+'を走る','primary',24,Logic.COURSES[gpCourse(g.race)].name+(g.race===0?' ・ 相手はCPUの3人':''));
  if(!full&&(open||mid))b+=Lf(T(20-EX,667,'CPUの強さ',13))+seg(374+EX,646,Logic.LEVELS.map(l=>l.n),S.cpu,'cpu');
- const e=layer('gp');e.innerHTML=svg(bgS+(LS?mv(hero,195,104,hx,10)+mv(b,195,690,hx,300,Math.min(.95,(RX-LX-390)/358))+mv(tbl,374,356,RX-4,30,1.02):hero+tbl+b)+backBtn('tab:2'))}
+ const e=layer('gp');e.innerHTML=svg(bgOf(HC)+(LS?mv(hero,195,104,hx,10)+mv(b,195,690,hx,300,Math.min(.95,(RX-LX-390)/358))+mv(tbl,374,356,RX-4,30,1.02):hero+tbl+b)+backBtn('tab:2'))}
 const GPM=[{k:'me',n:'',a:0},{k:'b2',n:'ミナ',a:2},{k:'b0',n:'ケン',a:0},{k:'b3',n:'ソラ',a:3}];
 function gpTable(){const g=gpState().g,last=g.log[g.log.length-1];return GPM.map(m=>({...m,a:m.k==='me'?myFace():m.a,p:g.log.reduce((a,l)=>a+GPT[l[m.k]],0)})).sort((a,b)=>b.p-a.p||(last?last[a.k]-last[b.k]:0))}
 function gpScore(order){const g=gpState().g,l={};order.forEach((c,i)=>{const v=Rc.view[c.seat];l[c.seat===Rc.you?'me':'b'+v.avatar]=i});g.log.push(l);g.race++;save()}
@@ -232,7 +232,7 @@ function gpEnd(){const g=gpState().g;if(g.race<3)return false;const t=gpTable(),
 /* ---------- メール ---------- */
 function drawMail(){let y=8,b='';const n=P.mails.filter(m=>!m.got&&(m.coin||m.gem)).length;if(!P.mails.length){b=empty(80,'メールはありません','お知らせやごほうびが届くと、ここに入ります。');y=260}
  for(const m of P.mails){const gift=m.coin||m.gem;b+=`<g class="round" data-act="mail:${m.id}">`+R(16,y+4,358,72,18,'#000','opacity=".3"')+R(16,y,358,72,0,DK,'fill-opacity=".78"')+(m.read?'':R(16,y,3,72,0,OR))+icon(m.ic||'メール',37,y+21,.47,m.read?'#9BA0A6':WH,m.read?'#565B62':OR)+T(86,y+30,m.t,14.5,m.read?'#C9CCD0':WH,'start',{e:sq(m.t,14.5,240)})+(gift?m.got?T(86,y+54,'受け取りずみ',11.5,NL,'start',{w:800}):prize(86,y+55,m):T(86,y+54,'お知らせ',11.5,NL,'start',{w:800}))+(m.read?'':C(361,y+13,4.5,RE))+L(`M346 ${y+30} L352 ${y+36} L346 ${y+42}`,NL,2.5)+'</g>';y+=84}
- page('mail','メール','tab:2',-1,104,y+10,b,T(370+EX,80,`${P.mails.length} / 30`,12,NL,'end',{w:800}),bgS,n?footBtn('mailAll',`まとめて受け取る(${n})`):'')}
+ page('mail','メール','tab:2',-1,104,y+10,b,T(370+EX,80,`${P.mails.length} / 30`,12,NL,'end',{w:800}),bgOf(HC),n?footBtn('mailAll',`まとめて受け取る(${n})`):'')}
 function mailModal(id){const m=P.mails.find(m=>m.id==id);if(!m)return;m.read=1;save();const l=wrap(m.b,13,296),g=!m.got&&(m.coin||m.gem),h=96+l.length*22+(g?58:0)+74,y=Math.round((844-h)/2);drawMail();
  modal(y,h,T(44,y+42,m.t,17,WH,'start',{e:sq(m.t,17,262)})+R(44,y+56,302,1,0,WH,'opacity=".15"')+l.map((s,i)=>T(44,y+84+22*i,s,13,'#D6D8DB','start',{w:800})).join('')+(g?R(44,y+h-128,302,42,14,DK)+prize(195-prizeW(m,17)/2,y+h-101,m,17):'')+btn(g?'mailGet:'+m.id:'close',44,y+h-72,302,50,g?'受け取る':'とじる',g?'primary':'navy')+closeX(y))}
 function mailGet(ms){let c=0,g=0;for(const m of ms)if(!m.got&&(m.coin||m.gem)){m.got=1;m.read=1;c+=m.coin||0;g+=m.gem||0}P.coins+=c;P.gems+=g;save();drawMail();const a=[c&&fmt(c)+' コイン',g&&fmt(g)+' ジェム'].filter(Boolean).join(' と ');gotModal('受け取りました',a,'SR',c&&g?at('通貨/コイン',110,346,1.3)+at('通貨/ジェム',200,346,1.3):at('通貨/'+(c?'コイン':'ジェム'),147,338,1.5))}

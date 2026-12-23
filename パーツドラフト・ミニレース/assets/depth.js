@@ -109,6 +109,9 @@ const segKey=(x,y,i)=>[['カーブ','#E0705A'],mudOf(i),['ジャンプ','#9AA3B8
 const taRec=(c=P.taC)=>{const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m||0:0}},taMed=c=>{const r=taRec(c);return r.t?MEDT[c].filter(t=>r.t<=t).length:0};
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
+// 横向き: 選んだコースを、右に大きく見せる
+function taSide(c,r){const x=RX-226,y=56,w=220,h=Math.min(VH-72-10-y,250),p=h-66;return`<clipPath id="tsC">${R(x,y,w,h,0,WH)}</clipPath><g clip-path="url(#tsC)">${img('course'+c,x+w/2-Math.max(w/2,p),y,Math.max(w,2*p),Math.max(w/2,p))}${R(x,y+p-60,w,60,0,'url(#shB)')}${R(x,y+p,w,66,0,'#0E1012','fill-opacity=".94"')}</g>`
+ +R(x,y,w,3,0,YE)+T(x+12,y+p-12,Logic.COURSES[c].name,20,WH,'start',{D:1})+T(x+12,y+p+20,'自己ベスト',11,NL,'start',{w:800})+T(x+w-12,y+p+22,r.t?ftime(r.t):'まだ走っていません',r.t?17:12,r.t?YE:NL,'end',r.t?{D:1}:{})+MEDN.map((n,i)=>C(x+20+i*51,y+p+45,6,i<taMed(c)?MEDC[i][0]:'#3A3F45')+T(x+30+i*51,y+p+49,ftime(MEDT[c][i],1),10.5,i<taMed(c)?WH:NL)).join('')}
 function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])])),z=Logic.stats(m);let y=8,b='';
  R3.needCourse(c).catch(()=>{});
  Logic.COURSES.forEach((_,i)=>{const x=16+90.7*(i%4),yy=y+84*(i>>2),k=taMed(i);b+=courseCard(i,x,yy,84,76,i===c,'taC:'+i,'tc',mapArt(i,x+42-320*.30,yy+23-102*.30,.30,11)+[0,1,2,3].map(j=>C(x+24+12*j,yy+69.5,3,j<k?MEDC[j][0]:'#3A3F45')).join(''))});y+=262;
@@ -117,7 +120,7 @@ function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.f
  b+=T(22,y+10,'走るマシン',14,WH,'start',{D:1})+T(370,y+10,'持っている車と、図鑑のパーツから選べます',11,NL,'end',{w:800});y+=22;
  Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
- page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
+ page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),(LS?taSide(c,r):'')+footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
 let taR=null;
 // 横いっぱいの窓。写真つきの大きい札を、1回で押す
 const TX=-121,TW=632;

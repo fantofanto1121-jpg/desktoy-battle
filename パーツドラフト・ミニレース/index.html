@@ -707,7 +707,7 @@ $('#defs').innerHTML=`<defs>${ASSET_DEFS}
 ${[2,3,4,5,8,10,40].map(b=>`<filter id="b${b}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${b}"/></filter>`).join('')}
 ${Object.entries(KIND).map(([k,c])=>lg('k-'+k,[[0,c[0]],[.5,c[1]],[1,c[2]]])).join('')}
 ${Object.entries(RAR).map(([k,c])=>lg('ra-'+k,[[0,'#24272B'],[.95,'#24272B'],[.95,c[1]],[1,c[1]]])+lg('rv-'+k,[[0,c[1]],[1,c[1]]])+lg('rb-'+k,[[0,'#2B2F34'],[.45,'#1C1F23'],[1,c[3]]])).join('')}
-${lg('bg',[[0,'#15181B'],[.12,'#15181B',.86],[.42,'#15181B',.60],[.75,'#101214',.84],[1,'#0B0D0F']])}${lg('shT',[[0,DK,.72],[1,DK,0]])}${lg('shB',[[0,DK,0],[.35,DK,.72],[1,DK,.96]])}${lg('shR',[[0,DK,0],[.22,DK,.5],[1,DK,.72]],HZ)}${lg('panel',[[0,'#1C1F23'],[1,'#17191C']])}${lg('rb',[[0,'#3A3F45'],[1,'#2A2E33']])}
+${lg('bg',[[0,'#0E1114'],[.12,'#0E1114',.74],[.40,'#0E1114',.40],[.72,'#0B0D0F',.62],[1,'#0B0D0F',.94]])}${lg('shT',[[0,DK,.72],[1,DK,0]])}${lg('shB',[[0,DK,0],[.35,DK,.72],[1,DK,.96]])}${lg('shR',[[0,DK,0],[.22,DK,.5],[1,DK,.72]],HZ)}${lg('pn',[[0,'#23272C',.86],[.5,'#14171A',.84],[1,'#0E1012',.88]])}${lg('panel',[[0,'#1C1F23'],[1,'#17191C']])}${lg('rb',[[0,'#3A3F45'],[1,'#2A2E33']])}
 ${lg('st',[[0,ORL],[1,OR]],HZ)}${lg('ex',[[0,'#FFFFFF'],[1,TE]],HZ)}${lg('bo',[[0,YE],[1,OR]],HZ)}${lg('plus',[[0,'#7FF0A0'],[1,'#1E9E4A']])}${lg('lv',[[0,YE],[1,'#D9930C']])}
 ${lg('tbi',[[0,'#3A3F45'],[1,'#1C1F23']])}${lg('tb',[[0,'#17191C'],[1,'#0B0D0F']])}${lg('ban',[[0,RE],[1,'#FF8A1A']],HZ)}
 ${lg('stT',[[0,'#6A7077'],[.5,'#2A2E33'],[1,'#17191C']])}${lg('stS',[[0,'#33373C'],[1,'#101214']])}${lg('spot',[[0,WH,.16],[1,WH,0]])}
@@ -716,7 +716,9 @@ ${lg('tgO',[[0,ORD],[1,OR]])}${lg('knob',[[0,WH],[1,'#C9D1E3']])}${lg('seg',[[0,
 
 // 背景は、きょうのコースの写真。上と下は画面の外の色とつながるように濃くする
 let HC=Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%Logic.COURSES.length;
-const bgOf=c=>R(-800,-90,1990,934,0,'#15181B')+img('bg'+c,-800,-75,1990,995,'preserveAspectRatio="none"')+R(-800,-90,1990,934,0,'url(#bg)'),bgS=bgOf(HC);
+const bgOf=c=>R(-800,-90,1990,934,0,'#15181B')+(LS?bgIn(c):img('bg'+c,-800,-75,1990,995,'preserveAspectRatio="none"')+R(-800,-90,1990,934,0,'url(#bg)'));
+// 横向き: 写真の全体が見えるように、画面の大きさにぴったり合わせる
+function bgIn(c){const w=394+2*OX,h=VH+ST+4,k=Math.max(w/2,h);return img('bg'+c,195-k,(VH-ST)/2-k/2,2*k,k)+R(-OX-2,-ST-2,w,h,0,'url(#bg)')}
 // 横向きのときだけ、まとめて動かす。元の座標 (x,y) が (X,Y) に来る
 const mv=(b,x,y,X,Y,s=1)=>LS?G(X-x*s,Y-y*s,s,b):b;
 const hdL=b=>LS?G(LX-14,-46,1,b):Lf(b),hdR=b=>LS?G(RX-388,-46,1,b):Rt(b);
@@ -731,7 +733,7 @@ function slab(x,y,w,h,kind){const c=Math.min(12,h*.26),d=cutBox(x,y,w,h,c);retur
 function btn(act,x,y,w,h,s,kind,z,sub,id=''){z=z||(h>=60?24:18);const ty=y+h/2+z*.36-(sub?7:0);
  const c=inkOf(kind);return`<g class="btn${kind==='ghost'?' off':''}" data-act="${act}" ${id?`id="${id}"`:''}><g class="face">`+slab(x,y,w,h,kind)+T(x+w/2,ty,s,z,c,'middle')+(sub?T(x+w/2,ty+18,sub,12,c,'middle',{w:800,e:'opacity=".75"'}):'')+'</g></g>'}
 // レース中の表示と同じ、黒く透けた板。窓(modal)だけは透けない
-const panel=(x,y,w,h,r=20)=>R(x,y,w,h,r,'#121416','fill-opacity=".80"');
+const panel=(x,y,w,h,r=20)=>R(x,y,w,h,r,'url(#pn)')+R(x,y,w,1,0,WH,'opacity=".16"');
 const solid=(x,y,w,h,r=24)=>R(x,y,w,h,r,'#17191C')+R(x,y,w,3,0,OR);
 const toggle=(x,y,on,act)=>`<g data-act="${act}">`+R(x,y+4,58,24,0,'#33373C')+`<g class="tgOn" style="opacity:${on?1:0}">`+R(x,y+4,58,24,0,OR)+`</g><g class="knob" style="transform:translateX(${on?30:0}px)">`+R(x+3,y+7,22,18,0,WH)+'</g></g>';
 const slider=(x,y,w,v,key)=>`<g data-slider="${key}" data-x="${x}" data-y="${y}" data-w="${w}">`+R(x-14,y-20,w+28,40,0,'#000','opacity="0"')+R(x,y-2,w,4,0,'#3A3E44')+`<rect class="sf" x="${x}" y="${y-2}" width="${w*v}" height="4" fill="#FFCC00"/><g class="sp" transform="translate(${x+w*v} ${y})"><g class="sknob">`+R(-5,-12,10,24,1,WH)+'</g></g></g>';
@@ -833,7 +835,7 @@ function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/
    if(k==='slider')s+=slider(228-EX*.2,cy,130+EX*1.2,S[key],key);if(k==='toggle')s+=toggle(300+EX,cy-16,S[key],'tg:'+key);if(k==='seg')s+=seg(358+EX,cy-16,o,vals.indexOf(S[key]),'seg:'+key);
    if(k==='go')s+=Rt(L(`M350 ${cy-6} L356 ${cy} L350 ${cy+6}`,NL,2.5))+'</g>';
    if(i<rows.length-1)s+=R(72-EX,y+10+46*(i+1),286+2*EX,1,0,WH,'opacity=".08"')});sec[sec.length-1]=s}
- $('#settings').innerHTML=svg(bgS+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
+ $('#settings').innerHTML=svg(bgOf(HC)+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
 const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(334,y+32,27,'#000','opacity="0"')+R(316,y+14,36,36,0,WH,'opacity=".10"')+icon('閉じる',322.8,y+20.8,.35)+'</g>';
 function editModal(){let av=P.picOn&&P.pic?5:P.avatar,nm=P.name;const draw=a=>{modal(250,300,T(195,290,'編集',20,WH,'middle',{D:1})+[0,1,2,3,4,5].map(i=>`<g data-act="av:${i}">`+R(37+53*i,368,51,58,16,i===av?OR:'#000',`opacity="${i===av?.35:0}"`)+(i===5?faceTile(39.5+53*i,374,.385,i===av):avatar(i,39.5+53*i,374,.385))+'</g>').join('')+btn('editOk',44,462,302,56,'決定','primary',22)+closeX(250),a);
   const i=document.createElement('input');i.id='nm';i.maxLength=8;i.value=nm;i.style.top='308px';i.oninput=()=>nm=i.value;$('#mp').append(i);field(i,'名前(8文字まで)')};draw(true);

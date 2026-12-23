@@ -5,7 +5,7 @@
    index.html のレースの画面から呼ぶ。座標は index.html と同じ(横 660 以上、高さ VH) */
 const HUD=(()=>{
  const DIM='#D3D6DA',RED='#F0402F',HOT='#FF5A1F',SHO='stroke="#000" stroke-opacity=".34" stroke-linejoin="round" paint-order="stroke"';
- const DEFS=`<defs>${lg('huT',[[0,'#000',.46],[1,'#000',0]])}<radialGradient id="huS" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".46"/><stop offset=".72" stop-color="#000" stop-opacity=".30"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
+ const DEFS=`<defs>${lg('huT',[[0,'#000',.30],[1,'#000',0]])}<radialGradient id="huS" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".36"/><stop offset=".72" stop-color="#000" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>`;
  // 数字とアルファベット。影の代わりに、うすい黒のふちを付ける
  const N=(x,y,s,z,f=WH,a='start',o={})=>`<text x="${x}" y="${y}" class="${o.c||'K'}" font-size="${z}" fill="${f}" text-anchor="${a}" ${SHO} stroke-width="${o.sw??3}" ${o.id?`id="${o.id}"`:''} ${o.e||''}>${s}</text>`;
  const pol=(r,a)=>[r*Math.cos(a*Math.PI/180),r*Math.sin(a*Math.PI/180)].map(v=>+v.toFixed(2));

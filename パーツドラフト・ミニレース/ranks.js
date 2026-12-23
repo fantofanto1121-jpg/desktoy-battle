@@ -17,7 +17,7 @@ module.exports=({Logic,members})=>{
  // 走りを計算しなおす。おかしな形なら null
  function run(c,p,list){if(!Array.isArray(p)||p.length!==Logic.SLOTS.length||!Array.isArray(list)||list.length>900)return null;const parts={};
   for(const[i,s]of Logic.SLOTS.entries()){const q=p[i],b=Array.isArray(q)&&typeof q[0]==='string'&&Object.hasOwn(Logic.BY,q[0])?Logic.BY[q[0]]:null;if(!b||b.slot!==s||!Logic.RO.includes(q[1]))return null;parts[s]={partId:q[0],rarity:b.r||q[1],q:0}}
-  const K=['boost','steer','dash'],inputs=[];for(const q of list){if(!Array.isArray(q)||!Number.isInteger(q[0])||q[0]<0||q[0]>20000||!K[q[1]])return null;const i={seat:1,tick:q[0],kind:K[q[1]]};if(q[1]){if(!Number.isInteger(q[2])||Math.abs(q[2])>100)return null;i.val=q[2]}inputs.push(i)}
+  const K=['boost','steer','dash','mode'],inputs=[];for(const q of list){if(!Array.isArray(q)||!Number.isInteger(q[0])||q[0]<0||q[0]>20000||!K[q[1]])return null;const i={seat:1,tick:q[0],kind:K[q[1]]};if(q[1]){if(!Number.isInteger(q[2])||Math.abs(q[2])>100)return null;i.val=q[2]}inputs.push(i)}
   const r=new Logic.Race([{seat:1,bot:false,parts}],c,1);r.inputs=inputs.sort((a,b)=>a.tick-b.tick);const end=Logic.TPS*150;while(!r.done()&&r.tick<end)r.step();return r.cars[0].fin}
  const ok=c=>Number.isInteger(c)&&c>=0&&c<N,place=(uid,c)=>{const l=sorted(c),i=l.findIndex(([k])=>k===uid);return i<0?null:{rank:i+1,n:l.length,t:l[i][1].t}};
  return{

@@ -134,7 +134,7 @@ function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.fil
  ps.forEach((p,j)=>{const x=TX+(W+10)*j,y=130,cur=now[0]===p.id;b+=R(x,y,W,H,16,cur?OR:WH,`fill-opacity="${cur?.16:.05}" ${st(cur?OR:WH,1.5,cur?1:.14)}`)+fit(partKey({partId:p.id}),x+10,y+4,76)+T(x+94,y+38,p.name,14,WH,'start',{e:sq(p.name,14,100)})+T(x+94,y+58,'熟練 '+mlv(p.id),11.5,NL,'start',{w:800});
   owned(p.id).forEach((q,i)=>{const e=Logic.effect(spec([p.id,q])),on=cur&&now[1]===q,yy=y+80+52*i,s=Logic.STATS.filter(k=>e[k]).map(k=>SHORT[k]+(e[k]>0?'+':'')+e[k]).join('  ');b+=`<g class="round" data-act="taSet:${p.id}:${q}">`+R(x+8,yy,W-16,46,12,on?'url(#seg)':DK,st(WH,1,on?.5:.14))+T(x+18,yy+28.5,q,13.5,on?INK:NL,'start',{D:1})+T(x+W-18,yy+29,s,13,on?INK:WH,'end',{e:sq(s,13,W-88)})+'</g>'})});
  modal(60,h,b+G(170,0,1,closeX(60)),undefined,670)}
-const KD=['boost','steer','dash'];
+const KD=['boost','steer','dash','mode'];
 /* 試走の一時停止。時計ごと止めるので、タイムも自己ベストの車も進まない。つづけるときは 3 から数えてから動きだす */
 const canHold=()=>cur==='race'&&Rc&&G0.last==='ta'&&!Rc.shown&&!Rc.slow&&myCar().fin===null;
 function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c);

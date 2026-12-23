@@ -3,13 +3,15 @@
 'use strict';
 const MAX=200;   // 走りの版は Logic.VER(コース)。版がちがう記録は載せない
 module.exports=({Logic,members})=>{
- const N=Logic.COURSES.length,B=Logic.COURSES.map(()=>new Map()),dirty=new Set();let ready=!members.on,to=null;
+ const N=Logic.COURSES.length,B=Logic.COURSES.map(()=>new Map()),dirty=new Set(),gone=new Set();let ready=!members.on,to=null;
  const sorted=c=>[...B[c]].sort((a,b)=>a[1].t-b[1].t);
  const put=(c,uid,e)=>{const o=B[c].get(uid);if(o&&o.t<=e.t)return false;B[c].set(uid,e);if(B[c].size>MAX){const a=sorted(c).slice(0,MAX);B[c].clear();for(const[k,v]of a)B[c].set(k,v)}return B[c].has(uid)};
  const mark=(c,ms=3000)=>{dirty.add(c);if(!to){to=setTimeout(flush,ms);to.unref()}};
- async function flush(){clearTimeout(to);to=null;if(!members.on||!ready)return;for(const c of[...dirty]){dirty.delete(c);const l=sorted(c).map(([uid,e])=>({uid,...e}));if(!await members.board(c,Logic.COURSES[c].name,Logic.VER(c),l))mark(c,30000)}}
+ // 保存する前に、今の保存分を読んで合わせる。サーバーが入れかわる間に、もう1台が足した記録を消さないため
+ async function merge(){const d=await members.boards(Logic.VER);for(const c in d)if(B[c])for(const{uid,t,name,avatar}of d[c])if(!gone.has(uid))put(+c,uid,{t,name,avatar})}
+ async function flush(){clearTimeout(to);to=null;if(!members.on||!ready)return;if(dirty.size)try{await merge()}catch{}for(const c of[...dirty]){dirty.delete(c);const l=sorted(c).map(([uid,e])=>({uid,...e}));if(!await members.board(c,Logic.COURSES[c].name,Logic.VER(c),l))mark(c,30000)}}
  // 保存してある記録を読む。読めるまでは保存しない(空の一覧で消してしまわないため)
- async function load(n=0){try{const d=await members.boards(Logic.VER);for(const c in d)if(B[c])for(const{uid,t,name,avatar}of d[c])put(+c,uid,{t,name,avatar});ready=true;if(dirty.size)mark([...dirty][0],500)}catch(e){console.error('ランキングを読めません',e.message);setTimeout(()=>load(n+1),Math.min(300,5*2**n)*1000).unref()}}
+ async function load(n=0){try{await merge();ready=true;if(!n)setTimeout(()=>merge().catch(()=>{}),90000).unref();if(dirty.size)mark([...dirty][0],500)}catch(e){console.error('ランキングを読めません',e.message);setTimeout(()=>load(n+1),Math.min(300,5*2**n)*1000).unref()}}
  if(members.on)load();
  process.once('SIGTERM',()=>flush().finally(()=>process.exit(0)));
  // 走りを計算しなおす。おかしな形なら null
@@ -19,8 +21,8 @@ module.exports=({Logic,members})=>{
   const r=new Logic.Race([{seat:1,bot:false,parts}],c,1);r.inputs=inputs.sort((a,b)=>a.tick-b.tick);const end=Logic.TPS*150;while(!r.done()&&r.tick<end)r.step();return r.cars[0].fin}
  const ok=c=>Number.isInteger(c)&&c>=0&&c<N,place=(uid,c)=>{const l=sorted(c),i=l.findIndex(([k])=>k===uid);return i<0?null:{rank:i+1,n:l.length,t:l[i][1].t}};
  return{
-  post(uid,name,avatar,c,p,list){if(!ok(c))return null;const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar}))mark(c);return place(uid,c)},
+  post(uid,name,avatar,c,p,list){if(!ok(c))return null;gone.delete(uid);const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar}))mark(c);return place(uid,c)},
   top(uid,c){return{list:sorted(c).slice(0,50).map(([k,v])=>({...v,me:k===uid})),mine:place(uid,c),my:B.map(b=>b.get(uid)?.t??null)}},
   // 名前や絵を変えたら、載っている記録にもうつす
   rename(uid,name,avatar){B.forEach((b,c)=>{const e=b.get(uid);if(e&&(e.name!==name||e.avatar!==avatar)){e.name=name;e.avatar=avatar;mark(c)}})},
-  drop(uid){B.forEach((b,c)=>{if(b.delete(uid))mark(c,200)})},flush}};
+  drop(uid){gone.add(uid);B.forEach((b,c)=>{if(b.delete(uid))mark(c,200)})},flush}};

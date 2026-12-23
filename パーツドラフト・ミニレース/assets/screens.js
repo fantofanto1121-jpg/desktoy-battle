@@ -190,7 +190,8 @@ function buyModal(kind,i){const L0={car:CARS,flame:FLAMES,ring:RINGS,pack:PACKS}
 let rTab=0,board=null,rC=0;
 const cTabs=y0=>Logic.COURSES.map((k,i)=>{const x=16+90.7*(i%4),y=y0+38*(i>>2),on=i===rC;return`<g class="round" data-act="rC:${i}">`+R(x,y,86,32,11,on?'#33373C':DK,st(on?OR:WH,on?2:1,on?1:.14))+T(x+43,y+21,k.name,12,on?WH:NL,'middle',{e:sq(k.name,12,78)})+'</g>'}).join('');
 function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ランク'],rTab,'rTab')+(rTab===2?'':T(370+EX,82,'試走の1周タイム',12,NL,'end',{w:800}));let b='',y=8;
- if(rTab===0){const l=board||[];if(!l.length){b=empty(60,board?'このコースの記録は、まだありません':'サーバーにつながっていません',board?'試走を完走すると、あなたのいちばん速いタイムがここに載ります。':'つながると、みんなのタイムが見られます。')+btn(board?'rankTa:'+rC:'reBoard',60,240,270,54,board?'このコースの試走へ':'もう一度つなぐ',board?'teal':'navy',18);y=320}
+ if(rTab===0){const l=board||[];if(!l.length&&loadBoard.w){b=empty(60,'読み込んでいます','みんなのタイムを取りに行っています。');y=320}
+  else if(!l.length){b=empty(60,board?'このコースの記録は、まだありません':'サーバーにつながっていません',board?'試走を完走すると、あなたのいちばん速いタイムがここに載ります。':'つながると、みんなのタイムが見られます。')+btn(board?'rankTa:'+rC:'reBoard',60,240,270,54,board?'このコースの試走へ':'もう一度つなぐ',board?'teal':'navy',18);y=320}
   else{const pod=[[195,62,88,0],[82,84,66,1],[308,96,54,2]];for(const[x,ty,h,i]of pod){const r=l[i];b+=R(x-52,ty+86,104,h,10,['url(#k-yellow)','url(#podS)','url(#podB)'][i],st('#0B0D0F',2))+R(x-46,ty+90,92,6,3,WH,'opacity=".3"')+T(x,ty+86+h/2+12,i+1,30,WH,'middle',{D:1,s:'#0B0D0F',sw:4});if(r){b+=avatar(r.me?myFace():r.avatar,x-34,ty+14,.57)+(i?'':icon('王冠',x-18,ty-16,.56,YE,'#D9930C'))}}
    b+=R(16,236,358,54,16,DK,`fill-opacity=".6" ${st(WH,1,.14)}`);for(const[x,,,i]of pod){const r=l[i];b+=T(x,257,r?r.name:'-',12.5,r&&r.me?ORL:WH,'middle',{e:r?sq(r.name,12.5,100):''})+T(x,278,r?ftime(r.t):'',13,YE,'middle',{D:1})}y=304;
    l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me)){if(loadBoard.mine){b+=rowOf(y,loadBoard.mine.rank,0,'あなた',ftime(loadBoard.mine.t),true);y+=50}else{b+=T(195,y+16,'試走を完走すると、あなたも載ります',11,NL,'middle',{w:800});y+=28}}b+=T(195,y+14,'1人につき、コースごとに いちばん速い記録だけが載ります',10.5,NL,'middle',{w:800})+btn('rankTa:'+rC,95,y+28,200,46,'このコースの試走へ','navy',15);y+=84}}
@@ -202,11 +203,12 @@ function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ラン
  page('ranking','ランキング','',3,150,y+10,b,head)}
 const rowOf=(y,n,av,nm,v,me)=>R(16,y,358,44,14,me?OR:WH,`fill-opacity="${me?.22:.06}" ${st(me?OR:WH,1,me?.8:.14)}`)+T(40,y+28,n,15,NL,'middle',{D:1})+avatar(me?myFace():av,60,y+4,.3)+T(106,y+28,nm,14,WH,'start',{e:sq(nm,14,130)})+T(358,y+28,v,14,YE,'end',{D:1});
 // 試走の記録を送る。タイムではなくマシンと操作を送り、サーバーが走りを計算しなおして載せる
-const taSent=new Set();
-function taPost(c,quiet){const r=P.ta[c],k=c+':'+(r&&r.t);if(!r||!r.t||r.v!==Logic.VER(c)||!r.p||Dev.s.on||taSent.has(k)||!Net.ws||Net.ws.readyState!==1)return false;taSent.add(k);Net.raw({type:'taPost',uid:P.uid,course:c,quiet:quiet?1:0,p:Logic.SLOTS.map(s=>[r.p[s][0],r.p[s][1]]),i:r.i||[]});return true}
+// 送った時刻を覚える。サーバーに残っていなければ、一覧を開いたときにもう一度送る。開発者モードでも、手で走った記録は載る(自動運転は dev.js が残さない)
+const taSent=new Map(),taOld=k=>Date.now()-(taSent.get(k)||0)>5000;
+function taPost(c,quiet){const r=P.ta[c],k=c+':'+(r&&r.t);if(!r||!r.t||r.v!==Logic.VER(c)||!r.p||!taOld(k)||!Net.ws||Net.ws.readyState!==1)return false;taSent.set(k,Date.now());Net.raw({type:'taPost',uid:P.uid,course:c,quiet:quiet?1:0,p:Logic.SLOTS.map(s=>[r.p[s][0],r.p[s][1]]),i:r.i||[]});return true}
 // 前に出した記録のうち、サーバーにないものを順番に送る
-function taSync(my){let n=0;for(let c=0;c<Logic.COURSES.length;c++){const r=P.ta[c];if(r&&r.t&&r.v===Logic.VER(c)&&!(my[c]<=r.t+.004)&&!taSent.has(c+':'+r.t))setTimeout(()=>taPost(c,1),1700*n++)}}
-async function loadBoard(){if(await Net.connect())Net.raw({type:'board',uid:P.uid,course:rC});else{board=null;if(cur==='ranking')drawRank()}}
+function taSync(my){let n=0;for(let c=0;c<Logic.COURSES.length;c++){const r=P.ta[c];if(r&&r.t&&r.v===Logic.VER(c)&&!(my[c]!=null&&my[c]<=r.t+.004)&&taOld(c+':'+r.t))setTimeout(()=>taPost(c,1),1700*n++)}}
+async function loadBoard(){loadBoard.w=1;const ok=await Net.connect(9000);if(ok)Net.raw({type:'board',uid:P.uid,course:rC});else{loadBoard.w=0;board=null;if(cur==='ranking')drawRank()}}
 
 /* ---------- 週末グランプリ。金曜 10:00 から日曜の終わりまで ---------- */
 function gpTime(now=Date.now()){const d=new Date(now);d.setHours(10,0,0,0);d.setDate(d.getDate()-(d.getDay()+2)%7);let s=+d,e=s+62*36e5;const open=now>=s&&now<e;if(now>=e){d.setDate(d.getDate()+7);s=+d}const left=open?e-now:s-now,D=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),key=new Date(open?e-62*36e5:s);
@@ -260,7 +262,7 @@ const Fr={on:new Map(),timer:0,
   case'frInvite':Note.add({k:'inv',id:m.id,name:m.name,face:m.face,code:m.code,t:Date.now()});break;
   case'frSent':toast(m.text);break;
   case'boardMe':if(m.rank&&!m.quiet)toast(`${Logic.COURSES[m.course].name}の みんなのランキングで ${m.rank}位`);if(cur==='ranking'&&!rTab&&m.course===rC)loadBoard();break;
-  case'board':taSync(m.my||[]);if((m.course|0)!==rC)break;board=m.list;loadBoard.mine=m.mine;if(cur==='ranking')drawRank();break}}};
+  case'board':taSync(m.my||[]);if((m.course|0)!==rC)break;loadBoard.w=0;board=m.list;loadBoard.mine=m.mine;if(cur==='ranking')drawRank();break}}};
 /* 申請と招待の通知。画面の上に帯を出し、答えるまで一覧に残す。
    レース中とドラフト中は、じゃまにならない小さな帯で知らせるだけにして、終わってからボタンのある帯を出す */
 const Note={l:[],now:null,to:0,

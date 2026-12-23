@@ -846,8 +846,8 @@ const G0={room:null,you:1,last:null};   // 今いる部屋
 const Net={ws:null,room:null,off:0,seen:false,
  pid:(()=>{try{let p=sessionStorage.getItem('mr_pid');if(!p){p='p_'+[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');sessionStorage.setItem('mr_pid',p)}return p}catch{return'p_local'}})(),
  now(){return Date.now()+(this.room?0:this.off)},
- connect(){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);
-  return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},1500);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
+ connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);
+  return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
    w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
    w.onmessage=e=>{const m=JSON.parse(e.data);if(m.now){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
    w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(G0.room&&!this.room&&G0.room.phase!=='result')this.retry(0)}})},

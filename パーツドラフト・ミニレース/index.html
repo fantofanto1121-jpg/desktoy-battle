@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=overlays-content">
 <meta name="theme-color" content="#101214">
-<link rel="preload" as="image" href="assets/pic/lapbit.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/icon/logo.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/pic/lineup.webp" fetchpriority="high">
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=6">
@@ -102,10 +101,6 @@ text{white-space:pre}
 #note svg{pointer-events:none}#note [data-act]{pointer-events:auto}#note.small{pointer-events:none}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15}
 #nm{position:absolute;left:95px;width:200px;height:40px;border-radius:0;border:2px solid #3A3F45;background:#0B0D0F;color:#fff;text-align:center;font:900 18px 'Noto Sans JP',sans-serif;outline:none;user-select:text;-webkit-user-select:text}
-/* 起動して最初に出る、作り手のロゴ。絵の上下は、線がとぎれないように長くのばしてある */
-#maker{position:fixed;inset:0;z-index:9000;overflow:hidden;background:#222C45;transition:opacity 420ms ease}
-#maker img{position:absolute;left:50%;top:50%;width:max(100vw,min(130vw,300vh));transform:translate(-50%,-50%);opacity:0;transition:opacity 380ms ease}
-#maker.on img{opacity:1}#maker.out{opacity:0;pointer-events:none}
 #load{position:absolute;inset:0;z-index:5000;overflow:hidden;transition:opacity 380ms ease}
 #load.out{opacity:0;pointer-events:none}
 #load .ldBody{animation:ldBob 300ms ease-in-out infinite alternate}
@@ -135,7 +130,6 @@ text{white-space:pre}
 <div id="sa"></div>
 <div id="turn"><img src="assets/icon/logo.webp" alt="ギアドラフト"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="ph"><rect x="62" y="28" width="76" height="144" rx="15" fill="#0B0D0F" stroke="#fff" stroke-width="6"/><rect x="72" y="46" width="56" height="106" rx="4" fill="#FFCC00"/><circle cx="100" cy="162" r="4" fill="#fff"/></g></svg><div>横向きの画面にしてください</div><small>まわらないときは、端末の「画面の向きのロック」を外してください</small></div>
 <div id="ask"><form autocomplete="off"><label for="askIn"></label><div class="ln"></div></form></div>
-<div id="maker"><img src="assets/pic/lapbit.webp" alt="Lapbit" draggable="false"></div>
 <div id="app">
   <div id="cap0"></div><div id="cap1"></div>
   <div id="load"><svg class="full" viewBox="0 0 390 844"><defs><linearGradient id="ldBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#15181B"/><stop offset=".3" stop-color="#15181B" stop-opacity=".45"/><stop offset=".62" stop-color="#101214" stop-opacity=".35"/><stop offset="1" stop-color="#101214"/></linearGradient><linearGradient id="ldBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC62E"/><stop offset="1" stop-color="#FFCC00"/></linearGradient><radialGradient id="ldSh"><stop offset="0" stop-color="#08090B" stop-opacity=".75"/><stop offset="1" stop-color="#08090B" stop-opacity="0"/></radialGradient></defs>
@@ -171,10 +165,7 @@ function fitScreen(){const e=document.documentElement,w0=e.clientWidth||innerWid
  const l=document.querySelector('#load svg');if(l){l.setAttribute('viewBox','0 0 390 '+VH);l.querySelectorAll('[data-ls]').forEach(g=>g.setAttribute('transform',`translate(0 ${+g.dataset.ls+OY*.9})`))}
  const d=window.devicePixelRatio||1;PX=Math.min(k*Math.max(d,2),3840/(390+2*OX));return o!==[OX,VH,LX,ST,OY,PX]+''}
 // ローディング画面。実際の読み込み(画像データ、文字、ゲームの準備)に合わせて進む
-// 先に作り手のロゴを約2秒見せる。その間も、読み込みは進める。押すととばせる。絵が3秒で届かなければ、待たずに進む
-const Load=(()=>{const el=document.getElementById('load'),mk=document.getElementById('maker'),mi=mk.firstChild;let t0=Infinity,goal=.12,p=0,end=false,gone=false;
- const bye=()=>{if(t0<Infinity)return;t0=performance.now();mk.classList.add('out');setTimeout(()=>mk.remove(),440)},show=()=>{mk.classList.add('on');setTimeout(bye,2100)};
- mk.addEventListener('pointerdown',bye);mi.onerror=bye;setTimeout(()=>mk.classList.contains('on')||bye(),3000);if(mi.complete)mi.naturalWidth?requestAnimationFrame(show):bye();else mi.onload=show;
+const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();let goal=.12,p=0,end=false,gone=false;
  const draw=()=>{if(gone)return;p+=(goal-p)*.14;if(goal===1&&p>.985)p=1;document.getElementById('ldFill').setAttribute('width',314*p);
   if(end&&p===1&&performance.now()-t0>900){gone=true;el.classList.add('out');setTimeout(()=>el.remove(),420);return}requestAnimationFrame(draw)};
  fitScreen();
@@ -884,7 +875,7 @@ const Net={ws:null,room:null,off:0,seen:false,
 const Inv={now:null,iv:0,wait:false,
  init(){let v='';try{const q=new URLSearchParams(location.search);v=q.get('room')||'';if(q.has('room'))history.replaceState(null,'',location.pathname);if(v)sessionStorage.setItem('mr_inv',v);else v=sessionStorage.getItem('mr_inv')||''}catch{}const m=/^(\d{4})([a-z0-9]{6})$/.exec(v);if(m)this.now={code:m[1],key:m[2]};else this.end()},
  end(){this.now=null;this.wait=false;clearTimeout(this.iv);try{sessionStorage.removeItem('mr_inv')}catch{}},
- // 起動のロゴ、読み込み、会員登録が終わるまで待つ
+ // 読み込み、会員登録が終わるまで待つ
  free(){let f=false;try{f=localStorage.getItem('mr_first')==='1'}catch{}return!document.getElementById('load')&&!document.getElementById('mem')&&!(f&&!Acct.me&&(!Acct.ready||Acct.on))},
  go(){if(!this.now)return;if(!this.free()){this.iv=setTimeout(()=>this.go(),200);return}this.join()},
  async join(n=0){clearTimeout(this.iv);const o=this.now;if(!o)return;G0.last='join';if(await Net.connect(4000)){if(this.now===o)Net.send({type:'joinRoom',code:o.code,key:o.key,cars:myBodies()})}else if(n<4)this.iv=setTimeout(()=>this.join(n+1),1500);else this.fail('net')},

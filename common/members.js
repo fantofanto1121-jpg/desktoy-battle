@@ -2,6 +2,7 @@
 // ログインは Firebase Authentication が受け持ち、パスワードはこのサーバーを通らない。
 // 保存のたびに guard.js が前の記録とくらべ、遊んで増えるはずのない分を取りのぞく。
 // 必要な環境変数: FIREBASE_SERVICE_ACCOUNT(サービスアカウントのJSON。秘密)、FIREBASE_API_KEY(ウェブAPIキー)
+// あれば使う環境変数: ADMIN_MAIL(管理者にする会員のメールアドレス。カンマで区切って何人でも。先に会員登録をすませた物だけを書く)
 'use strict';
 const crypto=require('crypto'),zlib=require('zlib'),fs=require('fs'),path=require('path');
 const b64=b=>Buffer.from(b).toString('base64url');
@@ -18,6 +19,7 @@ module.exports=({game,guard})=>{
   if(Date.now()>certEnd||!Object.hasOwn(certs,h.kid)&&Date.now()>certEnd-3000000){const r=await get(U.certs);if(!r.ok)throw err(503,'down');certs=await r.json();certEnd=Date.now()+3600000}
   const now=Date.now()/1000;if(h.alg!=='RS256'||!Object.hasOwn(certs,h.kid)||!crypto.verify('RSA-SHA256',Buffer.from(p[0]+'.'+p[1]),certs[h.kid],Buffer.from(p[2],'base64url')))throw err(401,'login');
   if(c.aud!==sa.project_id||c.iss!=='https://securetoken.google.com/'+sa.project_id||!(c.exp>now-30)||!(c.iat<now+300)||typeof c.sub!=='string'||!/^[\w-]{1,128}$/.test(c.sub))throw err(401,'login');return{u:c.sub,mail:typeof c.email==='string'?c.email.slice(0,254):''}}
+ const boss=new Set((process.env.ADMIN_MAIL||'').toLowerCase().split(/[,\s]+/).filter(x=>x.includes('@'))),admin=w=>!!w.mail&&boss.has(w.mail.toLowerCase()),posts={};   // posts: ゲームごとに足す、ログインのいる通信
  const root=()=>`projects/${sa.project_id}/databases/(default)/documents`,doc=(u,g=game)=>`${root()}/saves/${g}_${u}`;
  const api=async(u,o={})=>get(U.fs+'/'+u,{...o,headers:{Authorization:'Bearer '+await access(),'Content-Type':'application/json'}});
  // データベースの画面で、だれの記録か分かるように、名前、メールアドレス(とレースのフレンドID)だけは圧縮しないで置く。
@@ -50,9 +52,13 @@ module.exports=({game,guard})=>{
  async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(m&&m[1]===game&&+x.fields.v.integerValue===(typeof v==='function'?v(+m[2]):v))o[+m[2]]=JSON.parse(x.fields.d.stringValue)}return o}
  async function board(i,name,v,l){try{const r=await commit([{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);return r.ok}catch{return false}}
 
+ // 看板の画像。signs/ゲーム_番号。なければ元の絵
+ async function signs(n){return Promise.all(Array.from({length:n},async(_,i)=>{const r=await api(`${root()}/signs/${game}_${i}`);if(r.status===404)return null;if(!r.ok)throw err(503,'down');return Buffer.from((await r.json()).fields.img.bytesValue,'base64')}))}
+ async function sign(i,b,u){const name=`${root()}/signs/${game}_${i}`,r=await commit([b?{update:{name,fields:{img:{bytesValue:b.toString('base64')},'変えた会員':str(u),'日時':{timestampValue:new Date().toISOString()}}}}:{delete:name}]);if(!r.ok)throw err(503,'down')}
+
  // 同じ会員の保存は、順番に1つずつ
  const turn=(u,f)=>{const p=(lock.get(u)||Promise.resolve()).then(f,f);lock.set(u,p);p.catch(()=>{}).finally(()=>{if(lock.get(u)===p)lock.delete(u)});return p};
- async function act(p,m){const{u,mail}=await who(m.token);return turn(u,async()=>{const now=Date.now();
+ async function act(p,m){const w0=await who(m.token),{u,mail}=w0;if(Object.hasOwn(posts,p))return turn(u,()=>posts[p](w0,m));return turn(u,async()=>{const now=Date.now();
   if(p==='/api/load'){cache.delete(u);const d=await load(u);return d?{rev:d.rev,t:d.t,sid:d.meta.sid,state:d.state}:{rev:0}}
   if(p==='/api/leave'){const del=[];let gone='';try{const d=await load(u);gone=d&&d.state.uid||''}catch{}for(const g of['race','cat']){const x=await api(doc(u,g));if(x.ok){const f=(await x.json()).fields;if(f.name)del.push({delete:list(u,f.name.stringValue,g)})}else if(x.status!==404)throw err(503,'down');del.push({delete:doc(u,g)})}
    const r=await commit(del);if(!r.ok)throw err(503,'down');cache.delete(u);if(gone&&handle.onLeave)handle.onLeave(gone);return{ok:1}}
@@ -68,8 +74,8 @@ module.exports=({game,guard})=>{
  const handle=(q,s,p)=>{if(q.method==='GET'&&Object.hasOwn(files,p)){const f=files[p],h={'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'no-cache',ETag:f.tag,Vary:'Accept-Encoding','X-Content-Type-Options':'nosniff'};if(q.headers['if-none-match']===f.tag){s.writeHead(304,h);s.end();return true}const gz=/\bgzip\b/.test(q.headers['accept-encoding']||'');if(gz)h['Content-Encoding']='gzip';s.writeHead(200,h);s.end(gz?f.gz:f.b);return true}
   if(!p.startsWith('/api/'))return false;const out=(c,o)=>{if(s.headersSent)return;s.writeHead(c,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});s.end(JSON.stringify(o))};
   if(p==='/api/account'&&q.method==='GET'){out(200,on?{on:1,key:apiKey,...(T?{base:T}:{})}:{on:0});return true}
-  if(q.method!=='POST'||!['/api/save','/api/load','/api/leave'].includes(p)){out(404,{why:'none'});return true}
+  if(q.method!=='POST'||!['/api/save','/api/load','/api/leave'].includes(p)&&!Object.hasOwn(posts,p)){out(404,{why:'none'});return true}
   if(!on){out(503,{why:'off'});return true}let o=null;try{o=q.headers.origin&&new URL(q.headers.origin).host}catch{o='?'}if(o&&o!==q.headers.host){out(403,{why:'origin'});return true}
   const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0],n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>120){out(429,{why:'wait'});return true}
   const a=[];let len=0;q.on('data',c=>{len+=c.length;if(len>600000){out(413,{why:'big'});q.destroy()}else a.push(c)});q.on('error',()=>{});q.on('end',async()=>{try{let m;try{m=JSON.parse(Buffer.concat(a).toString('utf8'))}catch{throw err(400,'bad')}out(200,await act(p,m))}catch(e){if(!e.code||typeof e.code!=='number'){console.error(e);out(500,{why:'down'})}else out(e.code,{why:e.why})}});return true};
- return Object.assign(handle,{report,boards,board,on})};
+ return Object.assign(handle,{report,boards,board,signs,sign,admin,posts,on})};

@@ -100,7 +100,7 @@ const Acct=(()=>{
  // 名前やアイコンなど、見た目だけを保存する(開発者モードの間も使う)。ほかの記録は、サーバーにあるまま
  let looked='';
  async function look(o,n=0){const s=JSON.stringify(o),u=me;if(!u||u.out||s===looked)return;try{const r=await post('save',{token:await token(),rev:u.rev,sid:u.sid,look:o});if(me!==u)return;looked=s;if(r.rev===u.rev+1){u.rev=r.rev;u.at=r.t;keep()}}catch(e){if(e.status===429&&n<3){await new Promise(f=>setTimeout(f,2300));return look(o,n+1)}}}
- return{open,close,sync,reload,look,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},get gate(){return gate},
+ return{open,close,call:async(p,b)=>post(p,{token:await token(),...b}),sync,reload,look,config,get me(){return me},get on(){return!!(conf&&conf.on)},get ready(){return!!conf},get gate(){return gate},
   out(){sync(true).then(()=>{me=null;tok='';sent='';keep();C.toast('ログアウトしました')})},
   init(c){C=c;me=Keep.read(N);if(me&&(!me.rt||!me.uid))me=null;if(C.first&&FLAG.on)first();let m=null;try{m=sessionStorage.getItem('acct_msg');sessionStorage.removeItem('acct_msg')}catch{}if(Keep.bad)m='保存データが書きかえられていたため、前の記録に戻しました';if(m)setTimeout(()=>C.toast(m),1800);
    config().then(()=>{C.changed();if(me)start()});addEventListener('pointerdown',()=>{hand=true},true);setInterval(()=>{apply();if(!document.hidden&&Date.now()-timer>60000){timer=Date.now();sync()}},2000);addEventListener('online',()=>sync());addEventListener('pagehide',()=>sync());document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();else if(me&&!me.out&&!busy&&!C.paused())start()})}}})();   // もどってきたときも、ほかの端末で進んだ記録を読む

@@ -111,15 +111,14 @@ vec3 natural(float u,float d,float a,float hw,float lf,vec3 t,vec3 t2,vec3 g0,ve
  return z;}
 // 近道。車が何度も通って、草がはげた土の道。cs: 道のまん中からの横の位置。uCut: 入り口、谷の終わり、出口、使うか
 void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3 g1){if(uCut.w<.5)return;
- // 本道の側。近道へ入る車が落とした土と、道のはしへ寄っていくわだち。uCut: 入り口、土手のまん中の横の位置
- if(uCut.w>1.5){float q=lf-uCut.x,s=u-uCut.y;if(q<-46.||q>26.||uC==3)return;float si=sign(uCut.y),x=s*si;vec3 n=texture(tTar,vec2(u,d)*.21).rgb,n2=texture(tTar,vec2(u,d)*.075).rgb;float al=smoothstep(-46.,-6.,q)*smoothstep(26.,15.,q);
-  float tr=max(exp(-pow((x+3.6*smoothstep(-10.,-46.,q)-.86)*2.,2.)),exp(-pow((x+3.6*smoothstep(-10.,-46.,q)+.86)*2.,2.)));float ap=smoothstep(-20.,0.,q)*smoothstep(7.4,3.2,abs(x)+(g1.r-.5)*4.)+smoothstep(7.,10.,a)*.55*step(0.,x);
-  float k=smoothstep(.46,.66,(n2.g*.55+g0.g*.35+n.r*.25)*.72+tr*.20+ap*.42-.12)*al;vec3 z=dirtC()*(.62+.42*g1.r+.42*(n.g-.5));if(uC==8)z=vec3(.50,.45,.38)*(.62+.45*g1.r+.4*(n.g-.5));c=mix(c,z,clamp(k*.92,0.,1.));return;} if(lf-uCut.x<-5.+5.*g0.g+3.*(g1.r-.5))discard;vec2 q=vec2(vcs,d);vec3 t=texture(tTar,q*.21).rgb,t2=texture(tTar,q*.043).rgb,t3=texture(tTar,q*.62).rgb;
+ // 本道の側。土手のすそから、くずれた土が少しだけ広がる(わだちなど、入り口へさそう物はかかない)
+ if(uCut.w>1.5){float q=lf-uCut.x,s=u-uCut.y;if(q<-6.||q>24.||uC==3)return;vec3 n=texture(tTar,vec2(u,d)*.21).rgb;float x=s*sign(uCut.y),al=smoothstep(-6.,3.,q)*smoothstep(24.,15.,q);
+  float k=smoothstep(.40,.62,g0.g*.45+n.r*.35+.36*smoothstep(7.6,4.2,abs(x)+(g1.r-.5)*3.)-.16)*al;vec3 z=dirtC()*(.62+.42*g1.r+.42*(n.g-.5));c=mix(c,z,clamp(k*.9,0.,1.));return;} if(lf-uCut.x<-5.+5.*g0.g+3.*(g1.r-.5))discard;vec2 q=vec2(vcs,d);vec3 t=texture(tTar,q*.21).rgb,t2=texture(tTar,q*.043).rgb,t3=texture(tTar,q*.62).rgb;
  float os=vcs,md=step(lf,uCut.x+18.2)*smoothstep(4.9,3.5,os+(g0.g-.5)*1.8+(g1.r-.5)*1.4)*step(-9.,os),e=abs(vcs)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.);float wd=mix(4.5,5.4,smoothstep(-6.,2.,lf-uCut.z));float k=max(md,smoothstep(wd+.9,wd-1.1,e)*smoothstep(12.8,15.4,a+(g0.g-.5)*2.4+(g1.r-.5)*2.));
 
  // 街の工事中の空き地。石だたみをはがした、じゃりの地面
  if(uC==8){vec3 y=vec3(.52,.47,.40)*(.62+.45*g1.r+.5*(t.g-.5)+.45*(t3.r-.5));c=mix(c,y,smoothstep(12.2,10.2,abs(vcs)+(g0.g-.5)*2.5)*smoothstep(uCut.x+14.,uCut.x+17.,lf)*smoothstep(uCut.z+30.,uCut.z+14.,lf));}
- vec3 z=natural(vcs*.92,d,a,hw,lf,t,t2,g0,g1);float x=abs(vcs)-.86,r=exp(-pow((x+(g0.g-.5)*.4)*2.1,2.));
+ vec3 z=natural(vcs*.92+md*30.,d,a,hw,lf,t,t2,g0,g1);float x=abs(vcs)-.86,r=exp(-pow((x+(g0.g-.5)*.4)*2.1,2.))*(1.-md);
  if(uC!=3){z*=1.-.20*r*(.6+.8*t3.r);if(uC!=1&&uC!=2&&uC!=7&&uC!=8&&uC!=9){float m=smoothstep(.40,.62,t2.g*.5+g0.g*.55)*(exp(-pow(vcs*1.5,2.))*.75+smoothstep(2.,3.8,abs(vcs)))*(1.-md);z=mix(z,c*.92,clamp(m,0.,.85));}}
  else z*=1.-.08*r;
  // 落ち葉と花びら

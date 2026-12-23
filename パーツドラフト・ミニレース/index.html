@@ -228,18 +228,18 @@ const RB={N:0,R:1,SR:2,SSR:3},RW={N:50,R:32,SR:14,SSR:4},RO=['N','R','SR','SSR']
 const WING_CD={wing_high:8,wing_double:6,wing_low:10};
 // コース。どれも1周1200mで、区間の並びだけが違う
 const COURSES=[
- {name:'ミドリヶ丘',hint:'土の道と、林をぬける近道',segments:[['start',40],['straight',260],['boostPad',30],['straight',120],['curve',140,.0125],['straight',100],['straight',60],['straight',90],['jump',30],['curve',160,-.0135],['boostPad',30],['straight',140]]},
- {name:'ナギサ海岸',hint:'波のよせる砂浜と、砂丘の小道',segments:[['start',40],['straight',300],['boostPad',30],['straight',200],['curve',80,-.015],['straight',170],['boostPad',30],['straight',150],['jump',30],['straight',60],['curve',80,.015],['straight',30]]},
- {name:'アカネ渓谷',hint:'荒野の土の道と、岩の谷間の近道',segments:[['start',40],['straight',90],['curve',150,.014],['straight',60],['curve',130,-.015],['boostPad',30],['straight',90],['jump',30],['curve',150,-.0125],['straight',80],['curve',130,.015],['boostPad',30],['straight',60],['jump',30],['straight',100]]},
+ {name:'ミドリヶ丘',hint:'風車の丘と、土の道',segments:[['start',40],['straight',260],['boostPad',30],['straight',120],['curve',140,.0125],['straight',100],['straight',60],['straight',90],['jump',30],['curve',160,-.0135],['boostPad',30],['straight',140]]},
+ {name:'ナギサ海岸',hint:'波のよせる砂浜の道',segments:[['start',40],['straight',300],['boostPad',30],['straight',200],['curve',80,-.015],['straight',170],['boostPad',30],['straight',150],['jump',30],['straight',60],['curve',80,.015],['straight',30]]},
+ {name:'アカネ渓谷',hint:'赤い岩の荒野を走る、土の道',segments:[['start',40],['straight',90],['curve',150,.014],['straight',60],['curve',130,-.015],['boostPad',30],['straight',90],['jump',30],['curve',150,-.0125],['straight',80],['curve',130,.015],['boostPad',30],['straight',60],['jump',30],['straight',100]]},
  {name:'コナユキ峠',hint:'ふみ固めた雪と、こおった水たまり',segments:[['start',40],['straight',220],['curve',80,.015],['straight',120],['boostPad',30],['straight',90],['jump',30],['straight',190],['curve',80,-.015],['straight',120],['boostPad',30],['straight',60],['jump',30],['straight',80]]},
  {name:'サクラ川堤',hint:'桜の土手。ゆるいカーブが続く',segments:[['start',40],['straight',150],['curve',180,.0085],['boostPad',30],['straight',100],['curve',180,-.0085],['straight',90],['jump',30],['curve',140,-.009],['straight',60],['curve',140,.009],['boostPad',30],['straight',30]]},
- {name:'イナホの里',hint:'横切るトラクターと、あぜ道の近道',segments:[['start',40],['straight',230],['curve',90,.017],['straight',150],['mud',50],['curve',90,-.017],['boostPad',30],['straight',120],['curve',90,-.017],['straight',60],['jump',30],['curve',90,.017],['boostPad',30],['straight',100]]},
- {name:'モミジ峠',hint:'紅葉の峠と、落ち葉の林道',segments:[['start',40],['straight',70],['curve',110,.0145],['curve',110,-.0145],['straight',60],['boostPad',30],['curve',120,.013],['straight',50],['curve',120,-.013],['jump',30],['straight',80],['curve',100,-.015],['curve',100,.015],['boostPad',30],['straight',150]]},
- {name:'ユウナギ港',hint:'コンテナの間をぬける近道',segments:[['start',40],['straight',200],['boostPad',30],['straight',100],['curve',100,.016],['straight',140],['jump',30],['straight',60],['curve',100,-.016],['boostPad',30],['straight',120],['jump',30],['straight',60],['boostPad',30],['straight',130]]},
+ {name:'イナホの里',hint:'田んぼの中の道。トラクターが横切る',segments:[['start',40],['straight',230],['curve',90,.017],['straight',150],['mud',50],['curve',90,-.017],['boostPad',30],['straight',120],['curve',90,-.017],['straight',60],['jump',30],['curve',90,.017],['boostPad',30],['straight',100]]},
+ {name:'モミジ峠',hint:'鳥居のならぶ、紅葉の峠',segments:[['start',40],['straight',70],['curve',110,.0145],['curve',110,-.0145],['straight',60],['boostPad',30],['curve',120,.013],['straight',50],['curve',120,-.013],['jump',30],['straight',80],['curve',100,-.015],['curve',100,.015],['boostPad',30],['straight',150]]},
+ {name:'ユウナギ港',hint:'夕日の港。コンテナの横を走る',segments:[['start',40],['straight',200],['boostPad',30],['straight',100],['curve',100,.016],['straight',140],['jump',30],['straight',60],['curve',100,-.016],['boostPad',30],['straight',120],['jump',30],['straight',60],['boostPad',30],['straight',130]]},
  {name:'アサヒ大通り',hint:'坂の街。下り坂のてっぺんで飛ぶ',segments:[['start',40],['straight',180],['curve',100,-.016],['straight',120],['boostPad',30],['straight',40],['curve',100,.016],['straight',110],['jump',30],['curve',100,.016],['boostPad',30],['straight',100],['curve',100,-.016],['straight',120]]},
  {name:'ホムラ火山',hint:'黒い砂利の道と、溶岩の洞窟',segments:[['start',40],['straight',160],['curve',140,.0125],['jump',30],['straight',70],['boostPad',30],['curve',160,-.0125],['straight',60],['jump',30],['straight',60],['curve',100,-.013],['straight',50],['boostPad',30],['curve',100,.013],['straight',140]]},
- {name:'ミツリン遺跡',hint:'転がる大岩と、石の回廊の近道',segments:[['start',40],['straight',60],['mud',50],['curve',90,-.015],['straight',40],['mud',50],['curve',90,.015],['jump',30],['straight',90],['curve',150,.012],['boostPad',30],['straight',70],['curve',150,-.012],['jump',30],['straight',100],['mud',50],['boostPad',30],['straight',50]]},
- {name:'ホシゾラ高原',hint:'星空の高原と、林の砂利道',segments:[['start',40],['straight',240],['curve',240,.0065],['boostPad',30],['straight',140],['jump',30],['curve',240,-.0065],['boostPad',30],['straight',210]]}];
+ {name:'ミツリン遺跡',hint:'密林の土の道。大岩が転がる',segments:[['start',40],['straight',60],['mud',50],['curve',90,-.015],['straight',40],['mud',50],['curve',90,.015],['jump',30],['straight',90],['curve',150,.012],['boostPad',30],['straight',70],['curve',150,-.012],['jump',30],['straight',100],['mud',50],['boostPad',30],['straight',50]]},
+ {name:'ホシゾラ高原',hint:'星空の下、ラベンダーの高原',segments:[['start',40],['straight',240],['curve',240,.0065],['boostPad',30],['straight',140],['jump',30],['curve',240,-.0065],['boostPad',30],['straight',210]]}];
 const LAP=1200,LAPS=3,DT=1/30,TPS=30;
 for(const C of COURSES){let d=0;C.segments=C.segments.map(([type,length,k=0])=>{const s={type,length,k,from:d,to:d+length};d+=length;return s});if(d!==LAP)throw Error(C.name)}
 const REWARD=[{coin:300,exp:120},{coin:200,exp:90},{coin:120,exp:70},{coin:80,exp:50}];
@@ -334,15 +334,15 @@ const CR={l:14,h:1.95,w:3.4},CUT=[[804,1026,-23,'moss'],[540,698,-23,'deck'],[55
   K.U.push(r4(sd*a));K.Y.push(r4(y))}
  return K});
 // 走りの版。コースの形や車の動きを変えたら上げる。試走の記録とランキングは、版が同じ物だけをくらべる
-const VER=c=>[1,3,4,6,8,11].includes(c|0)?9:8;
+const VER=c=>[1,3,4,6,8,11].includes(c|0)?10:9;
 const cutT=(T,d,K)=>{const q=d-K[0],i=q|0;return i>=T.length-1?T[T.length-1]:T[i]+(T[i+1]-T[i])*(q-i)};
 const cutU=(d,course)=>{const K=CUT[course|0];if(!K)return null;d=((d%LAP)+LAP)%LAP;return d<K[0]||d>K[1]?null:cutT(K.U,d,K)};
 const cutY=(d,course)=>{const K=CUT[course|0];if(!K)return 0;d=((d%LAP)+LAP)%LAP;return d<K[0]||d>K[1]?0:cutT(K.Y,d,K)};
 // 近道のカーブのきつさ。本道の曲がりに、細い道そのものの曲がりをたす。急になりすぎないようにおさえる
 const cutK=(d,k,course)=>{const K=CUT[course|0],l=Math.max(K[0]+6,Math.min(K[1]-6,((d%LAP)+LAP)%LAP));return Math.max(-.013,Math.min(.013,k+.35*(cutT(K.U,l+6,K)-2*cutT(K.U,l,K)+cutT(K.U,l-6,K))/36))};
-// 近道の入り口のジャンプ台の高さ(のっていなければ 0)。近道の前のナットは、台へさそうための物
+// 近道の入り口のジャンプ台の高さ(のっていなければ 0)。入り口の前や、入り口から見える所には、さそう物を置かない(ナットは出口の手前だけ)
 const cutR=(l,x,course,m=0)=>{const K=CUT[course|0];if(!K||l<K.r||l>K.r+CR.l||Math.abs(x-cutU(l,course))>CR.w+m)return 0;return(l-K.r)/CR.l*CR.h};
-CUT.forEach((K,ci)=>{if(!K)return;const o=COURSES[ci].things,sd=Math.sign(K[2]);o.nuts=o.nuts.filter(n=>n.d<K.r-34||n.d>K.r+20||n.x*sd<K.a0-5.4);for(const d of[-30,-21,-12])o.nuts.push({d:K.r+d,x:r4(sd*K.a0)});for(const d of[K.m+10,K.m+19,K.e-22,K.e-13])o.nuts.push({d,x:cutU(d,ci),c:1});o.nuts.sort((a,b)=>a.d-b.d)});
+CUT.forEach((K,ci)=>{if(!K)return;const o=COURSES[ci].things,sd=Math.sign(K[2]);o.nuts=o.nuts.filter(n=>n.d<K.r-34||n.d>K.r+20||n.x*sd<K.a0-5.4);for(const d of[K.e-22,K.e-13])o.nuts.push({d,x:cutU(d,ci),c:1});o.nuts.sort((a,b)=>a.d-b.d)});
 /* 道の高低(m)。sin は端末で少しずれることがあるので、同じ結果になる計算で作っておく。
    el: なだらかな波[高さ, 回数, ずれ, 高さ, 回数, ずれ] st: 坂[はじめ, おわり, 上がる高さ] hp: こぶ[まん中, 高さ, 半分の長さ] fl: 平らな所[はじめ, おわり, 高さ] */
 const sinD=t=>{const P=6.283185307179586;t-=Math.floor(t/P+.5)*P;if(t>P/4)t=P/2-t;else if(t<-P/4)t=-P/2-t;const q=t*t;return t*(1-q/6*(1-q/20*(1-q/42*(1-q/72*(1-q/110*(1-q/156))))))};

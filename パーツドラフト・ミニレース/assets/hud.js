@@ -13,11 +13,9 @@ const HUD=(()=>{
  const A0=138,A1=402,VMAX=480,VRED=400,ang=v=>A0+(A1-A0)*cl(v/VMAX,0,1);
  const left=()=>S.boostButton==='left',bx=()=>left()?LX+82:RX-82,by=()=>VH-82,mx=()=>left()?RX-84:LX+84,my=()=>VH-78;
 
- function map(){const x=RX-72,y=68,k=1.08,c=Rc.race.course,d=MAPS[c],K=Logic.CUT[c],n=mapPts.length;let cut='';
-  // 近道は、黄の細い線で示す
-  if(K){const g=K[2]<0?-1:1,p=[];for(let i=Math.floor(K[0]/LAP*n);i<=K[1]/LAP*n;i+=6){const a=mapPts[i%n],b=mapPts[(i+4)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,e=Math.sin(Math.PI*cl((i/n*LAP-K[0])/(K[1]-K[0]),0,1))**.5*9*g;p.push((a[0]-(b[1]-a[1])/l*e).toFixed(1)+' '+(a[1]+(b[0]-a[0])/l*e).toFixed(1))}cut=L('M'+p.join('L'),'#000',5,'opacity=".3"')+L('M'+p.join('L'),YE,2.2)}
+ function map(){const x=RX-72,y=68,k=1.08,c=Rc.race.course,d=MAPS[c];
   const p=mapPts[0],q=mapPts[8],a=Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
-  return G(x-316.5*k,y-102*k,k,L(d,'#000',7.5,'opacity=".36"')+cut+L(d,WH,3.6)+`<path d="M0 -6V6" stroke="${WH}" stroke-width="3" transform="translate(${p[0]} ${p[1]}) rotate(${a})"/>`
+  return G(x-316.5*k,y-102*k,k,L(d,'#000',7.5,'opacity=".36"')+L(d,WH,3.6)+`<path d="M0 -6V6" stroke="${WH}" stroke-width="3" transform="translate(${p[0]} ${p[1]}) rotate(${a})"/>`
    +[...Rc.order].reverse().map(v=>`<g id="hm${v.seat}">${v.seat===Rc.you?`<path d="M10 0L-6 6L-3 0L-6 -6Z" fill="${YE}" ${st('#111315',1.6)} stroke-linejoin="round" transform="scale(1.15)"/>`:C(0,0,4.6,DOTC[v.color],st('#111315',1.6))}</g>`).join(''))}
  function meter(){let g='';for(let v=0;v<=VMAX;v+=40){const a=ang(v),[x0,y0]=pol(62,a),[x1,y1]=pol(v%80===0?54:58,a);g+=L(`M${x0} ${y0}L${x1} ${y1}`,v>=VRED?RED:WH,v%80===0?2.2:1.2,'opacity=".9"')}
   return G(mx(),my(),1,C(0,0,92,'url(#huS)')+`<path d="${arcD(66,A0,ang(VRED))}" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3"/><path d="${arcD(66,ang(VRED)+1.5,A1)}" fill="none" stroke="${RED}" stroke-width="3"/><path id="huA" d="${arcD(66,A0,A1)}" fill="none" stroke="#fff" stroke-width="5.5" pathLength="100" stroke-dasharray="0 200"/>`+g
@@ -59,8 +57,6 @@ const HUD=(()=>{
  // 名札。順位と名前だけの小さな札。左のはしの色が、地図の点の色
  function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.globalAlpha=a*.94;c.translate(x,y);c.scale(w,w);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-27,4,20);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
   let tx=L0+10;c.textAlign='left';if(!v.ghost){c.font=`italic 800 18px 'Barlow Condensed',${JF}`;c.fillStyle=rank===1?YE:WH;c.fillText(rank,tx,-11);tx+=14}c.font=`700 ${z}px ${JF}`;c.fillStyle=WH;c.fillText(v.label,tx,-12);c.restore()}
- // 近道の入り口の札。台の上にうかべ、下の矢じりで台をさす
- function cutTag(c,q,g,time){const w=Math.max(.78,Math.min(1.15,34/Math.max(14,g)+.5)),al=Math.min(1,(150-g)/24,(g-4)/5),x=Math.max(70-OX,Math.min(320+OX,q[0])),y=Math.max(64,q[1])+Math.sin(time*.006)*2.5;c.save();c.globalAlpha=al;c.translate(x,y);c.scale(w,w);c.fillStyle='rgba(11,13,15,.82)';c.fillRect(-52,-40,104,27);c.fillStyle=YE;c.fillRect(-52,-40,4,27);c.beginPath();c.moveTo(-9,-9);c.lineTo(9,-9);c.lineTo(0,2);c.closePath();c.fill();c.textAlign='left';c.font="900 15px 'Noto Sans JP',sans-serif";c.fillText('近道',-41,-21);c.textAlign='right';c.fillStyle='#fff';c.font="400 17px 'Barlow Condensed','Noto Sans JP',sans-serif";c.fillText(Math.round(g)+' m',45,-20.5);c.restore()}
  const tagW=v=>tw(v.label,13.5)+(v.ghost?30:44);
  // うしろの車。画面の下のはしに、近づいてくる側を矢じりで示す
  function rear(c,x,color){const Y=VH-8;c.lineJoin='round';c.beginPath();c.moveTo(x-15,Y);c.lineTo(x,Y-17);c.lineTo(x+15,Y);c.lineTo(x,Y-6);c.closePath();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;c.stroke();c.fillStyle=color;c.fill()}
@@ -68,5 +64,5 @@ const HUD=(()=>{
  function charge(c,g,me){const L=me.dc>1.75?3:me.dc>1.05?2:me.dc>.5?1:0,y=g[1]+38,w=[[0,.5],[.5,1.05],[1.05,1.75]],col=[WH,WH,YE,HOT][L];
   for(let i=0;i<3;i++){const x=g[0]-73+i*50,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-1,y-1,48,7);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,46,5);if(p>0){c.fillStyle=me.dr?col:WH;c.fillRect(x,y,46*p,5)}}
   text(c,me.dr?['ドリフト','ドリフト','いいぞ','最高'][L]:'風よけ',g[0],y+19,14,me.dr?col:WH,3)}
- return{draw,tip,tick,full,pops,count,tag,cutTag,tagW,rear,charge}})();
+ return{draw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
 const drawHud=HUD.draw,tipBox=HUD.tip;

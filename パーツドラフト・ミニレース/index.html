@@ -229,12 +229,12 @@ const WING_CD={wing_high:8,wing_double:6,wing_low:10};
 // コース。どれも1周1200mで、区間の並びだけが違う
 const COURSES=[
  {name:'ミドリヶ丘',hint:'土の道と、林をぬける近道',segments:[['start',40],['straight',260],['boostPad',30],['straight',120],['curve',140,.0125],['straight',100],['straight',60],['straight',90],['jump',30],['curve',160,-.0135],['boostPad',30],['straight',140]]},
- {name:'ナギサ海岸',hint:'波のよせる砂浜と、板張りの近道',segments:[['start',40],['straight',300],['boostPad',30],['straight',200],['curve',80,-.015],['straight',170],['boostPad',30],['straight',150],['jump',30],['straight',60],['curve',80,.015],['straight',30]]},
+ {name:'ナギサ海岸',hint:'波のよせる砂浜と、砂丘の小道',segments:[['start',40],['straight',300],['boostPad',30],['straight',200],['curve',80,-.015],['straight',170],['boostPad',30],['straight',150],['jump',30],['straight',60],['curve',80,.015],['straight',30]]},
  {name:'アカネ渓谷',hint:'荒野の土の道と、岩の谷間の近道',segments:[['start',40],['straight',90],['curve',150,.014],['straight',60],['curve',130,-.015],['boostPad',30],['straight',90],['jump',30],['curve',150,-.0125],['straight',80],['curve',130,.015],['boostPad',30],['straight',60],['jump',30],['straight',100]]},
  {name:'コナユキ峠',hint:'ふみ固めた雪と、こおった水たまり',segments:[['start',40],['straight',220],['curve',80,.015],['straight',120],['boostPad',30],['straight',90],['jump',30],['straight',190],['curve',80,-.015],['straight',120],['boostPad',30],['straight',60],['jump',30],['straight',80]]},
  {name:'サクラ川堤',hint:'桜の土手。ゆるいカーブが続く',segments:[['start',40],['straight',150],['curve',180,.0085],['boostPad',30],['straight',100],['curve',180,-.0085],['straight',90],['jump',30],['curve',140,-.009],['straight',60],['curve',140,.009],['boostPad',30],['straight',30]]},
  {name:'イナホの里',hint:'横切るトラクターと、あぜ道の近道',segments:[['start',40],['straight',230],['curve',90,.017],['straight',150],['mud',50],['curve',90,-.017],['boostPad',30],['straight',120],['curve',90,-.017],['straight',60],['jump',30],['curve',90,.017],['boostPad',30],['straight',100]]},
- {name:'モミジ峠',hint:'紅葉の峠と、つり橋の近道',segments:[['start',40],['straight',70],['curve',110,.0145],['curve',110,-.0145],['straight',60],['boostPad',30],['curve',120,.013],['straight',50],['curve',120,-.013],['jump',30],['straight',80],['curve',100,-.015],['curve',100,.015],['boostPad',30],['straight',150]]},
+ {name:'モミジ峠',hint:'紅葉の峠と、落ち葉の林道',segments:[['start',40],['straight',70],['curve',110,.0145],['curve',110,-.0145],['straight',60],['boostPad',30],['curve',120,.013],['straight',50],['curve',120,-.013],['jump',30],['straight',80],['curve',100,-.015],['curve',100,.015],['boostPad',30],['straight',150]]},
  {name:'ユウナギ港',hint:'コンテナの間をぬける近道',segments:[['start',40],['straight',200],['boostPad',30],['straight',100],['curve',100,.016],['straight',140],['jump',30],['straight',60],['curve',100,-.016],['boostPad',30],['straight',120],['jump',30],['straight',60],['boostPad',30],['straight',130]]},
  {name:'アサヒ大通り',hint:'坂の街。下り坂のてっぺんで飛ぶ',segments:[['start',40],['straight',180],['curve',100,-.016],['straight',120],['boostPad',30],['straight',40],['curve',100,.016],['straight',110],['jump',30],['curve',100,.016],['boostPad',30],['straight',100],['curve',100,-.016],['straight',120]]},
  {name:'ホムラ火山',hint:'黒い砂利の道と、溶岩の洞窟',segments:[['start',40],['straight',160],['curve',140,.0125],['jump',30],['straight',70],['boostPad',30],['curve',160,-.0125],['straight',60],['jump',30],['straight',60],['curve',100,-.013],['straight',50],['boostPad',30],['curve',100,.013],['straight',140]]},
@@ -1068,7 +1068,7 @@ function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=
  if(hit('drift')){pop(['','ドリフト','いいドリフト','最高のドリフト!'][me.lv],cb,[WH,WH,YE,ORL][me.lv]);Snd.play('turbo'+me.lv);Rc.kick=.4+.25*me.lv;vib(25)}
  if(hit('near')){pop('ギリギリ!',cb,WH);Snd.play('near');Rc.shake=Math.max(Rc.shake,.25)}
  if(hit('slip')){pop('スリップストリーム',cb,WH);Snd.play('pad');Rc.kick=.6}
- if(!!me.cut!==!!L.cut){L.cut=me.cut;if(me.cut){pop('近道!',cb,YE);Snd.play('pad');vib(20)}}
+ if(!!me.cut!==!!L.cut){L.cut=me.cut;}
  if(hit('jump')){Snd.play('jump');vib(15)}
  if(hit('trick')){Rc.trickDir=Rc.st<0?-1:1;Snd.play('trick')}
  if(hit('land')){Rc.shake=Math.max(Rc.shake,cl(me.imp*.07,.15,.8));Snd.play('land');vib(35)}
@@ -1132,8 +1132,6 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
   for(const k of cars)if(k.c!==me&&!k.v.ghost&&k.d<myD-5&&k.d>myD-34){const x=cl(195+(k.u-Rc.cam.u)*26,40-OX,350+OX),a=cl((k.d-myD+34)/14,0,1);c.globalAlpha=a;HUD.rear(c,x,DOTC[k.v.color]);c.globalAlpha=1}
   // ドリフトのたまり具合
   const m=cars.find(k=>k.c===me),q=R3.at(m.d,m.u,m.h+.1),g=R3.proj(q);if(g&&(me.dr||me.slip>.15))HUD.charge(c,g,me)}
- // 近道の案内。ジャンプ台の上に、あと何メートルかを出す
- if(intro>=1&&!ft&&me.fin===null){const K=Logic.CUT[Rc.race.course];if(K){const l=((myD%LAP)+LAP)%LAP,g=K.r-l;if(!me.cut&&g>4&&g<150){const q=R3.proj(R3.at(myD+g+5,Math.sign(K[2])*K.a0,4.6));if(q)HUD.cutTag(c,q,g,time)}}}
  // 文字
  HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */

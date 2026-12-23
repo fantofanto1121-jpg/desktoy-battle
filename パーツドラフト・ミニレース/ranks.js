@@ -1,15 +1,15 @@
 // みんなのランキング。試走の1周のタイムを、1人につきコースごとに1つ(いちばん速い記録)だけ残す。
 // 端末からはタイムではなく、マシンと操作が届く。サーバーが同じ走りを計算しなおして、出たタイムを載せるので、数字の書きかえはきかない。
 'use strict';
-const V=5,MAX=200;   // V: 走り方の版。車の動きを変えたら上げる(depth.js の試走の記録の v と同じ)
+const MAX=200;   // 走りの版は Logic.VER(コース)。版がちがう記録は載せない
 module.exports=({Logic,members})=>{
  const N=Logic.COURSES.length,B=Logic.COURSES.map(()=>new Map()),dirty=new Set();let ready=!members.on,to=null;
  const sorted=c=>[...B[c]].sort((a,b)=>a[1].t-b[1].t);
  const put=(c,uid,e)=>{const o=B[c].get(uid);if(o&&o.t<=e.t)return false;B[c].set(uid,e);if(B[c].size>MAX){const a=sorted(c).slice(0,MAX);B[c].clear();for(const[k,v]of a)B[c].set(k,v)}return B[c].has(uid)};
  const mark=(c,ms=3000)=>{dirty.add(c);if(!to){to=setTimeout(flush,ms);to.unref()}};
- async function flush(){clearTimeout(to);to=null;if(!members.on||!ready)return;for(const c of[...dirty]){dirty.delete(c);const l=sorted(c).map(([uid,e])=>({uid,...e}));if(!await members.board(c,Logic.COURSES[c].name,V,l))mark(c,30000)}}
+ async function flush(){clearTimeout(to);to=null;if(!members.on||!ready)return;for(const c of[...dirty]){dirty.delete(c);const l=sorted(c).map(([uid,e])=>({uid,...e}));if(!await members.board(c,Logic.COURSES[c].name,Logic.VER(c),l))mark(c,30000)}}
  // 保存してある記録を読む。読めるまでは保存しない(空の一覧で消してしまわないため)
- async function load(n=0){try{const d=await members.boards(V);for(const c in d)if(B[c])for(const{uid,t,name,avatar}of d[c])put(+c,uid,{t,name,avatar});ready=true;if(dirty.size)mark([...dirty][0],500)}catch(e){console.error('ランキングを読めません',e.message);setTimeout(()=>load(n+1),Math.min(300,5*2**n)*1000).unref()}}
+ async function load(n=0){try{const d=await members.boards(Logic.VER);for(const c in d)if(B[c])for(const{uid,t,name,avatar}of d[c])put(+c,uid,{t,name,avatar});ready=true;if(dirty.size)mark([...dirty][0],500)}catch(e){console.error('ランキングを読めません',e.message);setTimeout(()=>load(n+1),Math.min(300,5*2**n)*1000).unref()}}
  if(members.on)load();
  process.once('SIGTERM',()=>flush().finally(()=>process.exit(0)));
  // 走りを計算しなおす。おかしな形なら null

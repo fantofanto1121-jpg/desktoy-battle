@@ -46,7 +46,7 @@ module.exports=({game,guard})=>{
   for(const k in o)fields[k]=str(o[k]);const r=await commit([{update:{name:`${root()}/reports/${id}`,fields},currentDocument:{exists:false}}]);return r.ok}catch{return false}}
 
  // ランキング。ranking/ゲーム_番号 …… 一覧(読める)と d(サーバーが使う中身)。版(v)がちがう記録は使わない
- async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(m&&m[1]===game&&+x.fields.v.integerValue===v)o[+m[2]]=JSON.parse(x.fields.d.stringValue)}return o}
+ async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(m&&m[1]===game&&+x.fields.v.integerValue===(typeof v==='function'?v(+m[2]):v))o[+m[2]]=JSON.parse(x.fields.d.stringValue)}return o}
  async function board(i,name,v,l){try{const r=await commit([{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);return r.ok}catch{return false}}
 
  // 同じ会員の保存は、順番に1つずつ

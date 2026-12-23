@@ -59,6 +59,8 @@ const HUD=(()=>{
  // 名札。順位と名前だけの小さな札。左のはしの色が、地図の点の色
  function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.globalAlpha=a*.94;c.translate(x,y);c.scale(w,w);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-27,4,20);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
   let tx=L0+10;c.textAlign='left';if(!v.ghost){c.font=`italic 800 18px 'Barlow Condensed',${JF}`;c.fillStyle=rank===1?YE:WH;c.fillText(rank,tx,-11);tx+=14}c.font=`700 ${z}px ${JF}`;c.fillStyle=WH;c.fillText(v.label,tx,-12);c.restore()}
+ // 近道の入り口の札。台の上にうかべ、下の矢じりで台をさす
+ function cutTag(c,q,g,time){const w=Math.max(.78,Math.min(1.15,34/Math.max(14,g)+.5)),al=Math.min(1,(150-g)/24,(g-4)/5),x=Math.max(70-OX,Math.min(320+OX,q[0])),y=Math.max(64,q[1])+Math.sin(time*.006)*2.5;c.save();c.globalAlpha=al;c.translate(x,y);c.scale(w,w);c.fillStyle='rgba(11,13,15,.82)';c.fillRect(-52,-40,104,27);c.fillStyle=YE;c.fillRect(-52,-40,4,27);c.beginPath();c.moveTo(-9,-9);c.lineTo(9,-9);c.lineTo(0,2);c.closePath();c.fill();c.textAlign='left';c.font="900 15px 'Noto Sans JP',sans-serif";c.fillText('近道',-41,-21);c.textAlign='right';c.fillStyle='#fff';c.font="400 17px 'Barlow Condensed','Noto Sans JP',sans-serif";c.fillText(Math.round(g)+' m',45,-20.5);c.restore()}
  const tagW=v=>tw(v.label,13.5)+(v.ghost?30:44);
  // うしろの車。画面の下のはしに、近づいてくる側を矢じりで示す
  function rear(c,x,color){const Y=VH-8;c.lineJoin='round';c.beginPath();c.moveTo(x-15,Y);c.lineTo(x,Y-17);c.lineTo(x+15,Y);c.lineTo(x,Y-6);c.closePath();c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;c.stroke();c.fillStyle=color;c.fill()}
@@ -66,5 +68,5 @@ const HUD=(()=>{
  function charge(c,g,me){const L=me.dc>1.75?3:me.dc>1.05?2:me.dc>.5?1:0,y=g[1]+38,w=[[0,.5],[.5,1.05],[1.05,1.75]],col=[WH,WH,YE,HOT][L];
   for(let i=0;i<3;i++){const x=g[0]-73+i*50,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-1,y-1,48,7);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,46,5);if(p>0){c.fillStyle=me.dr?col:WH;c.fillRect(x,y,46*p,5)}}
   text(c,me.dr?['ドリフト','ドリフト','いいぞ','最高'][L]:'風よけ',g[0],y+19,14,me.dr?col:WH,3)}
- return{draw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
+ return{draw,tip,tick,full,pops,count,tag,cutTag,tagW,rear,charge}})();
 const drawHud=HUD.draw,tipBox=HUD.tip;

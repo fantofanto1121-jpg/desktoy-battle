@@ -50,7 +50,7 @@ let ci=0,th=TH[0],tab=null,g=null;
 // 道の幅に合わせて、沿道の物と地面を内と外へずらす。sh は、ふつうの幅で決めた横の位置を本当の位置に、nom はその逆に直す
 const fadeW=a=>1-sm((a-16)/24),dW=d=>Logic.wall(d,ci)-11.5,dH=d=>Logic.half(d,ci)-8,sh=(d,u)=>{const a=Math.abs(u);return a<9.3?u+Math.sign(u)*dH(d)*Math.min(1,a/8):a>40?u:u+Math.sign(u)*(a<13?mixn(dH(d),dW(d),(a-9.2)/3.8):dW(d)*fadeW(a))};
 const nom=(d,D)=>{if(D>42)return D;const w=dW(d);return D-w*fadeW(D-w*fadeW(D))};const O=[0,0,0,0];
-const elev=d=>Logic.elev(d,ci),cutR=d=>{const c=Logic.CUT[ci];if(!c)return null;const u=Logic.cutU(d,ci);return u===null||Math.abs(u)<2?null:[u,c[3]]};
+const elev=d=>Logic.elev(d,ci),cutR=d=>{const c=Logic.CUT[ci];if(!c)return null;const u=Logic.cutU(d,ci);d=((d%LAP)+LAP)%LAP;return u===null||d<c.r+Logic.CR.l?null:[u,c[3],d>c.m-4&&d<c.e?4.4:0,d]};
 function path(i){ci=i;th=TH[i];tab=new Float32Array(TN*4);let x=0,z=0,h=0;const p=[];for(let k=0;k<TN;k++){p.push([x,z,h]);const c=Logic.curv(T0+k+.5,i);h+=c*.5;x+=Math.sin(h);z+=Math.cos(h);h+=c*.5}
  // スタートの少し手前を、世界の原点と正面にする
  const[ax,az,ah]=p[-80-T0],c=Math.cos(ah),s=Math.sin(ah);p.forEach(([x,z,h],k)=>{x-=ax;z-=az;tab.set([x*c-z*s,x*s+z*c,h-ah,elev(T0+k)],k*4)})}
@@ -66,7 +66,7 @@ const hgt=(x,z,D,U,d,bw)=>{D=nom(d,D);U=U<0?-D:D;return hgt0(x,z,D,U,d,bw)},TUN=
  // トンネルの所は、まわりの地面を山にして、うめこむ
  for(const[a,b]of TUN[ci])if(l>a-12&&l<b+12&&D>13&&D<60)y=Math.max(y,mixn(y,elev(d)+11+3*n2(x/14,z/14),sm((D-13.4)/6)*sm((60-D)/24)*sm((l-a+6)/12)*sm((b+6-l)/12)));
  // 近道は、本道と同じ高さにならす
- const c=D>12?cutR(d):null;if(c&&Math.sign(U)===Math.sign(c[0])){const e=Math.max(Math.abs(U)-Math.abs(c[0]),0);y=mixn(y,elev(d),1-sm((e-c[1]-4.5)/7))}return y};
+ const c=D>12?cutR(d):null;if(c&&Math.sign(U)===Math.sign(c[0])){const e=Math.max(Math.abs(U)-Math.abs(c[0]),0);y=mixn(y,elev(d),1-sm((e-c[1]-4.5)/7));const q=c[3],f=Math.abs(Math.abs(U)-Math.abs(c[0])),h=q<Logic.CUT[ci].r+31?Logic.cutY(q,ci):Math.min(Logic.cutY(q-3,ci),Logic.cutY(q,ci),Logic.cutY(q+3,ci))-.35;y+=h*(1-sm((f-c[1]-(h<-1?3:1.4))/4))*sm((D-12.2)/2)}return y};
 const bil=(F,x,z)=>{const a=clamp((x-g.x0)/CELL,0,g.nx-1.01),b=clamp((z-g.z0)/CELL,0,g.nz-1.01),i=a|0,j=b|0,u=a-i,v=b-j,o=j*g.nx+i;return mixn(mixn(F[o],F[o+1],u),mixn(F[o+g.nx],F[o+g.nx+1],u),v)};
 const ground=(x,z)=>bil(g.Y,x,z),dist=(x,z)=>bil(g.D,x,z);
 // 道のりと横の位置での、地面の高さ
@@ -89,7 +89,7 @@ const COLS=[-40,-33,-27,-22.5,-19,-16,-13,-9.2,-8,0,8,9.2,13,16,19,22.5,27,33,40
 function roads(){const R=new Buf(28,40000),L=new Buf(20,12000),n=COLS.length,rows=Math.floor((TN-2)/ROW);const P=new Float32Array(rows*n*3);
  for(let r=0;r<rows;r++){const d=T0+r*ROW;for(let c=0;c<n;c++){const u=sh(d,COLS[c]),o=at(d,u),x=o[0],z=o[2];let y=lift(d,u);if(Math.abs(COLS[c])>13.1&&dist(x,z)<Math.abs(u)-5)y-=5;const k=(r*n+c)*3;P[k]=x;P[k+1]=y;P[k+2]=z}}
  for(let r=0;r<rows;r++){const d=T0+r*ROW;for(let c=0;c<n;c++){const k=(r*n+c)*3,a=(Math.max(0,r-1)*n+c)*3,b=(Math.min(rows-1,r+1)*n+c)*3,e=(r*n+Math.max(0,c-1))*3,f=(r*n+Math.min(n-1,c+1))*3,ax=P[b]-P[a],ay=P[b+1]-P[a+1],az=P[b+2]-P[a+2],bx=P[f]-P[e],by=P[f+1]-P[e+1],bz=P[f+2]-P[e+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=127/Math.hypot(x,y,z),o=R.v(),w=o/4;R.f[w]=P[k];R.f[w+1]=P[k+1];R.f[w+2]=P[k+2];R.f[w+3]=sh(d,COLS[c]);R.f[w+4]=d;R.f[w+5]=c===9?8+dH(d):8+Math.abs(sh(d,COLS[c]))-Math.abs(COLS[c]);R.s[o+24]=x*l;R.s[o+25]=y*l;R.s[o+26]=z*l}
-  const rl=Logic.wall(d,ci)+.6,lp=((d%LAP)+LAP)%LAP,gap=Logic.GIM[ci].some(g=>g.n==='tractor'&&Math.abs(lp-g.d)<6)||/dirt|sand|snow/.test(Logic.surf(lp,ci)),cu=Logic.cutU(lp,ci),cg=cu!==null&&Math.abs(Math.abs(cu)-rl)<6.5?Math.sign(cu)<0?0:2:-1;
+  const rl=Logic.wall(d,ci)+.6,lp=((d%LAP)+LAP)%LAP,gap=Logic.GIM[ci].some(g=>g.n==='tractor'&&Math.abs(lp-g.d)<6)||/dirt|sand|snow/.test(Logic.surf(lp,ci)),cu=Logic.cutU(lp,ci),cg=cu!==null&&lp>Logic.CUT[ci].e&&Math.abs(Math.abs(cu)-rl)<6.5?Math.sign(cu)<0?0:2:-1;
   for(const[u,h]of[[-rl,0],[-rl,.82],[rl,0],[rl,.82]]){const o=at(d,u,h),w=L.v()/4;L.f[w]=o[0];L.f[w+1]=o[1];L.f[w+2]=o[2];L.f[w+3]=h/.82;L.f[w+4]=d}
   if(r){for(let c=0;c<n-1;c++){const a=(r-1)*n+c;R.t(a,a+1,a+n);R.t(a+n,a+1,a+n+1)}const a=(r-1)*4;if(!gap)for(const k of[0,2]){if(k===cg)continue;L.t(a+k,a+k+1,a+k+4);L.t(a+k+4,a+k+1,a+k+5)}if(r%40===0){R.cut();L.cut()}}}
  return[R.end(),L.end()]}
@@ -359,12 +359,14 @@ let list=[],spr=null,dec=null,uvA=null,uvB=null,dyn=[],dm={},mesh=[],sun=[0,1,0]
 const uvOf=n=>uvB&&uvB[n]?[uvB[n],1]:[uvA[n],0];
 // 置ける場所か(ほかの区間の道に、のらないか)
 const free=(x,z,u,r,d)=>{const D=dist(x,z);return D>=Math.min(Math.abs(u)-4,400)&&nom(d,D)>13+r};
-const CLR=[[],[],[[278,338,30],[1013,1061,30]],[[199,259,30],[882,939,30]],[],[],[],[[1074,1166,20]],[],[[1057,1138,30]],[[82,138,18],[718,792,18]],[]],clr=(d,u,r=0)=>{const a=Math.abs(u),q=((d%LAP)+LAP)%LAP;if(a>9){const c=cutR(q);if(c&&Math.sign(c[0])===Math.sign(u)&&Math.abs(u-c[0])<c[1]+1.6+r)return true}return a>10&&CLR[ci].some(([f,t,w])=>q>f&&q<t&&a<w)};
+const CLR=[[],[],[[278,338,30],[1013,1061,30]],[[199,259,30],[882,939,30]],[],[],[],[[1074,1166,20]],[],[[1057,1138,30]],[[82,138,18],[718,792,18]],[]],clr=(d,u,r=0)=>{const a=Math.abs(u),q=((d%LAP)+LAP)%LAP;if(a>9){const c=cutR(q);if(c&&Math.sign(c[0])===Math.sign(u)&&Math.abs(u-c[0])<c[1]+1.6+c[2]+r)return true}return a>10&&CLR[ci].some(([f,t,w])=>q>f&&q<t&&a<w)};
 const inT=d=>d>T0+6&&d<T0+TN-40;
 // 建物などを、1周に1つ決めた場所に置いて、全部の周にうつす。rad は足もとの広さ
 // 波の来る浜の海がわには、何も置かない
 const wavy=(d,u)=>ci===1&&u>9&&u<60&&[-8,0,8].some(e=>Logic.surf(d+e,1)==='sand');
-function put(d,u,n,o={}){if(wavy(d,u)&&!o.wet)return;const r0=(Math.round(d*31+u*17)*2654435761)>>>0,s=u<0?-1:1,u0=u;if(!o.any&&clr(d,u,Math.min(7,(o.rad??4)+.5)))return;u=sh(d,u);lapOf(b=>{const q=d+b;if(!inT(q))return;const p=at(q,u+(o.x||0)).slice(),rad=o.rad??4;if(!o.any&&!free(p[0],p[2],u,Math.min(rad,Math.max(0,Math.abs(u0)-13.2)),d))return;let y=o.y??1e9;if(o.y===undefined){y=lift(q,u);if(rad>1.5)for(const[a,c]of[[rad,0],[-rad,0],[0,rad],[0,-rad]])y=Math.min(y,lift(q+a*.7,nom(d,Math.abs(u+c*.7))<13?u:u+c*.7));if(!o.wet&&y<th.wy+.25)return;y-=.05}
+// 近道の、飛びこえる所と洞窟の中
+const cutHit=(d,u)=>{const q=((d%LAP)+LAP)%LAP,c=Logic.CUT[ci],k=Logic.cutU(q,ci);return k!==null&&Math.sign(k)===Math.sign(u)&&Math.abs(sh(q,u)-k)<c[3]+2.4&&q>c.r-4};
+function put(d,u,n,o={}){if(wavy(d,u)&&!o.wet)return;if(/^(cone|flag|ban|tires|lamp2?)$/.test(n)&&cutHit(d,u))return;const r0=(Math.round(d*31+u*17)*2654435761)>>>0,s=u<0?-1:1,u0=u;if(!o.any&&clr(d,u,Math.min(7,(o.rad??4)+.5)))return;u=sh(d,u);lapOf(b=>{const q=d+b;if(!inT(q))return;const p=at(q,u+(o.x||0)).slice(),rad=o.rad??4;if(!o.any&&!free(p[0],p[2],u,Math.min(rad,Math.max(0,Math.abs(u0)-13.2)),d))return;let y=o.y??1e9;if(o.y===undefined){y=lift(q,u);if(rad>1.5)for(const[a,c]of[[rad,0],[-rad,0],[0,rad],[0,-rad]])y=Math.min(y,lift(q+a*.7,nom(d,Math.abs(u+c*.7))<13?u:u+c*.7));if(!o.wet&&y<th.wy+.25)return;y-=.05}
  if(n==='over'&&!o.q)o.q=(Logic.wall(d,ci)+3.2)/14.7;list.push({d:q,x:p[0],y,z:p[2],a:p[3]-(o.along?0:s*Math.PI/2)+(o.yaw||0),n,o,r0,k:o.k||1,u,rad})})}
 // 遠くの建物。道のりでなく、世界の場所に直接置く
 const putW=(x,z,y,a,n,o={})=>list.push({d:0,x,y,z,a,n,o,r0:(Math.round(x*7+z*13)*2654435761)>>>0,k:o.k||1,u:99,rad:o.rad||6,w:1});
@@ -424,7 +426,7 @@ K.bike=(r)=>{const c=['#C8503A','#3F78A8','#F4F0E6','#2F8F6A'][r()*4|0];for(cons
 // 1周ぶんの沿道を決める
 const WHO=[['#D8352A','#F4F1E6','#F2B21C','#1C7FB2']];
 function scene(){const r=Logic.rng(77+ci*13),C=Logic.COURSES[ci],T=th.look,pick=a=>a[r()*a.length|0],TG=Logic.COURSES[ci].things;
- const stand=ci===6?[[8,60]]:[[8,60],[640,690]],busy=(d,s,m=0)=>s<0&&stand.some(([a,b])=>d>a-16-m&&d<b+12+m),curve=d=>Logic.curv(d,ci);
+ const stand=ci===6?[[8,60]]:[[8,60],ci===2?[1104,1154]:ci===9?[722,772]:[640,690]],busy=(d,s,m=0)=>s<0&&stand.some(([a,b])=>d>a-16-m&&d<b+12+m),curve=d=>Logic.curv(d,ci);
  const wetR=ci===1||ci===4||ci===7;
  // 草木
  const[q0,q1,q2,q3]=th.dn;if(th.low.length)for(let d=0;d<LAP;d+=3.6)for(const s of[-1,1]){const j=d+r()*3;if(busy(j,s))continue;if(r()<q0)plant(j,s*(13.8+r()*8),pick(th.low),.75+r()*.7);if(ci===4){if(Math.floor(d/3.6)%3===0)plant(d,s*16,pick(th.tree),.95+r()*.2)}else if(r()<q1)plant(j+1,s*(16.5+r()*11),pick(th.tree),.8+r()*.5);if(r()<q2)plant(j+2,s*(28+r()*24),pick(r()<.25?th.low:th.tree),.95+r()*.55);if(r()<q3)plant(j+3,s*(52+r()*40),pick(th.tree),1.05+r()*.6)}
@@ -444,10 +446,10 @@ function scene(){const r=Logic.rng(77+ci*13),C=Logic.COURSES[ci],T=th.look,pick=
  for(const[a,b]of stand){put(b+8,-19,'tent',{rad:2});put(b+16,-19.5,'tent',{rad:2})}
  for(const s of C.segments)if(s.type==='jump'||s.type==='mud')for(const q of[-1,1])put(s.from-2,q*12.6,'cone',{rad:.3,any:1});
  const along=(a,b,st,f)=>{for(let d=a;d<b;d+=st)f(d)},E=(n,x,y,z,o)=>dyn.push({n,x,y,z,...o});
- SC[ci]({r,pick,busy,along,E,C,curve});SC2[ci]({r:Logic.rng(333+ci)})}
+ SC[ci]({r,pick,busy,along,E,C,curve});SC2[ci]({r:Logic.rng(333+ci)});cutScene()}
 function crowd(d,u,h,s,r){const n=r()<.5?'crowd0':'crowd1',ph=1+(r()*250|0);if(clr(d,u)||clr(d-3,u)||clr(d+3,u)||wavy(d,u))return;u=sh(d,u);lapOf(b=>{const q=d+b;if(!inT(q))return;const p=at(q,u),x=p[0],y=p[1]+h,z=p[2],a=uvA[n],w=a[4]*s;if(h===0&&!free(x,z,u,-1,d))return;bag(x,z).push(()=>quad4([x,y,z,w,w*a[3]/a[2],0,0,0],a,0,[1*(th.tint?th.tint[0]:1),1*(th.tint?th.tint[1]:1),1*(th.tint?th.tint[2]:1),ph]))})}
 // 電線。柱から柱へたるませてむすぶ
-function wires(a,b,st,u,hs,c='#2E3038',r=.035){lapOf(L=>{for(let d=a;d<b-st+.1;d+=st){const q=d+L;if(!inT(q)||!inT(q+st))continue;const p=at(q,sh(q,u)).slice(),e=at(q+st,sh(q+st,u)).slice();p[1]=lift(q,sh(q,u));e[1]=lift(q+st,sh(q+st,u));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'wire',o:{p,e,hs,c,r},r0:0,u,rad:0,ns:1,cx:p[0],cz:p[2]})}})}
+function wires(a,b,st,u,hs,c='#2E3038',r=.035){lapOf(L=>{const ck=Logic.CUT[ci];for(let d=a;d<b-st+.1;d+=st){const q=d+L;if(ck&&Math.abs(u)<34&&u*ck[2]>0&&d+st>ck.r-6&&d<ck[1])continue;if(!inT(q)||!inT(q+st))continue;const p=at(q,sh(q,u)).slice(),e=at(q+st,sh(q+st,u)).slice();p[1]=lift(q,sh(q,u));e[1]=lift(q+st,sh(q+st,u));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'wire',o:{p,e,hs,c,r},r0:0,u,rad:0,ns:1,cx:p[0],cz:p[2]})}})}
 K.wire=(r,o)=>{for(const[h,s]of o.hs){const n=6,q=i=>{const t=i/n;return[mixn(o.p[0],o.e[0],t)+Math.cos(o.p[3])*s,mixn(o.p[1],o.e[1],t)+h-(o.sag??.8)*4*t*(1-t)*.9,mixn(o.p[2],o.e[2],t)-Math.sin(o.p[3])*s]};for(let i=0;i<n;i++)bar(q(i),q(i+1),o.r,o.c,{n:3})}};
 const SC=[
  // ミドリヶ丘: 牧場
@@ -465,13 +467,13 @@ const SC=[
  // イナホの里
  ({r})=>{for(const[d,u]of[[150,34],[214,-32],[330,36],[440,-36],[610,36],[760,-34],[880,34],[1000,-36],[1120,34]])put(d,u,'kominka',{rad:6});for(const[d,u]of[[182,40],[250,-44],[480,40],[820,40],[1060,-40]])for(let i=0;i<3;i++)put(d,u+Math.sign(u)*i*6.6,'greenhouse',{rad:3,along:1});for(let i=0;i<26;i++)put(80+r()*1110,(r()<.5?-1:1)*(20+r()*30),'scare',{rad:.5});for(let d=70;d<1190;d+=32)put(d,15.4,'utility',{rad:.3,along:1,yaw:Math.PI/2});wires(70,1190,32,15.4,[[8.5,-1],[8.5,1],[8.5,-.4],[7.7,.7]]);for(const[d,u]of[[540,-30],[940,28]]){put(d,u,'torii',{rad:3,R:3.2});put(d+5,u*1.0,'lantern',{rad:.6});put(d-5,u,'lantern',{rad:.6})}rails(-64);fly('train',0,-64,-97,{v:17});for(let i=0;i<14;i++)put(90+r()*1090,(r()<.5?-1:1)*(17+r()*6),'bale',{rad:1});for(let i=0;i<34;i++){const d=84+i*33+r()*10,s=i%2?-1:1;put(d,s*(20+r()*9),'hasa',{rad:2.6,along:1,yaw:Math.PI/2+(r()-.5)*.3})}for(const[d,u]of[[128,-17],[372,17.5],[700,-17],[1046,17.5]])put(d,u,'jizo',{rad:1});for(const[d,u]of[[236,18],[566,-17.5],[840,-17.5],[1150,-17.5]])put(d,u,'stall',{rad:1});for(const[d,u]of[[168,18.5],[458,-18],[780,18.5],[1020,-18]])put(d,u,'vend',{rad:.7})},
  // モミジ峠
- ({r})=>{for(const[d,u]of[[130,-34],[700,36],[1040,-36]])put(d,u,'pagoda',{rad:5});for(let d=66;d<1196;d+=16)for(const s of[-1,1])if(r()<.7)put(d,s*14.2,'lantern',{rad:.5});for(const[d,u]of[[180,30],[420,-30],[560,30],[610,-30],[800,30],[850,-32],[1130,30]])put(d,u,'machiya',{rad:4,two:1,w:8});put(480,0,'over',{any:1,rad:1,along:1,st:'wood',c:'#C8382C'});for(let d=80;d<1196;d+=3.05)if((d/120|0)%3!==1)put(d,-15.4,'wall',{rad:.2,along:1,yaw:Math.PI/2,h:.9})},
+ ({r})=>{for(const[d,u]of[[130,-34],[700,36],[1040,-36]])put(d,u,'pagoda',{rad:5});for(let d=66;d<1196;d+=16)for(const s of[-1,1])if(r()<.7)put(d,s*14.2,'lantern',{rad:.5});for(const[d,u]of[[180,30],[420,-30],[560,30],[610,-30],[800,30],[850,-32],[1130,30]])put(d,u,'machiya',{rad:4,two:1,w:8});put(756,0,'over',{any:1,rad:1,along:1,st:'wood',c:'#C8382C'});for(let d=80;d<1196;d+=3.05)if((d/120|0)%3!==1)put(d,-15.4,'wall',{rad:.2,along:1,yaw:Math.PI/2,h:.9})},
  // ユウナギ港
- ({r})=>{for(let d=112;d<1196;d+=30)if(r()<.8)put(d,-(27+r()*3),'brick',{rad:7,w:22,c:['#A8583F','#B8694A','#8E4A38'][r()*3|0]});for(let d=110;d<1196;d+=31)put(d,-58,r()<.5?'container':'brick',{rad:7,h:5,c:'#8C8A88'});for(let d=100;d<1196;d+=29)if(r()<.75)put(d,22.5,'container',{rad:6,n:3,r:2,h:3});for(const d of[170,420,690,940,1130])put(d,36,'crane',{rad:2,yaw:Math.PI/2,wet:1});for(const[d,k]of[[250,'cargo'],[560,'x'],[830,'cargo'],[1070,'x']])put(d,64,'ship',{rad:1,wet:1,any:1,y:-2.6,along:1,yaw:-Math.PI/2,kind:k,l:k==='cargo'?78:56,c:k==='cargo'?'#2E4A6A':'#F4F0E6'});for(let d=76;d<1196;d+=22)for(const s of[-1,1])put(d,s*13.8,'lamp',{rad:.3});for(let i=0;i<16;i++)put(80+r()*1110,(r()<.5?-1:1)*(17+r()*3),'forklift',{rad:1,yaw:r()*6});for(let i=0;i<9;i++)put(100+r()*1090,-18.4,'truck',{rad:3});for(let i=0;i<40;i++)put(80+r()*1110,(r()<.5?-1:1)*(15+r()*3.4),r()<.5?'drum':'crates',{rad:.8,yaw:r()*6});for(let d=70;d<1196;d+=11)put(d,44.6,'bollard',{rad:.4,wet:1});for(const[d,u]of[[150,-88],[176,-90],[520,-88],[546,-90],[880,-88],[906,-90],[1100,-88]])put(d,u,'tankf',{rad:6});for(let i=0;i<10;i++)put(96+i*110+r()*20,(i%2?-1:1)*15.4,'flowerbed',{rad:1,c:['#CFA044','#F6F2E8','#B04A40']});for(let d=20;d<1200;d+=70)fly('sail',d,130+r()*120,-99);put(330,0,'over',{any:1,rad:1,along:1,c:'#D8643F',ban:'#1B2142'});put(1000,0,'over',{any:1,rad:1,along:1,c:'#3F78A8',ban:'#CFA044'})},
+ ({r})=>{for(let d=112;d<1196;d+=30)if(r()<.8)put(d,-(27+r()*3),'brick',{rad:7,w:22,c:['#A8583F','#B8694A','#8E4A38'][r()*3|0]});for(let d=110;d<1196;d+=31)put(d,-58,r()<.5?'container':'brick',{rad:7,h:5,c:'#8C8A88'});for(let d=100;d<1196;d+=29)if(r()<.75)put(d,22.5,'container',{rad:6,n:3,r:2,h:3});for(const d of[170,560,690,940,1130])put(d,36,'crane',{rad:2,yaw:Math.PI/2,wet:1});for(const[d,k]of[[250,'cargo'],[560,'x'],[830,'cargo'],[1070,'x']])put(d,64,'ship',{rad:1,wet:1,any:1,y:-2.6,along:1,yaw:-Math.PI/2,kind:k,l:k==='cargo'?78:56,c:k==='cargo'?'#2E4A6A':'#F4F0E6'});for(let d=76;d<1196;d+=22)for(const s of[-1,1])put(d,s*13.8,'lamp',{rad:.3});for(let i=0;i<16;i++)put(80+r()*1110,(r()<.5?-1:1)*(17+r()*3),'forklift',{rad:1,yaw:r()*6});for(let i=0;i<9;i++)put(100+r()*1090,-18.4,'truck',{rad:3});for(let i=0;i<40;i++)put(80+r()*1110,(r()<.5?-1:1)*(15+r()*3.4),r()<.5?'drum':'crates',{rad:.8,yaw:r()*6});for(let d=70;d<1196;d+=11)put(d,44.6,'bollard',{rad:.4,wet:1});for(const[d,u]of[[150,-88],[176,-90],[520,-88],[546,-90],[880,-88],[906,-90],[1100,-88]])put(d,u,'tankf',{rad:6});for(let i=0;i<10;i++)put(96+i*110+r()*20,(i%2?-1:1)*15.4,'flowerbed',{rad:1,c:['#CFA044','#F6F2E8','#B04A40']});for(let d=20;d<1200;d+=70)fly('sail',d,130+r()*120,-99);put(284,0,'over',{any:1,rad:1,along:1,c:'#D8643F',ban:'#1B2142'});put(1000,0,'over',{any:1,rad:1,along:1,c:'#3F78A8',ban:'#CFA044'})},
  // アサヒ大通り
  ({r,busy})=>{for(const s of[-1,1]){for(let d=0;d<LAP-4;){const w=8+(r()*2|0)*2;if(!busy(d,s,2)&&!(s>0&&d>20&&d<112))put(d+w/2,s*23.5,'shop',{rad:3,w});d+=w+.4}for(let d=0;d<LAP-10;d+=27)put(d+12,s*(47+r()*4),'tower',{rad:9,h:26+r()*36});for(let d=0;d<LAP-10;d+=36)put(d+20,s*(86+r()*10),'tower',{rad:11,h:44+r()*70});for(let d=10;d<LAP-10;d+=52)put(d+20,s*(150+r()*40),'tower',{rad:12,h:60+r()*90,w:26,d:24})}for(let d=66;d<1196;d+=15)for(const s of[-1,1]){if(busy(d,s))continue;if((d/15|0)%2)plant(d,s*15.2,'keyaki',1);else put(d,s*14.2,'lamp',{rad:.3})}for(let d=74;d<1196;d+=30)for(const s of[-1,1])if(!busy(d,s))put(d,s*16.4,r()<.5?'bench':'planter',{rad:.6});for(let i=0;i<9;i++)put(120+r()*1060,(r()<.5?-1:1)*14.9,'bus',{rad:1});for(let d=70;d<1196;d+=12)for(const s of[-1,1]){if(busy(d,s)||s>0&&d<114)continue;const k=r();put(d+3,s*(17.0+r()*.8),k<.34?'flowerbed':k<.62?'cafe':k<.74?'vend':k<.90?'bike':'planter',{rad:.8})}for(const d of[218,322,466,724,852])for(const s of[-1,1])put(d,s*13.1,'signal',{rad:.3,any:1});put(400,0,'over',{any:1,rad:1,along:1,c:'#C9CDD4',ban:'#2A6E66'});put(1010,0,'over',{any:1,rad:1,along:1,c:'#C9CDD4',ban:'#24316A'});for(const[d,u]of[[300,60],[900,-70]])fly('balloon',d,u,90)},
  // ホムラ火山
- ({r})=>{for(let i=0;i<70;i++)put(76+r()*1120,(r()<.5?-1:1)*(19+r()*40),'spire',{rad:2});for(const[d,u]of[[180,32],[760,-32],[1080,32]])put(d,u,'dome',{rad:6});for(let i=0;i<14;i++)put(90+r()*1100,(r()<.5?-1:1)*(17+r()*3),'pipes',{rad:1.5});for(let i=0;i<58;i++)put(72+r()*1120,(r()<.5?-1:1)*(16+r()*r()*26),'basalt',{rad:1.6,k:.7+r()*.9});for(let i=0;i<26;i++)put(80+r()*1110,(r()<.5?-1:1)*(19+r()*36),'vent',{rad:2.5,k:.7+r()*.9});for(let i=0;i<80;i++)put(70+r()*1124,(r()<.5?-1:1)*(14.5+r()*16),'crack',{rad:.8,yaw:r()*6,k:.7+r()*.8});for(let d=70;d<1196;d+=24)for(const s of[-1,1])put(d,s*13.9,'lamp2',{rad:.3});put(520,0,'over',{any:1,rad:1,along:1,st:'stone',c:'#5A4A48'});put(1000,0,'over',{any:1,rad:1,along:1,c:'#8C94A2',ban:'#C8382C'})},
+ ({r})=>{for(let i=0;i<70;i++)put(76+r()*1120,(r()<.5?-1:1)*(19+r()*40),'spire',{rad:2});for(const[d,u]of[[180,32],[760,-32],[1080,32]])put(d,u,'dome',{rad:6});for(let i=0;i<14;i++)put(90+r()*1100,(r()<.5?-1:1)*(17+r()*3),'pipes',{rad:1.5});for(let i=0;i<58;i++)put(72+r()*1120,(r()<.5?-1:1)*(16+r()*r()*26),'basalt',{rad:1.6,k:.7+r()*.9});for(let i=0;i<26;i++)put(80+r()*1110,(r()<.5?-1:1)*(19+r()*36),'vent',{rad:2.5,k:.7+r()*.9});for(let i=0;i<80;i++)put(70+r()*1124,(r()<.5?-1:1)*(14.5+r()*16),'crack',{rad:.8,yaw:r()*6,k:.7+r()*.8});for(let d=70;d<1196;d+=24)for(const s of[-1,1])put(d,s*13.9,'lamp2',{rad:.3});put(704,0,'over',{any:1,rad:1,along:1,st:'stone',c:'#5A4A48'});put(1000,0,'over',{any:1,rad:1,along:1,c:'#8C94A2',ban:'#C8382C'})},
  // ミツリン遺跡
  ({r})=>{for(const[d,u]of[[170,40],[480,-42],[760,42],[1060,-42]])put(d,u,'pyramid',{rad:9});for(let d=70;d<1196;d+=17)for(const s of[-1,1]){const k=r();if(k<.34)put(d,s*(15+r()*2),'column',{rad:.8});else if(k<.52)put(d,s*(15.4+r()*2),'stela',{rad:.8});else if(k<.72)put(d,s*14,'torch',{rad:.3})}for(const[d,u]of[[130,-19],[330,19],[600,20],[700,-19],[890,-20],[1130,19]])put(d,u,'head',{rad:1.6});for(let d=240;d<1196;d+=3.05)if((d/90|0)%3===0)put(d,17.5,'wall',{rad:.2,along:1,yaw:Math.PI/2,h:1.5,c:'#8E8C74'});put(400,0,'over',{any:1,rad:1,along:1,st:'stone',c:'#8E8C74'});put(980,0,'over',{any:1,rad:1,along:1,st:'stone',c:'#8E8C74'})},
  // ホシゾラ高原
@@ -563,8 +565,8 @@ const SC2=[
  ()=>{tube(283,51,'cave',{c0:'#7A3E28',c1:'#C9744A',dim:.5});tube(1018,39,'cave',{c0:'#7A3E28',c1:'#C9744A',dim:.5,h:9})},
  ()=>{tube(204,51,'cave',{st:'ice',dim:.22});tube(887,48,'cave',{st:'ice',dim:.22})},
  ()=>{gt(556,'torii',{r:.5,rope:1});for(let i=0;i<9;i++)gt(1008+i*15,'rope',{r:.2,H:8})},
- ()=>{for(let i=0;i<5;i++)gt(112+i*18,'rope',{r:.3,H:9.6,sag:.9,koi:i+1,p:'#C9A24A'});put(392,21,'mill',{rad:4});put(838,-21,'mill',{rad:4})},
- ()=>{for(const[a,s]of[[212,11.4]])for(let i=0;i<7;i++){const d=a+i*s;gt(d,'torii',{r:.3,H:(RW(d)+.3)*(i%5===0?1.5:1.32),rope:i===0})}gt(404,'romon',{r:.4})},
+ ()=>{for(let i=0;i<5;i++)gt(112+i*18,'rope',{r:.3,H:9.6,sag:.9,koi:i+1,p:'#C9A24A'});put(392,21,'mill',{rad:4});put(712,-21,'mill',{rad:4})},
+ ()=>{for(const[a,s]of[[212,11.4]])for(let i=0;i<7;i++){const d=a+i*s;gt(d,'torii',{r:.3,H:(RW(d)+.3)*(i%5===0?1.5:1.32),rope:i===0})}gt(334,'romon',{r:.4})},
  ()=>{tube(1078,84,'cwall')},
  ()=>{},
  ()=>{tube(1062,72,'cave',{c0:'#4A383C',c1:'#8E6C64',dim:.25,lava:1});for(const[d,u]of[[388,21],[424,-21],[560,24],[860,-24],[1010,-24]])put(d,u,'lavafall',{rad:5})},
@@ -575,17 +577,86 @@ K.stake=(r,c)=>{const k=.9+r()*.25;cyl(0,-.2,0,.075,.06,1.15*k,'#7A5C3E',{n:6,to
 K.spole=(r,c)=>{for(let i=0;i<6;i++)cyl(0,-.1+i*.4,0,.045,.045,.4,i%2?'#C8322A':'#F2F2EE',{n:6})};
 K.bank=(r,o)=>{const L=o.l,n=Math.max(1,Math.round(L/2)),m=6,s=o.s,i0=PB.n;for(let j=0;j<=n;j++){const q=o.q+j*L/n,lp=((q%LAP)+LAP)%LAP,W=Logic.wall(q,ci)+.3,h=(.85+.5*n2(lp/7+s*9,3)+.2*n2(lp/2.1,s*5));for(let i=0;i<=m;i++){const t=i/m,w=t*3.4,y=h*Math.sin(Math.PI*Math.pow(t,.72)),p=at(q,s*(W+w));const sl=Math.cos(Math.PI*Math.pow(t,.72)),g=.90+.08*n2(lp/1.3+i,s*3);vx(p[0],p[1]+y-.06,p[2],-s*sl*Math.cos(p[3]),.8,s*sl*Math.sin(p[3]),[.90*g+.02,.94*g+.02,g],0,i===0?.72:1)}}for(let j=0;j<n;j++)for(let i=0;i<m;i++){const a=i0+j*(m+1)+i;if(s>0)PB.q_(a,a+1,a+m+1,a+m+2);else PB.q_(a+1,a,a+m+2,a+m+1)}};
 K.rope2=(r,o)=>{const a=o.p,b=o.e,m=[0,1,2].map(i=>(a[i]+b[i])/2);m[1]-=.16;bar(a,m,.018,'#B8A078',{n:3});bar(m,b,.018,'#B8A078',{n:3})};
-K.cutsign=(r,c)=>{for(const x of[-.8,.8])cyl(x,-.3,0,.07,.06,2.3,'#6E5036',{n:6,mt:6});box(0,1.05,0,2.3,.95,.09,'#8A6844',{mt:6});const y=1.52,s=c.s,z=-.055,q=(a,b,e,d)=>face(a,b,e,d,'#F2E8D0');q([.75,y-.11,z],[-.35,y-.11,z],[.75,y+.11,z],[-.35,y+.11,z]);const i=vx(s*.30,y-.32,z,0,0,-1,H('#F2E8D0'));vx(s*.30,y+.32,z,0,0,-1,H('#F2E8D0'));vx(s*.88,y,z,0,0,-1,H('#F2E8D0'));PB.t(i,i+1,i+2);PB.t(i,i+2,i+1)};
 function edges(){const C=Logic.CUT[ci],near=(d,s)=>{const u=C?Logic.cutU(d,ci):null;return u!==null&&Math.sign(u)===s&&Math.abs(u)<Logic.wall(d,ci)+C[3]+2.5},sea=(d,s)=>s>0&&Logic.surf(d,ci)==='sand',tun=d=>TUN[ci].some(([a,b])=>d>a-3&&d<b+3);
  for(let d=0;d<LAP;d+=6)for(const s of[-1,1]){const k=Logic.surf(d,ci);if(near(d,s)||near(d+6,s)||tun(d)||tun(d+6))continue;const W=q=>s*(Logic.wall(q,ci)+.75);
   if(k==='snow'){lapOf(b=>{const q=d+b;if(!inT(q)||!inT(q+6))return;const p=at(q+3,W(q+3));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'bank',o:{q,l:6,s},r0:d*31+s,u:0,rad:0,ns:1,cx:p[0],cz:p[2]})});if(d%18===0)put(d,s*13.6,'spole',{rad:.2,any:1})}
-  else if((k==='dirt'||k==='sand')&&!sea(d,s)&&Logic.surf(d+6,ci)===k&&(ci===2||ci===9?Math.floor(d/60)%2===(s>0?1:0):1)){lapOf(b=>{const q=d+b;if(!inT(q)||!inT(q+6))return;const p=at(q,W(q)).slice(),e=at(q+6,W(q+6)).slice();list.push({d:q,x:p[0],y:p[1],z:p[2],a:p[3],n:'stake',o:{},r0:7,k:1,u:W(q),rad:.2,ns:1});list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'rope2',o:{p:[p[0],p[1]+.8,p[2]],e:[e[0],e[1]+.8,e[2]]},r0:7,u:0,rad:0,ns:1,cx:p[0],cz:p[2]})})}}
- if(C){const s=Math.sign(C[2]);let d=C[0];while(Math.abs(Logic.cutU(d,ci))<Logic.wall(d,ci))d++;put(d+6,s*(Logic.wall(d,ci)+1.4-(Logic.wall(d,ci)-11.5)),'cutsign',{rad:.6,any:1,along:1,s})}}
+  else if((k==='dirt'||k==='sand')&&!sea(d,s)&&Logic.surf(d+6,ci)===k&&(ci===2||ci===9?Math.floor(d/60)%2===(s>0?1:0):1)){lapOf(b=>{const q=d+b;if(!inT(q)||!inT(q+6))return;const p=at(q,W(q)).slice(),e=at(q+6,W(q+6)).slice();list.push({d:q,x:p[0],y:p[1],z:p[2],a:p[3],n:'stake',o:{},r0:7,k:1,u:W(q),rad:.2,ns:1});list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'rope2',o:{p:[p[0],p[1]+.8,p[2]],e:[e[0],e[1]+.8,e[2]]},r0:7,u:0,rad:0,ns:1,cx:p[0],cz:p[2]})})}}}
 // 線路
 function rails(u){lapOf(L=>{for(let d=0;d<LAP;d+=12){const q=d+L;if(!inT(q)||!inT(q+12))continue;const p=at(q,u).slice(),e=at(q+12,u).slice();if(!free(p[0],p[2],u,0,q))continue;p[1]=lift(q,u)+.05;e[1]=lift(q+12,u)+.05;list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'rail',o:{p,e},r0:0,u,rad:0,ns:1,cx:p[0],cz:p[2]})}})}
 K.rail=(r,{p,e})=>{const a=p[3],c=Math.cos(a),s=Math.sin(a),f=(q,x,y)=>[q[0]+c*x,q[1]+y,q[2]-s*x];face(f(p,1.6,.02),f(p,-1.6,.02),f(e,1.6,.02),f(e,-1.6,.02),H('#8C8478'),8);for(const x of[-.72,.72])bar(f(p,x,.22),f(e,x,.22),.07,'#A8A49C',{n:4,mt:1});for(let i=0;i<8;i++){const t=i/8,q=[0,1,2].map(j=>mixn(p[j],e[j],t));bar(f(q,-1.25,.1),f(q,1.25,.1),.1,'#5A4634',{n:4})}};
 // 空や海や線の上を動く物。h: -99 は水の上、-98 はリフト、-97 は線路
 function fly(n,d,u,h,o={}){if(h===-97||h===-98){for(const L of h===-97?[0,1,2]:[-1,0,1,2,3])dyn.push({n,d:d+L*LAP,u,h,...o});return}lapOf(L=>{const q=d+L;if(!inT(q))return;const p=at(q,u);if(dist(p[0],p[2])<Math.abs(u)-8)return;if(h===-99&&ground(p[0],p[2])>th.wy-.8)return;dyn.push({n,x:p[0],y:h===-99?th.wy:p[1]+h,z:p[2],a:(d*7)%6,h,ph:d%7,...o})})}
+/* ---------- 近道 ----------
+   道のはしのジャンプ台、飛びこえる谷、洞窟、中の段差、出口のふち。形は index.html の CUT(U まん中の横の位置、Y 床の高さ)に合わせる。
+   どれも、近道のまん中から s だけ横の所を at で出して作る */
+const CS={
+ moss:{c0:'#45483C',c1:'#8F8B74',o0:'#4C6B30',o1:'#83924F',f:['#4E4334','#7D6C52'],hole:1,lamp:'#FFD08A'},
+ canyon:{c0:'#7A3E28',c1:'#CB784C',o0:'#8A4A30',o1:'#D08A58',f:['#7C4630','#B87850'],hole:1.5,lamp:'#FFC070'},
+ brick:{c0:'#6E3A2C',c1:'#A4604A',o0:'#56793A',o1:'#7F9C52',f:['#54504A','#7E786C'],px:.8,py:.95,mt:8,flat:1,lamp:'#FFDCA0'},
+ mine:{c0:'#38332E',c1:'#7C6F60',o0:'#5E5436',o1:'#9A7C48',f:['#42382E','#6E5E4C'],hole:.8,lamp:'#FFC878'},
+ ware:{c0:'#66727C',c1:'#8C98A2',o0:'#3F6C8C',o1:'#4C7C9C',f:['#5C5F62','#85888A'],px:.16,py:.16,mt:9,flat:1,lamp:'#FFF4DC'},
+ lava:{c0:'#2C2224',c1:'#6E5450',o0:'#3A2E32',o1:'#6A5654',f:['#332A2A','#5A4A48'],hole:.8,lamp:'#FF8A2A'},
+ ruin:{c0:'#66664F',c1:'#A3A184',o0:'#5C6A40',o1:'#98987A',f:['#6E6C56','#9A9880'],px:.2,py:.22,mt:8,flat:.6,hole:1.2,lamp:'#FFB23A'}};
+let CC=null;
+const cu=d=>Logic.cutU(clamp(d,CC[0],CC[1]),ci),cy=d=>Logic.cutY(d,ci),cp=(o,d,s,h=0)=>at(d+o.b,cu(d)+s,cy(d)+h).slice(0,3);
+// 天井を決めるための、段差をならした床の高さ
+const cyc=d=>{const p=CC.p;return d>p-7&&d<p+28?mixn(3.3,.8,sm((d-p+1)/27)):cy(d)};
+const cn=()=>CC.e-5,cW=d=>{const f=Math.exp(-Math.min(d-CC.m,cn()-d)/5),h=sm((d-CC.p+6)/10)*sm((CC.p+36-d)/12);return[4.9+1.3*f+2.2*h,7+1.9*f+3*h]};
+const holeK=(d,t,s)=>s.hole?1-((d-CC.p-15)/(8.5*s.hole))**2-((t-.5)/(.16+.05*s.hole))**2:-9;
+// 明るさ: 口と天井の穴から入る光と、明かり
+const lampAt=k=>CC.m+9+k*11,litG=d=>{const k=(d-CC.m-9)/11,e=(k-Math.round(k))*11;return d<CC.m||d>cn()?0:Math.exp(-e*e/9)},lit=(d,s)=>{if(d<CC.m||d>cn())return 1;const m=Math.min(d-CC.m,cn()-d);return clamp(Math.max(Math.exp(-m/8),s.hole?Math.exp(-(((d-CC.p-15)/9)**2)):0,.42*litG(d))+.40,.40,1)};
+// 点の表から面をはる。dir は法線の向き(1 か -1)
+function sheet(G,dir,col,mt=0,ao=1,skip=null,uv=null){const m=G.length-1,n=G[0].length-1,i0=PB.n;for(let j=0;j<=m;j++)for(let i=0;i<=n;i++){const p=G[j][i],a=G[j][Math.max(0,i-1)],b=G[j][Math.min(n,i+1)],c=G[Math.max(0,j-1)][i],d=G[Math.min(m,j+1)][i],u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[d[0]-c[0],d[1]-c[1],d[2]-c[2]],q=uv?uv(j,i):[0,0];vx(p[0],p[1],p[2],(u[2]*v[1]-u[1]*v[2])*dir,(u[0]*v[2]-u[2]*v[0])*dir,(u[1]*v[0]-u[0]*v[1])*dir,col(j,i),mt,typeof ao==='number'?ao:ao(j,i),q[0],q[1])}
+ for(let j=0;j<m;j++)for(let i=0;i<n;i++){if(skip&&skip(j,i))continue;const a=i0+j*(n+1)+i;PB.q_(a,a+1,a+n+1,a+n+2)}}
+// 床。谷の向こう岸から、出口のふちまで
+K.cutfloor=(r,o)=>{const s=CS[CC.st],S=[-5.7,-4.9,-3.6,-2,-1,0,1,2,3.6,4.9,5.7],st=1,m=Math.round(o.l/st),wa=H(s.lamp),D=j=>o.d+Math.min(j,m)*st,G=[];for(let j=0;j<=m;j++)G.push(S.map((x,i)=>cp(o,D(j),x*(CC.m<D(j)&&D(j)<cn()?(cW(D(j))[0]+.4)/5.7:.92),i===0||i===10?-2.4:.03)));
+ sheet(G,1,(j,i)=>{const d=D(j),x=S[i],n=n2(d/2.3+i*3.1,i*.9+4)*.5+n2(d/9,i*.4)*.4,rut=Math.exp(-((Math.abs(x)-1)**2)*2.2),edge=(d>CC.p-1.6&&d<=CC.p)||(d>CC.e-1.6&&d<=CC.e);let c=mixc(s.f[0],s.f[1],.45+n+rut*.25);if(edge&&i>0&&i<10&&(i&1))c=H('#E9B22C');const g=litG(d)*.35;return c.map((v,k)=>v*(1-g)+v*wa[k]*1.5*g)},s.flat?8:0,(j,i)=>lit(D(j),s)*(Math.abs(S[i])>4?.72:1),null,(j,i)=>[S[i],D(j)])};
+// 洞窟の体。内がわと外がわの2重で、天井の穴のふちは2つを合わせる
+const cavePt=(o,s,n)=>(d,i,out)=>{const[W,Hh]=cW(d),t=i/n,a=t*Math.PI,C=Math.cos(a),S=Math.max(0,Math.sin(a)),px=out&&s.flat<1?.4:s.px||.62,py=out&&s.flat<1?.5:s.py||.72,q=s.flat?.12:1,z=(n2(d/8+i*.23,i*.38+3)*.8+n2(d/2.9,i*.95+9)*.6+(s.flat?0:Math.abs(n2(d/1.7+9,i*.8))*.9-.3))*q,e=Math.min(d-CC.m,cn()-d),f=Math.min(1,.45+e/14),T=out?(s.flat===1?(CC.st==='brick'?1.6+2.4*f+n2(d/7,i*.5)*1.2:.5):1.3+f*(2.2+1.5*Math.max(-.5,n2(d/11,i*.5+20)))+z*.6):Math.max(-.12,z)*.95,Th=out?(s.flat===1?(CC.st==='brick'?1.4+2.2*f+n2(d/9,i*.4+7):.5):1.2+f*(2.4+1.8*n2(d/10+5,i*.45))+z*.6):z*.5;
+ const g=k=>[Math.sign(C)*Math.pow(Math.abs(C),px)*(W+k),Math.pow(S,py)*(Hh+(out||k?Th:z*.5))];let[x,y]=g(T);const h=holeK(d,t,s);if(h>-.5){const w=sm((h+.5)/.5);const m=[Math.sign(C)*Math.pow(Math.abs(C),.55)*(W+1),Math.pow(S,.6)*(Hh+1.1)];x=mixn(x,m[0],w);y=mixn(y,m[1],w)}
+ const p=i===0||i===n?at(d+o.b,cu(d)+x*(out?1.06:1),out?-2.2:cy(d)-1.6):at(d+o.b,cu(d)+x,cyc(d)+y);return[p[0],p[1],p[2],z,y]};
+K.cutcave=(r,o)=>{const s=CS[CC.st],n=LT<.7?16:26,st=LT<.7?2:1.35,m=Math.max(1,Math.round(o.l/st)),P=cavePt(o,s,n),D=j=>o.d+o.l*j/m,wa=H(s.lamp),first=o.d<=CC.m+.1,last=o.d+o.l>=cn()-.1;
+ for(const out of[0,1]){const G=[];for(let j=0;j<=m;j++){const A=[];for(let i=0;i<=n;i++)A.push(P(D(j),i,out));G.push(A)}
+  const hk=(j,i)=>holeK(D(j),i/n,s)>=0;
+  sheet(G,out?1:-1,(j,i)=>{const p=G[j][i],d=D(j),z=p[3],b=n2(p[4]*.7+3,d*.06+z)*.7;if(out)return s.flat===1&&CC.st==='ware'?mixc(s.o0,s.o1,i>n*.2&&i<n*.8?1:.4):mixc(s.o0,s.o1,.5+z*.5+b*.8);let c=mixc(s.c0,s.c1,.46+z*.62+b);if(!s.flat){const y=p[4],k=.80+.22*NZ[(i*131+Math.round(d*7)*57)&65535]+.26*n2(y*1.9+z,d*.16+3)-.34*sm((.16-Math.abs(n2(d/4.3+2,i*.33+y*.2)))/.16);c=c.map(v=>v*(k+.16))}const g=litG(d)*.55*sm((p[4]+1)/3);return c.map((v,k)=>v*(1-g)+v*wa[k]*1.7*g)},s.flat===1&&(!out||CC.st==='ware')||s.flat<1?s.mt:0,(j,i)=>out?(i<2||i>n-2?.7:1):lit(D(j),s)*(.78+.22*Math.min(1,G[j][i][4]/4)),(j,i)=>hk(j,i)&&hk(j+1,i)&&hk(j,i+1)&&hk(j+1,i+1),s.mt?(j,i)=>[i/n*17,D(j)]:null)}
+ // 口の正面
+ for(const[on,j]of[[first,0],[last,m]])if(on){const k=j?1:-1,o0=at(D(j)+o.b,cu(D(j)),0).slice(),nx=Math.sin(o0[3])*k,nz=Math.cos(o0[3])*k,T=4,G=[];for(let i=0;i<=n;i++){const a=P(D(j),i,0),b=P(D(j),i,1),A=[];for(let e=0;e<=T;e++){const t=e/T,f=s.flat===1?(t>0&&t<1?.35:0):Math.sin(Math.PI*t)*.9+(t>0&&t<1?1.1*n2(i*.55+e*.8,e*1.3+CC.r%97+j):0);A.push([mixn(a[0],b[0],t)+nx*f,mixn(a[1],b[1],t),mixn(a[2],b[2],t)+nz*f])}G.push(A)}
+  sheet(G,j?1:-1,(i,e)=>{const q=n2(i*.6+3,e*.9+CC.r%53);return s.flat===1?mixc(e<2?'#D8D2C2':s.c1,s.c1,e/T):mixc(s.c0,s.c1,.6+q*.6+e*.06)},s.flat?s.mt||0:0,(i,e)=>e===0?.6:1,null,s.flat?(i,e)=>[i*1.1,e]:null);
+  if(!s.flat||s.flat<1)for(const S of[1,-1])for(const[du,fw,a,up]of[[2.6,.4,1.9,.6],[4.8,-.6,2.0,.5],[3.0,2.2,.9,.1]]){const q=D(j),p=at(q+o.b,cu(q)+S*(cW(q)[0]+du),0).slice();if(Math.abs(cu(q)+S*(cW(q)[0]+du))-a*1.2<Logic.wall(q,ci)+1)continue;sub(p[0]+nx*fw,p[1]+up,p[2]+nz*fw,r()*6,()=>lump(a,v=>dk(mixc(s.o0,s.c1,.6),.72+(v-.7)*.8),{n:12,k:8,b:.2}))}}
+ const ip=(d,t,f=0)=>{const p=P(d,t*n,0),c=at(d+o.b,cu(d),cyc(d)+3.4);return[mixn(p[0],c[0],f),mixn(p[1],c[1],f),mixn(p[2],c[2],f)]};
+ // 明かり
+ for(let k=0;k<20;k++){const d=lampAt(k);if(d<o.d||d>=o.d+o.l||d>cn()-3)continue;for(const S of[.2,.8]){const p=ip(d,S,.10);if(CC.st==='ware'){const q=ip(d,S<.5?.4:.6,.08);bar([q[0],q[1],q[2]],ip(d+2.4,S<.5?.4:.6,.08),.10,'#FFFDF4',{mt:3,n:6})}else if(CC.st==='ruin'){cyl(p[0],p[1]-.9,p[2],.16,.30,.5,'#4A443C',{n:8});ball(p[0],p[1]-.1,p[2],.26,.52,.26,'#FFB23A',{mt:3,n:8,k:6})}else if(CC.st!=='lava'){box(p[0],p[1]-.1,p[2],.34,.12,.34,'#33302C');ball(p[0],p[1]-.28,p[2],.17,.22,.17,s.lamp,{mt:3,n:8,k:6})}}}
+ // コースごとの細かい物
+ const each=(st,f)=>{for(let d=Math.ceil(o.d/st)*st;d<o.d+o.l;d+=st)if(d>CC.m+1&&d<cn()-1&&holeK(d,.5,s)<-.3)f(d)};
+ if(CC.st==='mine')each(5,d=>{const a=ip(d,.10,.05),b=ip(d,.90,.05),h=cW(d)[1]*.84,A=cp(o,d,-cW(d)[0]*.93,-.3),B=cp(o,d,cW(d)[0]*.93,-.3),y=at(d+o.b,cu(d),cyc(d)+h)[1];for(const q of[A,B])bar(q,[q[0],y,q[2]],.21,'#6E5036',{n:6,mt:6});bar([A[0],y,A[2]],[B[0],y,B[2]],.24,'#7A5A3C',{n:6,mt:6});for(const[q,e]of[[A,B],[B,A]])bar([q[0],y-1.4,q[2]],[mixn(q[0],e[0],.16),y,mixn(q[2],e[2],.16)],.13,'#6E5036',{n:5,mt:6})});
+ if(CC.st==='brick')each(8,d=>{for(let i=0;i<n;i++){const a=ip(d,i/n,.02),b=ip(d,(i+1)/n,.02);bar(a,b,.22,'#C9BEA6',{n:5,mt:8})}});
+ if(CC.st==='ware')each(6,d=>{const h=cW(d)[1],W=cW(d)[0]*.96,A=cp(o,d,-W,-.2),B=cp(o,d,W,-.2),y=at(d+o.b,cu(d),cyc(d)+h*.93)[1];for(const q of[A,B])bar(q,[q[0],y,q[2]],.17,'#D0943A',{n:4,mt:1});bar([A[0],y,A[2]],[B[0],y,B[2]],.17,'#D0943A',{n:4,mt:1});if(d%12===0)for(const S of[-1,1]){const p=cp(o,d+2.6,S*(W-.45),0),c=['#B08A58','#A87C4A','#8C9AA4'][r()*3|0];sub(p[0],p[1],p[2],o.b*0+at(d+o.b,0)[3],()=>{box(0,0,0,.8,1.1,1.6,c,{mt:6});if(r()<.6)box(0,1.1,.2,.75,.8,1.0,dk(c,.86),{mt:6})})}});
+ if(CC.st==='ruin')each(7,d=>{for(const S of[-1,1]){const W=cW(d)[0]*.93,p=cp(o,d,S*W,-.4),h=cW(d)[1]*.86;sub(p[0],p[1],p[2],at(d+o.b,0)[3],()=>{box(0,0,0,.7,h,1.2,'#A8A488',{mt:8});box(0,h*.86,0,1.0,.5,1.5,'#B4B094',{mt:8});box(0,0,0,.95,.7,1.45,'#96947A',{mt:8})})}});
+ if(!s.flat&&CC.st!=='lava')for(let k=0;k<o.l*.9;k++){const d=o.d+r()*o.l,t=.28+r()*.44;if(holeK(d,t,s)>-.6)continue;const p=ip(d,t,0),h=.5+r()*1.3;cyl(p[0],p[1]-h+.25,p[2],.03,.14+h*.12,h,dk(mixc(s.c0,s.c1,.6),lit(d,s)*.9),{n:6,open:1})}
+ if(CC.st==='moss')for(let k=0;k<o.l*.8;k++){const d=o.d+r()*o.l,S=r()<.5?-1:1,p=cp(o,d,S*(cW(d)[0]-.35-r()*.4),.05);bud(p[0],p[1],p[2],.28+r()*.3,.2+r()*.2,dk(['#5A7A34','#6E8C40','#4A6A2E'][r()*3|0],.5+.5*lit(d,s)),6)}
+ // 溶岩: 両がわのみぞを流れる
+ if(CC.st==='lava')for(const S of[-1,1]){const G=[],m2=o.l;for(let j=0;j<=m2;j++){const d=o.d+j,W=cW(d)[0];G.push([W-.95+.22*n2(d/3,S*4),W-.5,W+.2].map((x,i)=>cp(o,d,S*x,.07)))}sheet(G,1,(j,i)=>mixc('#D8380A','#FFB040',.5+.6*n2((o.d+j)/2.2,i*1.4+S)),3,1);for(let k=0;k<2;k++){const d=o.d+2+r()*(o.l-3),t=S<0?.86:.14;let a=ip(d,t+(S<0?-.2:.2),.03);for(let e=1;e<6;e++){const b=ip(d+.3*Math.sin(e*2+k),t+(S<0?-.2+e*.035:.2-e*.035),.03);bar(a,b,.10+.03*e,e&1?'#F0540E':'#FF8A26',{mt:3,n:5});a=b}}}};
+// 谷。両岸の岩と、底の流れ
+K.cutgap=(r,o)=>{const s=CS[CC.st],a=CC.r+CC_L,G=[],lava=CC.st==='lava';for(let j=0;j<=14;j++){const d=a+1+j*2.1;G.push([-13,-6,0,6,13].map(x=>{const u=cu(d)+x,q=Math.abs(u)<Logic.wall(d,ci)+1.6?Math.sign(CC[2])*(Logic.wall(d,ci)+1.6):u;return at(d+o.b,q,-2.7+(lava?.12*n2(d,x):0)).slice(0,3)}))}
+ sheet(G,1,(j,i)=>lava?mixc('#C8300A','#FFA838',.5+.7*n2(j*.9,i*1.3)):mixc('#1E3436','#4A6E6C',.5+.6*n2(j*.7,i)),lava?3:1,1);
+ for(let i=0;i<26;i++){const f=i&1,d=a+(f?21+r()*4:2.5+r()*2.5),u=cu(a+(f?22:8))+(r()-.5)*13,A=.5+r()*.9;if(Math.abs(u)<Logic.wall(d,ci)+1.8+A)continue;const p=at(d+o.b,u,-.9-r()*1.1);sub(p[0],p[1],p[2],r()*6,()=>lump(A,v=>dk(mixc(s.c0,s.c1,.7),.75+(v-.7)*.8),{n:9,k:6,b:.2}))}};
+// 入り口のジャンプ台。黄の矢じりをかいた、はばの広い台
+const CC_L=Logic.CR.l;
+K.cutramp=(r,o)=>{const w=Logic.CR.w,h=Logic.CR.h,L=CC_L,Y=q=>q/L*h,p=(q,x,y)=>at(CC.r+q+o.b,cu(CC.r+q)+x,y).slice(0,3),G=[];for(let j=0;j<=L;j++)G.push([-w,-w/2,0,w/2,w].map(x=>p(j,x,Y(j)+.03)));sheet(G,1,(j)=>dk('#3B4046',j&1?1:.94),6,1,null,(j,i)=>[i*1.7,j]);
+ for(const S of[-1,1]){const A=[];for(let j=0;j<=L;j++)A.push([p(j,S*w,Y(j)+.03),p(j,S*w,-.4)]);sheet(A,S,(j)=>H(j>>1&1?'#E9B22C':'#22262A'),0,1);for(let j=0;j<L;j++)bar(p(j,S*(w-.08),Y(j)+.10),p(j+1,S*(w-.08),Y(j+1)+.10),.11,j&1?'#E9B22C':'#22262A',{n:5})}
+ face(p(L,w,-.4),p(L,-w,-.4),p(L,w,h+.03),p(L,-w,h+.03),'#2A2E33');
+ for(const q of[1.6,5.4,9.2]){const c=H('#F2BE32'),z=.075,A=(x,y)=>p(q+y,x,Y(q+y)+z);for(const S of[-1,1]){const a=A(0,2.7),b=A(S*2.3,.6),d=A(0,1.5),e=A(S*2.3,-.6),i0=PB.n;for(const v of[a,b,d,e])vx(v[0],v[1],v[2],0,1,0,c,0,1);PB.q(i0)}}};
+// 道にかいた、台へさそう矢じり
+K.cutmark=(r,o)=>{const c=H('#E8B62E');for(let k=0;k<6;k++){const d0=CC.r-86+k*15,u=Math.sign(CC[2])*CC.a0*mixn(.62,1,Math.min(1,k/4)),A=(x,y)=>at(d0+y+o.b,u+x,.055);for(const S of[-1,1]){const i0=PB.n;for(const[x,y]of[[0,4.2],[S*1.5,1.2],[0,2.7],[S*1.5,-.3]]){const v=A(x,y);vx(v[0],v[1],v[2],0,1,0,c.map(q=>q*(.82+.06*k)),0,1)}PB.q(i0)}}};
+// 案内の板。台から飛んで洞窟へ入る絵
+K.cutsign=(r,c)=>{const s=c.s,k=c.k2||1,z=-.09,Yl=H('#F0BC30'),Dk=H('#16191C'),tri=(...P)=>{const i=PB.n;for(const[x,y]of P)vx(x*s*k,y*k+c.h0,z,0,0,-1,Dk,0,1);for(let e=1;e<P.length-1;e++)PB.t(i,i+e,i+e+1)};for(const x of[-1.3,1.3])cyl(x*k,-.4,.05,.10,.09,c.h0+2.4*k+.3,'#3A3F45',{n:7,mt:1});box(0,c.h0-.1,0,4.3*k,2.5*k+.2,.12,'#16191C');box(0,c.h0,-.03,4.1*k,2.5*k,.10,'#F0BC30');
+ tri([-1.85,.3],[-.75,.3],[-.75,.95]);// 台
+ for(let i=0;i<5;i++){const a=i/5,b=(i+.62)/5,f=t=>[-.7+1.5*t,1.15+2.9*t*(1-t)-.12*t];const p=f(a),q=f(b),dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy),n=[-dy/l*.08,dx/l*.08];tri([p[0]-n[0],p[1]-n[1]],[q[0]-n[0],q[1]-n[1]],[q[0]+n[0],q[1]+n[1]],[p[0]+n[0],p[1]+n[1]])}
+ const P=[[1.9,.3]];for(let i=0;i<=8;i++){const a=i/8*Math.PI;P.push([1.28+Math.cos(a)*.62,.95+Math.sin(a)*.85])}P.push([.66,.3]);tri(...P);tri([.42,1.42],[.86,1.02],[.90,1.52])};
+function cutScene(){CC=Logic.CUT[ci];if(!CC)return;const sd=Math.sign(CC[2]);lapOf(b=>{const add=(d,n,o={})=>{const q=d+b;if(!inT(q)||!inT(q+14))return;const p=at(q,cu(d));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n,o:{...o,d,b},r0:((d*97)*7919)>>>0,u:0,rad:0,ns:1,cx:p[0],cz:p[2]})};
+  add(CC.r-40,'cutmark');add(CC.r,'cutramp');add(CC.r+CC_L,'cutgap');for(let d=CC.r+31;d<CC.e+2;d+=12)add(d,'cutfloor',{l:Math.min(12,CC.e+2-d)});for(let d=CC.m;d<cn()-.01;d+=12)add(d,'cutcave',{l:Math.min(12,cn()-d)})});
+ for(const[d,k]of[[CC.r-95,.85],[CC.r-2,1.25]])put(d,sd*14.6,'cutsign',{rad:.6,any:1,along:1,s:sd,h0:k>1?2.6:1.9,k2:k,yaw:-sd*.16})}
+const roof=d=>{if(!CC)return 99;d=((d%LAP)+LAP)%LAP;return d<CC.m-2||d>cn()+1?99:cyc(d)+cW(clamp(d,CC.m,cn()))[1]};
 /* ---------- 組み立て ---------- */
 // 背の低い小物。遠くでは数ドットにもならないので、420m より先では描かない
 // 建物の点と面の数(千)。はじめからこの大きさで取り、作りながら広げるむだなメモリをなくす。足りなければ自動で広がる
@@ -613,4 +684,4 @@ function make(i,uA,uB,look,lt=1){LT=lt;th=TH[i];th.look=look;th.night=look.night
  // 動く物の形
  PB=new Buf(28,20000);dm={};for(const e of[...dyn,...['can',...EXD[i]].map(n=>({n}))])if(!dm[e.n]){setX(0,0,0,0,1);const a=PB.m;DY[e.n]();dm[e.n]=[a,PB.m-a]}const dynm=PB.end(),out={fin,finm,road,rail,grd,water,dec:dec.end(),spr:spr.map(s=>s.end()),prop,dynm,dm,dyn,mesh,pads:st,smoke:sm_};
  list=[];chunk=new Map();shB=[];PB=null;spr=null;dec=null;return out}
-return{TH,make,path,at,elev,lift,T0,TN,get th(){return th}}})();
+return{TH,make,path,at,elev,lift,roof,T0,TN,get th(){return th}}})();

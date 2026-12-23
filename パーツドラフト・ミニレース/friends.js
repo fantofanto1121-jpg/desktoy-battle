@@ -41,5 +41,7 @@ module.exports=({clean,codeOf,seatOf=()=>null})=>{
     case'frDel':drop(me.id,m.id,'add');drop(m.id,me.id,'add');me.list.delete(m.id);if(to&&to.list.delete(me.id))to.send({type:'frDel',id:me.id});break;
     case'frInvite':{const code=codeOf(pid);if(!to||!mutual(me,to)||!code||now-me.at<1000){send({type:'frSent',text:'今は招待できません'});break}me.at=now;to.send({type:'frInvite',...card(me),code});send({type:'frSent',text:to.name+'さんを招待しました'});break}}
    return true},
+  // 名簿にのせている相手。つながっていなければ、ID だけで返す
+  find:(me,id)=>me.list.has(id)?by.get(id)||{id,name:'',pic:''}:null,
   pals:(a,b)=>!!(a.fr&&b.fr&&mutual(a.fr,b.fr)),
   off(c){if(c.fr&&by.get(c.fr.id)===c.fr)by.delete(c.fr.id);c.fr=null}}};

@@ -46,6 +46,11 @@ const PACKS=[{coin:1500,gem:50},{coin:5000,gem:150},{coin:12000,gem:320}];
 const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:600,coin:1000,gem:20},{id:'gold',n:'ゴールド',p:1800,coin:2000,gem:40},{id:'platinum',n:'プラチナ',p:4000,coin:5000,gem:100}];
 // 1位から4位までの増減。上のランクほど、上がりにくく下がりやすい
 const RPT=[[30,10,-5,-15],[25,8,-10,-20],[20,5,-12,-25],[15,0,-15,-30]],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
+/* ガチャ。当たりは、記録の中の種(s)と回数(n)だけで決まる。サーバーも同じ計算をするので、書きかえても当たりは選べない。
+   p は SSR が出ていない回数。10回ごとに SR 以上、40回つづけて出なければ、つぎは必ず SSR */
+const GA={gem:30,ten:270,rate:[.50,.35,.12,.03],pity:40,dup:{N:150,R:400,SR:1500,SSR:6000}},gaPool=q=>CARS.map((_,i)=>i).filter(i=>i>2&&CARS[i].r===RARS[q]);
+const gaCost=k=>Math.floor(k/10)*GA.ten+k%10*GA.gem;
+function gaRoll(g){const r=Logic.rng((g.s^Math.imul(g.n+1,0x9E3779B1))>>>0),u=r();let q=u<.03?3:u<.15?2:u<.50?1:0;if(g.n%10===9&&q<2)q=2;if(g.p>=GA.pity-1)q=3;const l=gaPool(q);return{i:l[Math.floor(r()*l.length)],q,g:{s:g.s,n:g.n+1,p:q===3?0:g.p+1}}}
 /*@end*/
 const PART_D={body_ae86:'曲がることにかけては一級品。カーブの多いコースで光る。',body_r34:'最高速、加速、グリップがそろった万能ボディ。',body_fd3s:'軽くてするどい。安定だけは低いので、部品でおぎなおう。',body_nsx:'どこでも速い、くせのないバランス型。',body_p911:'出だしの加速がとても高い。カーブの押さえは部品で。',body_f40:'最高速と加速がどちらも高い。グリップは低め。',body_countach:'長い直線で前に出る。カーブでは早めに準備を。',body_mustang:'出だしの加速がとても高い、直線の主役。',body_mini:'小さい体でよく曲がり、出だしも軽い。最高速は低め。',body_beetle:'加速、グリップ、安定がそろい、はじめてでも走らせやすい。',body_jimny:'安定がとても高く、加速もいい。ぬかるみに強い。',body_s360:'出だしが軽い小さな車。安定は低めなので、部品でおぎなおう。',body_fiat500:'加速とグリップがそろう。小さくてよく曲がる。',body_carry:'加速と安定が高め。カーブの押さえは部品で。',body_wagonr:'加速と安定がそろった、あつかいやすいボディ。',body_prius:'安定とグリップが高い。落ち着いて走りたい人に。',body_roadster:'加速とグリップがどちらも高い。カーブの多いコースで光る。',body_s15:'グリップが高く、最高速もある。安定だけは低い。',body_ek9:'最高速、加速、グリップがそろった元気なボディ。',body_supra:'最高速がとても高い。カーブが少ないコースの主役。',body_gc8:'弱点がない。加速がよく、ぬかるみでもくずれない。',body_gt40:'最高速と加速がどちらも高く、安定もある。',body_t2000gt:'最高速もグリップも高い。どのコースでも速い。',
  body_bus:'安定がいちばん高い。ぶつかってもゆれない、どっしり型。',
@@ -155,7 +160,8 @@ const boxArt=(x,y,s)=>G(x,y,s,img('i_crate',0,0,100,100));
 let shopR=0;
 const rarSeg=(y,sel,act,f)=>RARS.map((q,i)=>{const x=16+90.7*i,on=i===sel,[a,n]=f(q);return`<g class="round" data-act="${act}:${i}">`+R(x,y,86,44,14,on?`url(#rv-${q})`:DK,st(WH,on?2:1,on?.9:.16))+T(x+43,y+20,q,15,on?WH:NL,'middle',{D:1,...(on?{s:RAR[q][1],sw:3}:{})})+T(x+43,y+36,`${a} / ${n}`,10,on?WH:NL,'middle',{w:800})+'</g>'}).join('');
 function drawShop(){let y=10,b='';const H=(t,s)=>{b+=T(22,y+14,t,15,WH,'start',{D:1})+(s?T(370,y+13,s,10.5,NL,'end',{w:800}):'');y+=28},got=P.box===today();
- b+=panel(16,y,358,104)+R(16,y,3,104,0,OR)+`<g class="${got?'':'wob'}" style="transform-origin:70px ${y+90}px">${boxArt(26,y+6,.9,got)}</g>`+T(128,y+32,'きょうの無料ボックス',17,WH,'start',{D:1})+prize(128,y+57,{coin:300,gem:5},14)+(got?T(128,y+84,'また明日、開けられます',12,WH,'start',{w:800}):sbtn('box',128,y+67,150,28,'開ける','yellow',14));y+=130;
+ b+=panel(16,y,358,104)+R(16,y,3,104,0,OR)+`<g class="${got?'':'wob'}" style="transform-origin:70px ${y+90}px">${boxArt(26,y+6,.9,got)}</g>`+T(128,y+32,'きょうの無料ボックス',17,WH,'start',{D:1})+prize(128,y+57,{coin:300,gem:5},14)+(got?T(128,y+84,'また明日、開けられます',12,WH,'start',{w:800}):sbtn('box',128,y+67,150,28,'開ける','yellow',14));y+=122;
+ b+=gaBanner(y);y+=128;
  H('車','レア度が高いほど、走る力も少し高くなります');b+=rarSeg(y,shopR,'shopR',q=>{const l=CORD.filter(i=>CARS[i].r===q);return[l.filter(i=>P.cars.includes(i)).length,l.length]});y+=56;CORD.filter(i=>CARS[i].r===RARS[shopR]&&i>2).forEach((i,j)=>{if(j&&j%2===0)y+=180;const c=CARS[i],x=16+183*(j%2),own=P.cars.includes(i),[ic,pr]=payW(c);b+=R(x,y+5,175,166,20,'#000','opacity=".35"')+R(x,y,175,166,20,`url(#ra-${c.r})`)+R(x+4,y+4,167,158,17,`url(#rb-${c.r})`)+E(x+87,y+60,74,36,WH,'opacity=".12" filter="url(#b10)"')+E(x+87,y+88,72,11,'#000','opacity=".35"')+carArt(i,x+9,y+18,.49)+rarChip(x+12,y+12,c.r)+T(x+87,y+114,c.n,14,WH,'middle',{e:sq(c.n,14,158)})+(own?sbtn('gSee:'+i,x+20,y+124,135,30,'ガレージで見る','navy',12.5):sbtn('buy:car:'+i,x+20,y+124,135,30,fmt(pr),'primary',15,ic))});y+=188;
  const D1=[],state=(kind,own,use,f,i,x,y,w)=>{const[ic,pr]=payW(f);return use===i?R(x,y,w,26,13,'#26282B',st(OR,1.5))+T(x+w/2,y+17.5,'使用中',12,ORL,'middle'):own.includes(i)?sbtn(`use:${kind}:${i}`,x,y,w,26,'使う','teal',12.5):f.un?R(x,y,w,26,13,DK,st('#3A3F45',1))+T(x+w/2,y+17,f.un,10,NL,'middle',{e:sq(f.un,10,w-10)}):sbtn(`buy:${kind}:${i}`,x,y,w,26,fmt(pr),'primary',12.5,ic)};
  H('ブーストの演出','レース中、相手の画面にも映ります');FLAMES.forEach((f,i)=>{const x=16+90.7*(i%4),cy=y+176*(i>>2);b+=R(x,cy+4,86,168,16,'#000','opacity=".3"')+R(x,cy,86,168,16,'url(#cfi)',P.flame===i?st(OR,2.5):st(WH,1,.14))+T(x+43,cy+131,f.n,11,WH,'middle',{e:sq(f.n,11,78)})+state('flame',P.flames,P.flame,f,i,x+5,cy+138,76);D1.push([i,x+5,cy+5,76,112])});y+=366;
@@ -253,6 +259,17 @@ const Note={l:[],now:null,to:0,
  hide(){clearTimeout(this.to);this.now=null;$('#note').classList.remove('on');this.to=setTimeout(()=>this.next(),500)},
  // まだボタンつきで見せていない物を、1つずつ出す
  next(){if(this.now&&!this.now.small||this.busy())return;const n=this.all().find(n=>!n.seen);if(n)this.show(n)}};
+/* 通報。レースの結果、ルーム、フレンドの画面から開く。相手をえらび、理由をえらぶと送る */
+const Rep={get on(){return!!$('#mp [data-act="repX"]')},WHY:['いやな名前','いやな画像','ずる・書きかえ','わざとじゃまをした','そのほか'],to:null,
+ race(){return cur==='race'&&!!Rc},
+ l(){const r=this.race();if(Net.room||!G0.room)return[];return(r?Rc.race.machines.filter(m=>m.seat!==Rc.you):G0.room.seats.filter(s=>s.seat!==G0.you)).map(s=>({seat:s.seat,name:s.name,avatar:s.avatar}))},
+ can(){return this.l().length>0},
+ open(){const l=this.l();if(!l.length)return;invitePick.on=true;if(l.length===1){this.pick(l[0]);return}const h=150+58*l.length+20,y=Math.round((844-h)/2);
+  modal(y,h,T(195,y+40,'だれを通報しますか',18,WH,'middle',{D:1})+l.map((s,i)=>`<g class="round" data-act="repP:${s.seat}">`+R(44,y+62+58*i,302,50,0,WH,`fill-opacity=".08" ${st(WH,1,.14)}`)+avatar(seatFace(s.seat,s.avatar),52,y+68+58*i,.31)+T(98,y+93+58*i,s.name,14)+T(334,y+93+58*i,'›',18,NL,'end')+'</g>').join('')+btn('repX',44,y+h-70,302,50,'やめる','navy')+closeX(y,'repX'))},
+ pick(s){invitePick.on=true;this.to=s;const h=382,y=Math.round((844-h)/2);modal(y,h,T(195,y+38,s.name+'さんを通報',17,WH,'middle',{e:sq(s.name+'さんを通報',17,240)})+T(195,y+60,'理由をえらぶと、運営者に送ります',11,NL,'middle',{w:800})+this.WHY.map((w,i)=>btn('repW:'+i,44,y+74+48*i,302,42,w,'navy',15)).join('')+btn('repX',44,y+h-60,302,46,'やめる','primary',16)+closeX(y,'repX'))},
+ send(i){const s=this.to;if(!s)return;const m={type:'report',why:i,...(s.id?{id:s.id,name:s.name}:{seat:s.seat,name:s.name,race:this.race()})};this.end();Net.connect().then(ok=>ok?Net.raw(m):toast('サーバーにつながっていません'))},
+ // もとの画面にもどす
+ end(){closeModal();this.to=null;invitePick.on=false;if(this.race()&&Rc.rw)resultModal();else if(G0.room&&G0.room.phase==='lobby'&&!this.race())lobby();else closeModal()}};
 const onlineOf=()=>[...CPU,...P.friends.filter(f=>Fr.on.has(f.id))];
 const frRow=()=>{const l=onlineOf(),n=l.length,real=l.slice(3).concat(CPU).slice(0,3).sort((a,b)=>(a.cpu?1:0)-(b.cpu?1:0));const a=real.some(f=>!f.cpu)?real:[CPU[1],CPU[0],CPU[2]];return`<g data-act="friends">`+R(14,698,270,38,0,'#000','opacity="0"')+a.map((f,i)=>avatar(friendFace(f),16+28*i,703,.21)).join('')+C(102,716,4,PL)+(k=>k?T(112,720,'申請・招待が届いています',12,YE,'start')+`<g class="badge">`+C(274,716,9,RE)+T(274,720.5,Math.min(9,k),11,WH,'middle')+'</g>':T(112,720,`フレンド ${n}人がオンライン`,12,WH,'start',{w:800}))(Note.all().length)+'</g>'};
 const drawFrRow=()=>{const e=$('#hFr');if(e)e.innerHTML=frRow()};
@@ -269,7 +286,7 @@ function invitePick(){const l=P.friends.filter(f=>Fr.on.has(f.id)).slice(0,5),h=
 
 /* ---------- データ引き継ぎ ---------- */
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
-const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top'];
+const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top','ga'];
 const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},codeBase=()=>{const o=pickSave();delete o.pic;return'MR2.'+Keep.seal('mr_move',o).slice(3)};
 // 引き継ぎコード。アイコンの画像は、後ろに「.P字数.画像」で付ける。コードが長くなりすぎないように、画像を小さく作りなおす
 let codePic={of:'',pic:''};
@@ -290,7 +307,7 @@ function cleanSave(o){
   r.car=r.cars.includes(o.car)?o.car:0;r.flame=r.flames.includes(o.flame)?o.flame:0;r.ring=r.rings.includes(o.ring)?o.ring:0;r.rank=rankOf(r.rp).id;r.col={};for(const p of Logic.PARTS)r.col[p.id]=n(o.col&&o.col[p.id],0,15,0);bodyCol(r.col);r.stat={races:n(o.stat?.races,0,1e6,0),wins:n(o.stat?.wins,0,1e6,0),gp:n(o.stat?.gp,0,1e6,0)};
   const okp=q=>Logic.SLOTS.every(s=>q&&Array.isArray(q[s])&&Logic.BY[q[s][0]]&&RARS.includes(q[s][1]));r.best=(Array.isArray(o.best)?o.best:[]).filter(x=>x&&x.t>0&&okp(x.p)).slice(0,40).map(x=>({c:n(x.c,0,Logic.COURSES.length-1,0),t:+x.t,r:n(x.r,1,4,1),d:str(x.d,12),p:x.p}));r.friends=(Array.isArray(o.friends)?o.friends:[]).filter(f=>f&&/^\d{4}-\d{4}$/.test(f.id)).slice(0,50).map(f=>({id:f.id,name:str(f.name,8),face:n(f.face,0,4,0)}));
   r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]&&(typeof S0[k]!=='string'||/^[a-z]{1,12}$/.test(a[k]))?a[k]:S0[k];r.top=n(o.top,0,99999,0);{const g=o.gp;r.gp=g&&typeof g==='object'?{key:str(g.key,20),runs:n(g.runs,0,9,0),race:n(g.race,0,3,0),pts:{},best:n(g.best,0,4,0),log:(Array.isArray(g.log)?g.log:[]).slice(0,3).map(l=>Object.fromEntries(['me','b0','b1','b2','b3','b4'].filter(k=>l&&Number.isFinite(l[k])).map(k=>[k,n(l[k],0,3,0)])))}:null}
-  r.cnt={};for(const k of CNT)r.cnt[k]=n(o.cnt&&o.cnt[k],0,1e7,0);r.use={};for(const p of Logic.PARTS)r.use[p.id]=n(o.use&&o.use[p.id],0,1e6,0);r.ach={};for(const a of ACH)r.ach[a.id]=n(o.ach&&o.ach[a.id],0,a.n.length,0);r.title=/^[a-z0-9]+:\d$/.test(o.title)?o.title:'';r.seen=1;r.taC=n(o.taC,0,Logic.COURSES.length-1,0);r.taP=okp(o.taP)?Object.fromEntries(Logic.SLOTS.map(s=>[s,[o.taP[s][0],o.taP[s][1]]])):null;r.ta={};
+  r.cnt={};for(const k of CNT)r.cnt[k]=n(o.cnt&&o.cnt[k],0,1e7,0);r.use={};for(const p of Logic.PARTS)r.use[p.id]=n(o.use&&o.use[p.id],0,1e6,0);r.ach={};for(const a of ACH)r.ach[a.id]=n(o.ach&&o.ach[a.id],0,a.n.length,0);r.title=/^[a-z0-9]+:\d$/.test(o.title)?o.title:'';r.seen=1;{const g=o.ga;r.ga=g&&Number.isInteger(g.s)&&g.s>=0&&g.s<2**32&&g.n>=0?{s:g.s,n:n(g.n,0,1e6,0),p:n(g.p,0,GA.pity-1,0)}:P.ga?{...P.ga}:null}r.taC=n(o.taC,0,Logic.COURSES.length-1,0);r.taP=okp(o.taP)?Object.fromEntries(Logic.SLOTS.map(s=>[s,[o.taP[s][0],o.taP[s][1]]])):null;r.ta={};
   for(let i=0;i<Logic.COURSES.length;i++){const x=o.ta&&o.ta[i];if(x&&!x.t&&x.m)r.ta[i]={m:n(x.m,0,4,0)};else if(x&&x.t>0&&okp(x.p))r.ta[i]={t:+x.t,m:n(x.m,0,4,0),...(x.v===5?{v:5}:{}),p:Object.fromEntries(Logic.SLOTS.map(s=>[s,[x.p[s][0],x.p[s][1]]])),i:(Array.isArray(x.i)?x.i:[]).filter(q=>Array.isArray(q)&&q.length<4&&q.every(Number.isFinite)).slice(0,900)}}
   for(const k of['md','mw']){const x=o[k];r[k]=x&&x.base&&Array.isArray(x.got)?{key:str(x.key,16),base:Object.fromEntries(CNT.map(c=>[c,n(x.base[c],0,1e7,0)])),got:x.got.filter(q=>[0,1,2,9].includes(q))}:null}
   return r}catch(e){return null}}
@@ -307,8 +324,9 @@ function drawMove(){const y0=164,b=memPanel(0)+G(0,y0,1,panel(16,8,358,262)+T(32
 const LEGAL=[['利用規約','h'],['このゲームについて','t'],['ギアドラフトは、無料で遊べるゲームです。はじめて遊ぶときに、会員登録をしてもらいます。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
  ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
  ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは、会員登録をするか、「会員登録とデータ」のコードを控えておいてください。書きかえた記録は、元に戻すことがあります。'],
+ ['通報','t'],['いやな名前や画像、ずるをする人がいたら、レースの結果、ルーム、フレンドの画面にある「通報する」から知らせてください。相手の名前、フレンドID、アイコンの画像、理由、場所と、通報した人の名前とフレンドIDを、運営者が読むためにFirestoreに保存します。通報したことは、相手には知らせません。'],
  ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧。会員でない人の記録は、お使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],
- ['会員登録をしたとき','t'],['メールアドレスとパスワードは、GoogleのFirebaseが預かります。このゲームの運営者にパスワードは見えません。名前、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧は、GoogleのFirestoreに保存します。「会員をやめる」を押すと、登録とサーバーの記録を消します。'],
+ ['会員登録をしたとき','t'],['メールアドレスとパスワードは、GoogleのFirebaseが預かります。このゲームの運営者にパスワードは見えません。名前、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧は、GoogleのFirestoreに保存し、運営者が見ることがあります。「会員をやめる」を押すと、登録とサーバーの記録を消します。'],
  ['サーバーに送るもの','t'],['オンラインで遊ぶときに、名前、レーサーの絵、フレンドID、選んだコースとパーツ、ハンドルとブーストの操作を送ります。会員は、ゲームの記録も自動で送ります。対戦相手とフレンドに見えるのは、このうち名前、絵、順位、タイムです。対戦が終わると、サーバーから消えます。'],
  ['アイコンにした画像','t'],['切りぬいて小さくした画像だけを使い、元の写真は送りません。オンラインの間、おたがいにフレンドになっている人にだけ見せます。ほかの対戦相手とランキングには、えらんだレーサーの絵が出ます。ほかの人の写真や、人がいやな気持ちになる画像は使わないでください。'],
  ['ランキング','t'],['対戦を完走すると、名前、絵、タイムが「みんな」のランキングに載ります。月曜の0時か、サーバーの入れ替えのときに消えます。'],
@@ -347,7 +365,10 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'frAsk':{const id=$('#fid').value;if(!/^\d{4}-\d{4}$/.test(id))toast('8けたのIDを入れてください');else if(id===P.id)toast('自分のIDです');else if(P.friends.some(f=>f.id===id))toast('もうフレンドです');else Net.connect().then(ok=>ok?Net.raw({type:'frAsk',id}):toast('サーバーにつながっていません'));break}
  case'frYes':case'frNo':Note.drop('ask',v);Net.connect().then(ok=>ok?Net.raw({type:k,id:v}):toast('サーバーにつながっていません'));break;case'noteX':Note.hide();break;case'invNo':Note.drop('inv',v);break;
  case'frJoin':{const n=Note.l.find(n=>n.k==='inv'&&n.code===v);if(n)Note.drop('inv',n.id);closeModal();start('join',{code:v});break}case'frInv':frInvite(v);break;
- case'frMenu':{const f=P.friends.find(f=>f.id===v);if(f)modal(310,216,avatar(friendFace(f),161,326,.57)+T(195,420,f.name+'さんをフレンドから外しますか?',14,WH,'middle',{e:sq(f.name+'さんをフレンドから外しますか?',14,300)})+btn('close',44,444,145,52,'やめる','primary')+btn('frDel:'+v,201,444,145,52,'外す','navy'));break}
+ case'frMenu':{const f=P.friends.find(f=>f.id===v);if(f)modal(290,262,avatar(friendFace(f),161,306,.57)+T(195,398,f.name+'さん',16,WH,'middle',{e:sq(f.name+'さん',16,300)})+btn('frOut:'+v,44,416,145,48,'フレンドから外す','navy',14)+btn('repF:'+v,201,416,145,48,'通報する','navy',14)+btn('close',44,476,302,52,'もどる','primary'));break}
+ case'frOut':{const f=P.friends.find(f=>f.id===v);if(f)modal(310,216,avatar(friendFace(f),161,326,.57)+T(195,420,f.name+'さんをフレンドから外しますか?',14,WH,'middle',{e:sq(f.name+'さんをフレンドから外しますか?',14,300)})+btn('close',44,444,145,52,'やめる','primary')+btn('frDel:'+v,201,444,145,52,'外す','navy'));break}
+ case'gacha':go('gacha');break;case'ga':if(P.gems<gaCost(+v))lackModal();else if(+v===10)modal(296,220,T(195,340,'ジェムを270使って、10回引きますか',16,WH,'middle',{D:1})+T(195,370,`のこりは ${fmt(P.gems-270)} ジェムになります`,12,NL,'middle',{w:800})+btn('close',44,436,145,52,'やめる','navy')+btn('gaDo:10',201,436,145,52,'引く','primary')+closeX(296));else Gacha.draw(1);break;case'gaDo':Gacha.draw(+v);break;case'gaNext':Gacha.next();break;case'gaAll':Gacha.all();break;case'gaEnd':Gacha.close();break;
+ case'rep':Rep.open();break;case'repP':{const s=Rep.l().find(s=>s.seat===+v);if(s)Rep.pick(s);break}case'repF':{const f=P.friends.find(f=>f.id===v);if(f)Rep.pick({id:f.id,name:f.name});break}case'repW':Rep.send(+v);break;case'repX':Rep.end();break;
  case'frDel':closeModal();Net.raw({type:'frDel',id:v});P.friends=P.friends.filter(f=>f.id!==v);Fr.on.delete(v);save();drawFriends();break;
  case'invite':invitePick();break;case'pickBack':invitePick.on=false;if(G0.room)lobby();else closeModal();break;
  case'move':go('move');break;case'legal':go('legal');break;case'moveCopy':copy(exportCode(),'コードをコピーしました');break;

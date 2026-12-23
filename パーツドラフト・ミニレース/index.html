@@ -813,7 +813,7 @@ function onMsg(m){switch(m.type){
  case'error':toast(m.text);break}}
 function goHome(to='home'){Net.send({type:'leave'});Net.stop();G0.room=null;Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
 // 同じルームのまま、もう一度
-function again(){Rc=Rp=null;closeModal();drawHome();show('home',-1);Net.send({type:'again'})}
+function again(){invitePick.on=false;Rc=Rp=null;closeModal();drawHome();show('home',-1);Net.send({type:'again'})}
 function leaveRoom(){Net.send({type:'leave'});Net.stop();G0.room=null;closeModal()}
 
 function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r.mode==='match';let b='';
@@ -822,7 +822,7 @@ function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r
   else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
  modal(206,match?326:430,T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?'コースは '+Logic.COURSES[r.course].name+'、対戦相手をさがしています':'番号をフレンドに伝えてください',11,NL,'start',{w:800})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))
   +(match?'':T(44,299,'人数',13)+seg(346,278,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none')+T(44,537,'CPU',13)+seg(346,516,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
-  +(match?'':btn('ready',44,562,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))+closeX(206,'leave'))}
+  +(match?'':btn('ready',44,562,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))+(Rep.can()?`<g data-act="rep">`+R(236,268,76,34,0,WH,'opacity="0"')+T(306,266,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(206,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
 function courseModal(){const now=G0.room.pickC;invitePick.on=true;const cards=(x0,y0,n,w,h,g)=>Logic.COURSES.map((c,i)=>courseCard(i,x0+(w+g)*(i%n),y0+(h+g)*(i/n|0),w,h,i===now,'setC:'+i,'cm')).join(''),any=now<0?'primary':'teal';
  if(LS){modal(60,330,T(195,98,'コースをえらぶ',20,WH,'middle',{D:1})+cards(-121,118,6,98,90,8)+btn('pickBack',-121,324,206,48,'もどる','navy',16)+btn('setC:-1',93,324,420,48,'おまかせ',any,19)+G(165,0,1,closeX(60,'pickBack')),undefined,670);return}
@@ -1100,11 +1100,11 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
  HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */
 function finish(rank){if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
-function resultModal(){const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
+function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
  o.forEach((c,i)=>{const v=Rc.view[c.seat],y=322+48*i;b+=R(44,y,302,42,14,c.seat===Rc.you?OR:WH,`fill-opacity="${c.seat===Rc.you?.2:.06}"`)+(c.seat===Rc.you?R(44,y,3,42,0,OR):'')+T(66,y+27,i+1,17,WH,'middle',{D:1})+avatar(seatFace(c.seat,v.avatar),86,y+5,.27)+T(128,y+27,v.label,14)+T(334,y+27,c.t==null?'走行中':ftime(c.t),13,c.t==null?NL:YE,'end')});
  const y0=336+48*n,y=y0+58,rv=Rc.rv?reveal(y0+2).replace(/class="pop"/g,''):reveal(y0+2);Rc.rv=1;
  if(LS){modal(60,330,G(-153,-222,1,b)+G(160,-206,1,T(195,322,Rc.myRank+'位',46,'#FFCC00','middle',{D:1,s:DK,sw:5}))+G(160,170-y0,1,rv)+G(160,236-y,1,at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):''))
-  +(G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary')),true,660);return}
+  +(G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):''),true,660);return}
  modal(206,y-206+148,T(195,288,Rc.myRank+'位',54,'#FFCC00','middle',{D:1,s:DK,sw:5})+b+rv
  +at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):'')
  +(G0.last==='gp'?btn('gpNext',44,y+62,302,52,'グランプリの成績へ','primary'):btn('toHome',44,y+62,145,52,'ホームへ','navy')+btn('again',201,y+62,145,52,'もう一度','primary')))}
@@ -1177,6 +1177,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/race3d.js"></script>
 <script src="assets/room3d.js"></script>
 <script src="assets/screens.js"></script>
+<script src="assets/gacha.js"></script>
 <script src="assets/hud.js"></script>
 <script src="assets/face.js"></script>
 <script src="assets/depth.js"></script>

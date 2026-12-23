@@ -110,8 +110,12 @@ vec3 natural(float u,float d,float a,float hw,float lf,vec3 t,vec3 t2,vec3 g0,ve
  if(uC==10||uC==5){float w=smoothstep(.55,.78,t2.g*.7+r*.35);z*=1.-.34*w;}
  return z;}
 // 近道。車が何度も通って、草がはげた土の道。cs: 道のまん中からの横の位置。uCut: 入り口、谷の終わり、出口、使うか
-void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3 g1){if(uCut.w<.5)return;vec2 q=vec2(vcs,d);vec3 t=texture(tTar,q*.21).rgb,t2=texture(tTar,q*.043).rgb,t3=texture(tTar,q*.62).rgb;
- float md=step(lf,uCut.x+18.2)*smoothstep(5.6,4.5,abs(vcs)+(g0.g-.5)*1.4),e=abs(vcs)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.);float wd=mix(4.5,5.4,smoothstep(-6.,2.,lf-uCut.z));float k=max(md,smoothstep(wd+.9,wd-1.1,e)*smoothstep(12.8,15.4,a+(g0.g-.5)*2.4+(g1.r-.5)*2.));
+void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3 g1){if(uCut.w<.5)return;
+ // 本道の側。近道へ入る車が落とした土と、道のはしへ寄っていくわだち。uCut: 入り口、土手のまん中の横の位置
+ if(uCut.w>1.5){float q=lf-uCut.x,s=u-uCut.y;if(q<-46.||q>26.||uC==3)return;float si=sign(uCut.y),x=s*si;vec3 n=texture(tTar,vec2(u,d)*.21).rgb,n2=texture(tTar,vec2(u,d)*.075).rgb;float al=smoothstep(-46.,-6.,q)*smoothstep(26.,15.,q);
+  float tr=max(exp(-pow((x+3.6*smoothstep(-10.,-46.,q)-.86)*2.,2.)),exp(-pow((x+3.6*smoothstep(-10.,-46.,q)+.86)*2.,2.)));float ap=smoothstep(-20.,0.,q)*smoothstep(7.4,3.2,abs(x)+(g1.r-.5)*4.)+smoothstep(7.,10.,a)*.55*step(0.,x);
+  float k=smoothstep(.46,.66,(n2.g*.55+g0.g*.35+n.r*.25)*.72+tr*.20+ap*.42-.12)*al;vec3 z=dirtC()*(.62+.42*g1.r+.42*(n.g-.5));if(uC==8)z=vec3(.50,.45,.38)*(.62+.45*g1.r+.4*(n.g-.5));c=mix(c,z,clamp(k*.92,0.,1.));return;} if(lf-uCut.x<-5.+5.*g0.g+3.*(g1.r-.5))discard;vec2 q=vec2(vcs,d);vec3 t=texture(tTar,q*.21).rgb,t2=texture(tTar,q*.043).rgb,t3=texture(tTar,q*.62).rgb;
+ float os=vcs,md=step(lf,uCut.x+18.2)*smoothstep(4.9,3.5,os+(g0.g-.5)*1.8+(g1.r-.5)*1.4)*step(-9.,os),e=abs(vcs)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.);float wd=mix(4.5,5.4,smoothstep(-6.,2.,lf-uCut.z));float k=max(md,smoothstep(wd+.9,wd-1.1,e)*smoothstep(12.8,15.4,a+(g0.g-.5)*2.4+(g1.r-.5)*2.));
 
  // 街の工事中の空き地。石だたみをはがした、じゃりの地面
  if(uC==8){vec3 y=vec3(.52,.47,.40)*(.62+.45*g1.r+.5*(t.g-.5)+.45*(t3.r-.5));c=mix(c,y,smoothstep(12.2,10.2,abs(vcs)+(g0.g-.5)*2.5)*smoothstep(uCut.x+14.,uCut.x+17.,lf)*smoothstep(uCut.z+30.,uCut.z+14.,lf));}
@@ -121,7 +125,7 @@ void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3
  // 落ち葉と花びら
  if(uC==4||uC==6){vec2 s=petal(w.xz,uC==4?4.2:2.9,.60);z=mix(z,uC==4?vec3(.94,.72,.80):mix(vec3(.74,.22,.08),vec3(.88,.55,.13),fract(s.y*17.)),s.x*step(.58,s.y)*.85*(1.-.6*r));}
  // もり上がりのわきと先の、くずれた土
- z*=mix(1.,.80+.35*t3.g,md*smoothstep(2.6,3.4,abs(vcs)));
+ z*=mix(1.,.80+.35*t3.g,md*smoothstep(2.8,3.8,-os));
  c=mix(c,z,k);}
 // 砂浜の波。index.html の Logic.shore と同じ式で、水ぎわが動く
 void beach(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3 g1,out float sea,out float wetS,out float foam){sea=0.;wetS=0.;foam=0.;if(uC!=1||u<-9.)return;for(int i=0;i<4;i++)if(uZ[i].z==8.&&lf>uZ[i].x&&lf<uZ[i].y){float e=smo((lf-uZ[i].x)/46.)*smo((uZ[i].y-lf)/46.),tt=fract((uTk+lf*.5)/240.),s=tt<.34?smo(tt/.34):1.-smo((tt-.34)/.66),b=hw+2.+22.*(1.-e),wob=swg(lf/43.)*1.1+sin(d*.9)*.22+(g0.g-.5)*1.0,sx=b-s*(hw+2.5)+wob,mn=b-(hw+2.5)+wob;
@@ -556,7 +560,7 @@ function frame(v){if(!ok||!W||gl.isContextLost())return;const t=v.t,D=v.camD,L=L
  const sb=B.spr;sb.n=0;
  const drawS=(a,n,fg)=>{const p=P.spr;common(p,t);gl.uniform1f(p.u.uFog,fg);bindT(p,'tA',T.a,0);up(sb);gl.drawElements(gl.TRIANGLES,n*1.5,gl.UNSIGNED_SHORT,a*3)};
  // 道と地面
- gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);common(P.road,t);bindT(P.road,'tTar',T.tar,0);bindT(P.road,'tGr',T.g[crs],1);{const z=new Float32Array(16);ZONE[crs].forEach((q,i)=>z.set(q,i*4));gl.uniform4fv(P.road.u['uZ[0]'],z);const u=P.road.u;if(u['uIce[0]'])gl.uniform4fv(u['uIce[0]'],Logic.ICE.flat());const K=Logic.CUT[crs];if(u.uCut)gl.uniform4f(u.uCut,0,0,0,0);if(u.uTk)gl.uniform1f(u.uTk,(v.tick??t*30)%240)}gl.uniform1f(P.road.u.uLand,0);drawC(W.road);gl.uniform1f(P.road.u.uLand,1);drawC(W.grd);{const K=Logic.CUT[crs];gl.uniform4f(P.road.u.uCut,K.r,K.m,K.e,1);drawC(W.cutg);gl.uniform4f(P.road.u.uCut,0,0,0,0)}FAR_=1150;common(P.rail,t);drawC(W.rail);
+ gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);common(P.road,t);bindT(P.road,'tTar',T.tar,0);bindT(P.road,'tGr',T.g[crs],1);{const z=new Float32Array(16);ZONE[crs].forEach((q,i)=>z.set(q,i*4));gl.uniform4fv(P.road.u['uZ[0]'],z);const u=P.road.u;if(u['uIce[0]'])gl.uniform4fv(u['uIce[0]'],Logic.ICE.flat());const K=Logic.CUT[crs];if(u.uCut)gl.uniform4f(u.uCut,0,0,0,0);if(u.uTk)gl.uniform1f(u.uTk,(v.tick??t*30)%240)}{const K=Logic.CUT[crs];gl.uniform4f(P.road.u.uCut,K.r,Math.sign(K[2])*K.a0,0,2)}gl.uniform1f(P.road.u.uLand,0);drawC(W.road);gl.uniform4f(P.road.u.uCut,0,0,0,0);gl.uniform1f(P.road.u.uLand,1);drawC(W.grd);{const K=Logic.CUT[crs];gl.uniform4f(P.road.u.uCut,K.r,K.m,K.e,1);drawC(W.cutg);gl.uniform4f(P.road.u.uCut,0,0,0,0)}FAR_=1150;common(P.rail,t);drawC(W.rail);
  // 沿道の建物と、動く物
  if(!v.bare){const p=P.prop;common(p,t);gl.uniformMatrix4fv(p.u.MM,false,I16);drawC(W.prop);const FN=[.7,.6,1][LV];if(W.finm.n){gl.bindVertexArray(W.finm.vao);for(const e of W.fin){if(!seen(e[0],e[1],e[2],e[7],e[8]*FN))continue;mat(e[0],e[1],e[2],e[3],0,0,e[4]);gl.uniformMatrix4fv(p.u.MM,false,MM);TRI+=e[6]/3;gl.drawElements(gl.TRIANGLES,e[6],gl.UNSIGNED_INT,e[5]*4)}}gl.bindVertexArray(W.dynm.vao);for(const e of W.dyn){let x=e.x,y=e.y,z=e.z,a=e.a||0,rl=0;if(e.h===-99){y+=Math.sin(t*.9+e.ph)*.12;rl=Math.sin(t*.8+e.ph)*.05;a+=t*.01}else if(e.h===-98||e.h===-97){const d=e.d+((t*e.v)%LAP+LAP)%LAP;if(d>LAP*3+300||Math.abs(d-D)>1500)continue;const o=at(d,e.u);x=o[0];z=o[2];a=o[3]+(e.v<0?Math.PI:0);y=World.lift(d,e.u)+(e.h===-98?6.1:.25)}else if(e.spin)rl=t*e.spin+x%3;else{y+=Math.sin(t*.35+e.ph)*1.6;a+=t*.04}if(!seen(x,y,z,18))continue;mat(x,y,z,a,0,rl,e.k||1);gl.uniformMatrix4fv(p.u.MM,false,MM);const[q,n]=W.dm[e.n];gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,q*4)}
   if(W.dm.can){const l0=Math.floor((D-12)/LAP),[q0,n0]=W.dm.can;for(let l=Math.max(0,l0);l<=l0+1&&l<v.laps;l++)for(const q of things.nuts){const d=q.d+l*LAP,g=d-D;if(g<-2||g>340||v.got(d,q.x))continue;const o=at(d,q.x,.62+.10*Math.sin(t*3+d)+(q.c?Logic.cutY(d,crs):0));mat(o[0],o[1],o[2],o[3]+t*2.2+d*.35,0,.22,clamp((340-g)/90,.02,1));gl.uniformMatrix4fv(p.u.MM,false,MM);gl.drawElements(gl.TRIANGLES,n0,gl.UNSIGNED_INT,q0*4)}}

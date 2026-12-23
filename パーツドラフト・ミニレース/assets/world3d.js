@@ -112,9 +112,11 @@ function cutStrip(){const K=Logic.CUT[ci],G=new Buf(28,30000),sd=Math.sign(K[2])
  const put=(P,q,cs,rows)=>{const n=P[0].length,i0=G.n;for(let j=0;j<P.length;j++)for(let i=0;i<n;i++){const p=P[j][i],a=P[Math.max(0,j-1)][i],b=P[Math.min(P.length-1,j+1)][i],c=P[j][Math.max(0,i-1)],e=P[j][Math.min(n-1,i+1)],ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=e[0]-c[0],by=e[1]-c[1],bz=e[2]-c[2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=127/(Math.hypot(x,y,z)||1)*(y<0?-1:1),o=G.v(),w=o/4;G.f[w]=p[0];G.f[w+1]=p[1];G.f[w+2]=p[2];G.f[w+3]=p[3];G.f[w+4]=p[4];G.f[w+5]=8+Math.abs(p[3])-nom(p[4],Math.abs(p[3]));G.s[o+24]=x*l;G.s[o+25]=y*l;G.s[o+26]=z*l;G.s[o+27]=clamp(p[5]*10,-127,127)}
   for(let j=0;j<P.length-1;j++){for(let i=0;i<n-1;i++){const a=i0+j*n+i;G.t(a,a+1,a+n);G.t(a+n,a+1,a+n+1)}if(j%36===35)G.cut()}G.cut()};
  lapOf(b=>{if(!inT(b+K.r-4)||!inT(b+K[1]+4))return;
-  // 土のもり上がり。上の面は走りの計算と同じ坂で、わきと先はくずれた斜面
-  {const P=[],w=Logic.CR.w,M=lo?[-3,-1.6,-.8,-.1,0,.1,.8,1.6,3]:[-3,-2.2,-1.5,-.9,-.4,-.1,.1,.4,.9,1.5,2.2,3];for(let q=-1.5;q<=18.01;q+=q<0||q>=13.5?.5:1){const l=K.r+q,c=Logic.cutU(clamp(l,K[0],K[1]),ci),h=q<0?-.05:q<=L?q/L*Logic.CR.h:Logic.CR.h*(1-sm((q-L+.15)/3.4))-.10*(q-L),row=[];
-   for(const m of M){const a=Math.abs(m),g=Math.sign(m),e=a<=.4||a<1&&lo?0:lo?(a-.8)/2.2:(a-.9)/2.1,ed=clamp(e,0,1),x=ed>0||a>=.8?g*(w+ed*(.5+1.35*Math.max(0,h)+.35*n2(l/1.7+g*7,b*.01+3))):g*w*Math.min(1,a/(lo?.8:.9)),u=c+x*1,k=ed>0?(1-ed)**1.4:1,o=at(b+l,u);row.push([o[0],o[1]+.025+Math.max(-.06,h)*k-(ed>=1?.12:0)+(ed>0&&ed<1?.10*n2(l*.9,x*2):0),o[2],u,b+l,x*.8])}P.push(row)}put(P)}
+  // 入り口の土手。上の面は走りの計算と同じ坂。道の外がわは、道ばたの草地へ長くなだらかに続き、道の側はくずれた土がうすく広がる
+  {const P=[],w=Logic.CR.w,M=lo?[-9,-6.2,-4.6,-3.4,-1.7,0,1.7,3.4,4.8,6.6,9.4]:[-9,-7.4,-6.2,-5.2,-4.3,-3.4,-1.7,0,1.7,3.4,4.2,5.2,6.4,7.8,9.4];
+   for(let q=-7;q<=18.01;q+=q<-.6?1.6:q<0||q>=13.5?.5:1){const l=K.r+q,c=Math.abs(Logic.cutU(clamp(l,K[0],K[1]),ci)),h=q<0?0:q<=L?q/L*Logic.CR.h:Logic.CR.h*(1-sm((q-L+.15)/3.4))-.10*(q-L),row=[],W=Logic.wall(l,ci)+3.2;
+    for(const m of M){const out=m>0,e=Math.max(0,Math.abs(m)-w),R0=out?5.2:1.1+1.7*Math.max(0,h),n=n2(l/2.3+(out?7:0),m*.5+3),x=out?Math.min(m,W-c):m<-w?-w-Math.min(e/5.6,1)*(R0+.5*n):m,ee=out?Math.max(0,x-w)/R0:Math.min(e/5.6,1),k=ee>=1?0:(1-ee)**(out?1.7:1.35)*(out?1+.5*ee:1),u=sd*(c+x),o=at(b+l,u),edge=m===M[0]||m===M[M.length-1];
+     row.push([o[0],o[1]+(edge||q<-6?-.10:q<0?-.05:.022)+h*k+(ee>0&&ee<1?.14*n*Math.min(1,h):0),o[2],u,b+l,x*.9])}P.push(row)}put(P)}
   const P=[];SRF=true;for(let l=K.r+15;l<=K[1];l+=1){const c=Logic.cutU(l,ci),W=Logic.wall(l,ci)+1.5,row=[];for(let i=0;i<nS;i++){const s=S[i],u=sd*Math.max(W,Math.abs(c)+s),q=b+l,o=at(q,u),x=o[0],z=o[2],y=lift(q,u);row.push([x,y+.03-(i===nS-1||i===0&&Math.abs(c)+s>W?.55:0),z,u,q,Math.abs(u)-Math.abs(c)])}P.push(row)}SRF=false;put(P)});
  return G.end()}
 // 近道が飛びこえる小川。川の底との差で、岸の浅い所がすける

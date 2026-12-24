@@ -55,7 +55,10 @@ const RANKS=[{id:'bronze',n:'ブロンズ',p:0},{id:'silver',n:'シルバー',p:
 // 1位から4位までの増減。上のランクほど、上がりにくく下がりやすい
 const RPT=[[30,10,-5,-15],[25,8,-10,-20],[20,5,-12,-25],[15,0,-15,-30]],NEWC={N:50,R:100,SR:200,SSR:500},RARS=['N','R','SR','SSR'];
 /* 勝ち上がり戦。lv は1回戦、準決勝、決勝のCPUの強さ、c はコース。ごほうびは、はじめて優勝したときだけ */
-const CUPS=[{n:'ルーキー杯',lv:[0,0,1],c:[0,1,5],coin:500},{n:'ストリート杯',lv:[0,1,1],c:[2,7,4],coin:1000},{n:'サーキット杯',lv:[1,1,2],c:[8,3,10],coin:2000,gem:10},{n:'マスター杯',lv:[1,2,2],c:[6,11,9],coin:3000,gem:20},{n:'レジェンド杯',lv:[2,3,3],c:[1,9,3],coin:5000,gem:40}];
+const CUPS=[{n:'ルーキー杯',lv:[0,0,1],c:[0,1,5],coin:500},{n:'ストリート杯',lv:[0,1,1],c:[2,7,4],coin:1000},{n:'ハーベスト杯',lv:[0,1,1],c:[13,24,14],coin:1200},
+ {n:'サーキット杯',lv:[1,1,2],c:[8,3,10],coin:2000,gem:10},{n:'シーサイド杯',lv:[1,1,2],c:[12,25,15],coin:2000,gem:10},{n:'フォレスト杯',lv:[1,1,2],c:[18,27,22],coin:2500,gem:10},
+ {n:'マスター杯',lv:[1,2,2],c:[6,11,9],coin:3000,gem:20},{n:'デザート杯',lv:[1,2,2],c:[17,26,16],coin:3000,gem:20},{n:'フェスタ杯',lv:[2,2,2],c:[19,31,23],coin:3500,gem:20},
+ {n:'ハイランド杯',lv:[2,2,3],c:[21,30,20],coin:4000,gem:30},{n:'メトロ杯',lv:[2,3,3],c:[29,8,28],coin:4500,gem:30},{n:'レジェンド杯',lv:[3,3,3],c:[1,9,3],coin:5000,gem:40}];
 const cupSk=id=>.3+.045*id;
 // 回ごとの組。0 が自分で、いつも最初の組にいる。log は自分の組の着順。ほかの組は、種と強さで決まる
 function cupTree(c){const r=Logic.rng(c.s>>>0),a=[];for(let i=1;i<16;i++)a.splice(Math.floor(r()*(a.length+1)),0,i);a.unshift(0);let g=[0,4,8,12].map(i=>a.slice(i,i+4));const out=[g];
@@ -245,7 +248,7 @@ function drawGp(){const{open,left,g}=gpState(),me=[...gpTable()],mid=g.race>0,fu
  b+=T(195,672,'3レースの合計点で順位が決まります。1位10点、2位6点、3位3点、4位1点',10.5,NL,'middle',{w:800});const tbl=b;b='';
  b+=!open&&!mid?btn('none',16-EX,690,358+2*EX,60,'金曜 10:00 からエントリーできます','ghost',18):full?btn('none',16-EX,690,358+2*EX,60,'今週の出場は終わりました','ghost',18):btn('gpGo',16-EX,690,358+2*EX,60,GPN[g.race]+'を走る','primary',24,Logic.COURSES[gpCourse(g.race)].name+(g.race===0?' ・ 相手はCPUの3人':''));
  if(!full&&(open||mid))b+=Lf(T(20-EX,667,'CPUの強さ',13))+seg(374+EX,646,Logic.LEVELS.map(l=>l.n),S.cpu,'cpu');
- const e=layer('gp');e.innerHTML=svg(bgOf(HC)+(LS?mv(hero,195,104,hx,10)+mv(b,195,690,hx,300,Math.min(.95,(RX-LX-390)/358))+mv(tbl,374,356,RX-4,30,1.02):hero+tbl+b)+backBtn('tab:2'))}
+ const e=layer('gp');e.innerHTML=svg(bgOf(HC)+(LS?mv(hero,195,100,hx,22+OY*.8,.92)+mv(b,195,690,hx,300+OY*1.1,Math.min(.95,(RX-LX-390)/358))+mv(tbl,374,356,RX-4,30+OY,1.02):hero+tbl+b)+backBtn('tab:2'))}
 const GPM=[{k:'me',n:'',a:0},{k:'b2',n:'ミナ',a:2},{k:'b0',n:'ケン',a:0},{k:'b3',n:'ソラ',a:3}];
 function gpTable(){const g=gpState().g,last=g.log[g.log.length-1];return GPM.map(m=>({...m,a:m.k==='me'?myFace():m.a,p:g.log.reduce((a,l)=>a+GPT[l[m.k]],0)})).sort((a,b)=>b.p-a.p||(last?last[a.k]-last[b.k]:0))}
 function gpScore(order){const g=gpState().g,l={};order.forEach((c,i)=>{const v=Rc.view[c.seat];l[c.seat===Rc.you?'me':'b'+v.avatar]=i});g.log.push(l);g.race++;save()}

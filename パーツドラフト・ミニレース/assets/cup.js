@@ -16,7 +16,9 @@ const Cup={
   const q=CUPS[c.k];if(c.k===tn().won){tn().won++;P.coins+=q.coin;P.gems+=q.gem||0;Cup.gift=q}else Cup.gift=null;return q.n+' 優勝'},
  next(){const c=tn().cur;goHome('ladder');const e=c&&cupEnd(c);if(e===0){const q=CUPS[c.k],g=Cup.gift;Cup.gift=null;setTimeout(()=>gotModal('優勝',q.n,'SSR',cupArt(135,316,1),g?`${fmt(g.coin)} コイン${g.gem?` と ${g.gem} ジェム`:''}が届きました`:''),420)}}};
 function drawCup(){const w=tn().won;if(cupK<0)cupK=tn().cur&&cupEnd(tn().cur)===null?tn().cur.k:Math.min(w,CUPS.length-1);const q=CUPS[cupK],c=Cup.cur(),lock=cupK>w;let y=8,b='';
- CUPS.forEach((k,i)=>{const x=16+72.4*i,on=i===cupK,no=i>w;b+=`<g class="round" data-act="cupK:${i}">`+R(x,y,68.4,74,0,on?'#33373C':DK,on?'':'fill-opacity=".78"')+(on?R(x,y,68.4,3,0,YE):'')+`<g opacity="${no?.35:1}">${cupArt(x+15,y+9,.3)}</g>`+(no?icon('ロック',x+24,y+17,.3,WH,DK):i<w?T(x+63,y+19,'済',11,YE,'end'):'')+T(x+34.2,y+64,k.n,10.5,no?NL:WH,'middle',{e:sq(k.n,10.5,64)})+'</g>'});y+=86;
+ // カップの一覧。横に余裕があれば表の左に2列、なければ表の上に2段
+ const wide=LS&&(RX-244-LX)/572>=.95,tw_=wide?86:57,th=wide?46:43;let tabs='';
+ CUPS.forEach((k,i)=>{const x=16+(tw_+3)*(wide?i%2:i%6),yy=y+(th+3)*(wide?i>>1:Math.floor(i/6)),on=i===cupK,no=i>w,s=wide?.19:.17;tabs+=`<g class="round" data-act="cupK:${i}">`+R(x,yy,tw_,th,0,on?'#33373C':DK,on?'':'fill-opacity=".78"')+(on?R(x,yy,tw_,3,0,YE):'')+`<g opacity="${no?.3:1}">${cupArt(x+tw_/2-12*s/.19,yy+5,s)}</g>`+(no?icon('ロック',x+tw_-19,yy+7,.17,'#9BA1A8',DK):i<w?T(x+tw_-5,yy+17,'済',11,YE,'end'):'')+T(x+tw_/2,yy+th-5,k.n,10.5,no?NL:WH,'middle',{e:sq(k.n,10.5,tw_-6)})+'</g>'});b+=tabs;if(!wide)y+=2*(th+3)+2;const b0=b;b='';
  // 勝ち上がり表。4人の組を箱で並べ、右へ進む
  b+=panel(16,y,358,292,0);const t=c?cupTree(c):cupTree({k:cupK,s:7,log:[]}),n=c?c.log.length:0,e=c?cupEnd(c):null,X=[30,150,254],Y=[[34,98,162,226],[66,194],[130]];
  CUPR.forEach((r,i)=>b+=T(X[i]+29,y+22,r,11.5,i===n&&e===null?YE:NL,'middle'));
@@ -28,5 +30,5 @@ function drawCup(){const w=tn().won;if(cupK<0)cupK=tn().cur&&cupEnd(tn().cur)===
  const next=(x,y,W,one)=>{let s=`<clipPath id="cupC">${R(x,y,W,60,0,WH)}</clipPath><g clip-path="url(#cupC)">${img('course'+k,x,y-(W/2-60)/2,W,W/2)}${R(x,y,W,60,0,DK,'fill-opacity=".62"')}</g>`+R(x,y,3,60,0,YE)+T(x+14,y+26,CUPR[r]+'  '+Logic.COURSES[k].name,15.5,WH,'start',{D:1})+T(x+14,y+46,(r===2?'1位で優勝':'2位までに入ると進めます')+' ・ CPUは'+Logic.LEVELS[q.lv[r]].n,11.5,WH,'start',{e:sq((r===2?'1位で優勝':'2位までに入ると進めます')+' ・ CPUは'+Logic.LEVELS[q.lv[r]].n,11.5,W-24)});y+=66;const w2=one?W:(W-4)/2,h=one?37:40;
   ord.forEach((id,i)=>{const X=one?x:x+(w2+4)*(i%2),Y=y+(h+3)*(one?i:i>>1);s+=R(X,Y,w2,h,0,id?DK:'#33373C','fill-opacity=".85"')+(id?'':R(X,Y,3,h,0,YE))+avatar(cupFace(id),X+10,Y+(h-32)/2,.255)+T(X+52,Y+h/2+5,id?cupName(id):'あなた',13.5)+(e===null?'':T(X+w2-11,Y+h/2+5,i+1+'位',13,i>1?NL:YE,'end'))});return s+T(x+W/2,y+(h+3)*(one?4:2)+13,gift,11.5,cupK<w?NL:YE,'middle',{e:sq(gift,11.5,W)})};
  const side=LS?next(RX-226,56+ph,220,true):'';if(!LS){b+=next(16,y,358);y+=190}
- page('ladder','勝ち上がり戦','tab:2',-1,104,y+14,b,T(370+EX,80,`優勝 ${w} / ${CUPS.length}`,12.5,YE,'end'),bgOf(k),side+footBtn(lock?'cupNo':'cupGo',lock?'前のカップで優勝すると開きます':e!==null&&c?(e===0?'もう一度はじめから':'1回戦からやり直す'):n?CUPR[n]+'を走る':'1回戦を走る'))}
+ page('ladder','勝ち上がり戦','tab:2',-1,104,wide?y+2:y+4,b0+G(wide?182:0,0,1,b),T(370+EX,80,`優勝 ${w} / ${CUPS.length}`,12.5,YE,'end'),bgOf(k),side+(lock?btn('cupNo',RX-226,VH-72,220,52,'前のカップで優勝すると開きます','navy',13):footBtn('cupGo',e!==null&&c?(e===0?'もう一度はじめから':'1回戦からやり直す'):n?CUPR[n]+'を走る':'1回戦を走る')),wide?572:390)}
 DRAW.ladder=drawCup;

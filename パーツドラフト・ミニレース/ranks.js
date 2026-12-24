@@ -6,12 +6,15 @@ const MAX=200;   // 走りの版は Logic.VER(コース)。版がちがう記録
 module.exports=({Logic,members})=>{
  const N=Logic.COURSES.length,B=Logic.COURSES.map(()=>new Map()),dirty=new Set(),gone=new Set();let ready=!members.on,to=null;
  const sorted=c=>[...B[c]].sort((a,b)=>a[1].t-b[1].t);
- const put=(c,uid,e)=>{const o=B[c].get(uid);if(o&&o.t<=e.t){if(o.t!==e.t||o.r||!e.r||!lack(uid,c))return false;o.r=e.r;return true}B[c].set(uid,e);let a=sorted(c);if(a.length>MAX){a=a.slice(0,MAX);B[c].clear();for(const[k,v]of a)B[c].set(k,v)}for(const[,v]of a.slice(KEEP))delete v.r;return B[c].has(uid)};
- // 上位なのに、走りがまだ残っていない人(走りを残すようにする前の記録)。端末に、もう一度送ってもらう
- const lack=(uid,c)=>{const e=B[c].get(uid);return!!e&&!e.r&&sorted(c).slice(0,KEEP).some(([k])=>k===uid)};
+ const put=(c,uid,e)=>{const o=B[c].get(uid);if(o&&o.t<=e.t){if(o.t!==e.t)return false;let up=false;if(!o.p&&e.p){o.p=e.p;up=true}if(!o.r&&e.r&&high(uid,c)){o.r=e.r;up=true}return up}B[c].set(uid,e);let a=sorted(c);if(a.length>MAX){a=a.slice(0,MAX);B[c].clear();for(const[k,v]of a)B[c].set(k,v)}for(const[,v]of a.slice(KEEP))delete v.r;return B[c].has(uid)};
+ const high=(uid,c)=>sorted(c).slice(0,KEEP).some(([k])=>k===uid);
+ // 使ったパーツ(p)が残っていない人と、上位なのに走りが残っていない人(どちらも、残すようにする前の記録)。端末に、もう一度送ってもらう
+ const lack=(uid,c)=>{const e=B[c].get(uid);return!!e&&(!e.p||!e.r&&high(uid,c))};
+ // パーツの名前だけ。レア度は一覧に出さないので、入れない
+ const ids=p=>p.map(q=>q[0]);
  const mark=(c,ms=3000)=>{dirty.add(c);if(!to){to=setTimeout(flush,ms);to.unref()}};
  // 保存する前に、今の保存分を読んで合わせる。サーバーが入れかわる間に、もう1台が足した記録を消さないため
- async function merge(){const d=await members.boards(Logic.VER);for(const c in d)if(B[c])for(const{uid,t,name,avatar,r}of d[c])if(!gone.has(uid))put(+c,uid,r?{t,name,avatar,r}:{t,name,avatar})}
+ async function merge(){const d=await members.boards(Logic.VER);for(const c in d)if(B[c])for(const{uid,t,name,avatar,r,p}of d[c])if(!gone.has(uid)){const e={t,name,avatar},q=p||r&&ids(r.p);if(q)e.p=q;if(r)e.r=r;put(+c,uid,e)}}
  async function flush(){clearTimeout(to);to=null;if(!members.on||!ready)return;if(dirty.size)try{await merge()}catch{}for(const c of[...dirty]){dirty.delete(c);const l=sorted(c).map(([uid,e])=>({uid,...e}));if(!await members.board(c,Logic.COURSES[c].name,Logic.VER(c),l))mark(c,30000)}}
  // 保存してある記録を読む。読めるまでは保存しない(空の一覧で消してしまわないため)
  async function load(n=0){try{await merge();ready=true;if(!n)setTimeout(()=>merge().catch(()=>{}),90000).unref();if(dirty.size)mark([...dirty][0],500)}catch(e){console.error('ランキングを読めません',e.message);setTimeout(()=>load(n+1),Math.min(300,5*2**n)*1000).unref()}}
@@ -24,8 +27,8 @@ module.exports=({Logic,members})=>{
   const r=new Logic.Race([{seat:1,bot:false,parts}],c,1);r.inputs=inputs.sort((a,b)=>a.tick-b.tick);const end=Logic.TPS*150;while(!r.done()&&r.tick<end)r.step();return r.cars[0].fin}
  const ok=c=>Number.isInteger(c)&&c>=0&&c<N,place=(uid,c)=>{const l=sorted(c),i=l.findIndex(([k])=>k===uid);return i<0?null:{rank:i+1,n:l.length,t:l[i][1].t}};
  return{
-  post(uid,name,avatar,c,p,list){if(!ok(c))return null;gone.delete(uid);const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar,r:{p:p.map(q=>[q[0],q[1]]),i:list.map(q=>q[1]?[q[0],q[1],q[2]]:[q[0],0])}}))mark(c);return place(uid,c)},
-  top(uid,c){return{list:sorted(c).slice(0,50).map(([k,v])=>({t:v.t,name:v.name,avatar:v.avatar,me:k===uid})),mine:place(uid,c),my:B.map((b,i)=>lack(uid,i)?null:b.get(uid)?.t??null)}},
+  post(uid,name,avatar,c,p,list){if(!ok(c))return null;gone.delete(uid);const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar,p:ids(p),r:{p:p.map(q=>[q[0],q[1]]),i:list.map(q=>q[1]?[q[0],q[1],q[2]]:[q[0],0])}}))mark(c);return place(uid,c)},
+  top(uid,c){return{list:sorted(c).slice(0,50).map(([k,v])=>({t:v.t,name:v.name,avatar:v.avatar,me:k===uid,p:v.p})),mine:place(uid,c),my:B.map((b,i)=>lack(uid,i)?null:b.get(uid)?.t??null)}},
   // 1位の走り。まだ残っていなければ no:1、記録がなければ no:2
   best(c){if(!ok(c))return{no:2};const l=sorted(c)[0];return!l?{no:2}:l[1].r?{t:l[1].t,name:l[1].name,avatar:l[1].avatar,...l[1].r}:{no:1}},
   // 名前や絵を変えたら、載っている記録にもうつす

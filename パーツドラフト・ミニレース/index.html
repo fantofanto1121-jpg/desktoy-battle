@@ -839,13 +839,15 @@ class Room{
    else if(this.seats.length&&this.seats.every(s=>s.ready)){while(this.seats.length<this.maxPlayers)this.addBot();this.state(now);this.after(now,900,t=>this.startRound(1,t))}
   }else if(this.phase==='draft'){
    const slot=SLOTS[this.round-1];
+   // 人がみんな決めたら、CPUも続けてすぐに決める。待つだけの時間を作らない
+   if(this.seats.every(s=>s.bot||s.status==='done')){let k=0;for(const s of this.seats)if(s.bot&&s.status==='picking'){k++;s.botAt=Math.min(s.botAt,Math.max(this.hur||0,now)+260*k)}if(k&&!this.hur)this.hur=now}else this.hur=0;
    for(const s of this.seats)if(s.status==='picking'){const late=now>=this.deadline+250;
     if(this.step==='pick'){if(s.bot&&now>=s.botAt||late)this.take(s,s.bot&&this.R()<LEVELS[this.lv].pick&&bestCard({...s.machine,[slot]:null},slot,s.hand,this.course)||autoPick(s.hand),now)}
     else if(s.bot&&now>=s.botAt){const c=this.R()<LEVELS[this.lv].pick&&bestCard(s.machine,slot,s.hand,this.course);if(c)s.machine={...s.machine,[slot]:c};s.status='done';this.state(now)}
     else if(late){s.status='done';this.send(s,{type:'machine',machine:s.machine},now);this.state(now)}}
    if(this.seats.every(s=>s.status==='done')){
-    if(this.step==='pick')this.after(now,1000,t=>this.startPass(t));
-    else if(this.round<4)this.after(now,800,t=>this.startRound(this.round+1,t));
+    if(this.step==='pick')this.after(now,750,t=>this.startPass(t));
+    else if(this.round<4)this.after(now,650,t=>this.startRound(this.round+1,t));
     else this.after(now,900,t=>this.startRace(t))}
   }else if(this.phase==='result'){if(now-this.resAt>180000)this.closed=true}
   else if(this.phase==='race'&&this.gate){if(now<this.gate&&this.humans().some(s=>s.online&&!s.left&&!s.bot&&!s.ld))return;this.gate=0;this.startAt=now+4600;this.all(this.startMsg(),now)}

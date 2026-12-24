@@ -96,7 +96,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
    const r=rooms.get(String(m.code)),no=!r||r.closed||!r.key||r.key!==m.key?'gone':r.of(pid)||same(r)?'':r.phase!=='lobby'?'busy':r.seats.length>=r.maxPlayers?'full':'';
    if(no)conn.send({type:'error',inv:no,text:'そのルームには入れません',now});else enter(r)}
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
-  else if(m.type==='quickMatch'){const k=[0,1,2,3].includes(m.rank)?m.rank:-1;enter([...rooms.values()].find(r=>r.mode==='match'&&(r.rank??-1)===k&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||(k<0?newRoom('match',4):Object.assign(newRoom('match',4,k),{rank:k,wait:20000})))}   // ランクマッチは、同じランクの部屋だけに入る。いなければ、ランクに合わせた強さのCPUと走る
+  else if(m.type==='quickMatch'){const k=[0,1,2,3].includes(m.rank)?m.rank:-1;enter([...rooms.values()].find(r=>r.mode==='match'&&(r.rank??-1)===k&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||(k<0?Object.assign(newRoom('match',4),{wait:9000}):Object.assign(newRoom('match',4,k),{rank:k,wait:12000})))}   // ランクマッチは、同じランクの部屋だけに入る。いなければ、ランクに合わせた強さのCPUと走る
   else if(me.room){me.room.on(pid,m,now);if(m.type==='leave'||!me.room.of(pid))me.room=null}}});
 setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-Math.max(r.born,r.joinAt||0)>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
 server.listen(PORT,()=>console.log('起動しました  http://localhost:'+PORT));

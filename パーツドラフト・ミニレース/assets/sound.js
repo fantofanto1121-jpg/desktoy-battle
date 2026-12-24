@@ -180,7 +180,7 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
   // 過給と、モーターのうなり
   const tone=ty=>{const s=X.createOscillator(),g=X.createGain();s.type=ty;g.gain.value=0;s.connect(g).connect(m);s.start();en.src.push(s);return{s,g}};if(en.tb)en.tw=tone('sine');if(en.mo)en.mw=tone('triangle');
   // ほかの車。1台に1つ、向きと近さで変える
-  en.riv=Rc.race.cars.filter(q=>q!==c&&!Rc.view[q.seat].ghost).map(q=>{const p=X.createStereoPanner?X.createStereoPanner():X.createGain(),f=X.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;f.connect(p).connect(m);const V=Rc.view[q.seat].parts,e2=V.engine&&V.engine.partId==='eng_v8'?'v8':CAR[(V.body.partId||'').slice(5)]||'i4';const o={q,p,f,l:NO};J.push(()=>{o.l=lp(engB(e2,2,true),0,f)});return o})}
+  en.riv=Rc.race.cars.filter(q=>q.seat!==c.seat&&!Rc.view[q.seat].ghost).map(q=>{const p=X.createStereoPanner?X.createStereoPanner():X.createGain(),f=X.createBiquadFilter();f.type='lowpass';f.frequency.value=1500;f.connect(p).connect(m);const V=Rc.view[q.seat].parts,e2=V.engine&&V.engine.partId==='eng_v8'?'v8':CAR[(V.body.partId||'').slice(5)]||'i4';const o={q,p,f,l:NO};J.push(()=>{o.l=lp(engB(e2,2,true),0,f)});return o})}
  if(en.job.length)en.job.shift()();
  const e=en,T=e.T,set=(p,v,k=.05)=>p.setTargetAtTime(v,t,k),v=c.v,fly=c.air>0,bo=c.boost>0,od=c.od>0,fin=c.fin!==null;
  /* 変速 */
@@ -205,7 +205,7 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
  set(e.am.g.gain,.9*(1-.65*vf),.2);let cr=0;for(const[a,b]of World.stands||[]){const x=L<a?a-L:L>b?L-b:0;cr=Math.max(cr,Math.exp(-x/26))}set(e.crowd.g.gain,(tv<0?.45:.5*cr)+(fin?.35:0),.12);
  const inn=c.cut?World.roof(c.dist)<50:World.inTun(c.dist);e.in=(e.in||0)+((inn?1:0)-(e.in||0))*Math.min(1,dt*8);set(revG.gain,[.05,.03,.16,.05,.04,.03,.05,.07,.12,.08,.07,.04][CI]*(R3.lv<1?0:1)+.55*e.in,.05);
  /* ほかの車。近いほど大きく、すれちがうと音の高さが変わる */
- const me=Rc.view[Rc.you],my=Rc.last?Rc.last[0]:null;for(const o of e.riv){const V=Rc.view[o.q.seat],dd=(V.d??o.q.dist)-(me.d??c.dist),du=Math.abs(V.u-me.u)>500?14:V.u-me.u,r=Math.hypot(dd,du),g=r<90?.42/(1+(r/7)**1.5)*Math.min(1,(90-r)/30):0,cs=(c.v-o.q.v)*Math.sign(dd),k=o.q.v/62;set(o.l.g.gain,g,.06);if(g>.002){let j=1;while(j<7&&o.q.v>TOP[j]*.96)j++;set(o.l.s.playbackRate,cl((o.q.v/TOP[j])*1.85,.35,2)*cl(1+cs/170,.85,1.18),.05);set(o.f.frequency,dd<0?1100:2600,.08);if(o.p.pan)set(o.p.pan,cl(du/Math.max(5,r)*1.1,-1,1),.05)}
+ const me=Rc.view[Rc.you],my=Rc.last?Rc.last[0]:null;for(const o of e.riv){const V=Rc.view[o.q.seat],Q=Rc.cl&&Rc.cl.find(x=>x.seat===o.q.seat)||o.q,dd=(V.d??Q.dist)-(me.d??c.dist),du=Math.abs(V.u-me.u)>500?14:V.u-me.u,r=Math.hypot(dd,du),g=r<90?.42/(1+(r/7)**1.5)*Math.min(1,(90-r)/30):0,cs=(c.v-Q.v)*Math.sign(dd),k=Q.v/62;set(o.l.g.gain,g,.06);if(g>.002){let j=1;while(j<7&&Q.v>TOP[j]*.96)j++;set(o.l.s.playbackRate,cl((Q.v/TOP[j])*1.85,.35,2)*cl(1+cs/170,.85,1.18),.05);set(o.f.frequency,dd<0?1100:2600,.08);if(o.p.pan)set(o.p.pan,cl(du/Math.max(5,r)*1.1,-1,1),.05)}
   if(o.dd!==undefined&&o.dd*dd<0&&Math.abs(c.v-o.q.v)>5&&Math.abs(du)<8)this.play('near',{g:cl(Math.abs(c.v-o.q.v)/30,.2,.7),pan:Math.sign(du)});o.dd=dd}
  // 一般の車とすれちがう風
  for(const q of Rc.carts||[]){const dd=q[1]-(me.d??c.dist),k=q[0],p=(e.cp=e.cp||{})[k];if(p>0&&dd<=0&&Math.abs(q[2]-me.u)<9)this.play('near',{g:cl(1.05-Math.abs(q[2]-me.u)/11,.2,.9)*Math.min(1,v/45),pan:Math.sign(q[2]-me.u)*.9,r:.9+v/300});e.cp[k]=dd}},

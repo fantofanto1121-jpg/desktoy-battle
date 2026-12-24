@@ -150,18 +150,24 @@ function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.fil
  modal(60,h,b+G(170,0,1,closeX(60)),undefined,670)}
 const KD=['boost','steer','dash','mode'];
 /* 試走の一時停止。時計ごと止めるので、タイムも自己ベストの車も進まない。つづけるときは 3 から数えてから動きだす */
-const canHold=()=>cur==='race'&&Rc&&G0.last==='ta'&&!Rc.shown&&!Rc.slow&&myCar().fin===null;
-function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c),q=G0.top,see=G0.see;
+const inRun=()=>cur==='race'&&Rc&&!Rc.shown&&!Rc.slow&&!(Rc.watch&&G0.last!=='ta')&&myCar().fin===null,canHold=()=>inRun()&&(G0.last==='ta'||!!Net.room);
+// ほかの人と走るレースは止められないので、車を走らせたまま窓を出す
+const QUIT=()=>G0.last==='rank'?`コインと経験値はもらえません。ランクは4位と同じ ${rpOf(P.rp)[3]} になります。`:G0.last==='cup'?'カップの成績は残ります。この回を、もう一度はじめから走れます。':G0.last==='gp'?'グランプリの成績は残ります。この回を、もう一度はじめから走れます。':'コインと経験値はもらえません。'+(Net.room?'':'残りはCPUが走ります。');
+function runMenu(){const on=!!Net.room;modal(286,250,T(195,330,on?'一時停止':'レース中',24,WH,'middle',{D:1})+T(195,354,Logic.COURSES[Rc.race.course].name+(on?'':' ・ レースは進んでいます'),13,NL,'middle',{w:800})+btn(on?'taRes':'close',44,382,302,58,'つづける','primary',19)+btn('runQuit',44,456,302,48,'レースをやめる','navy',16))}
+function quitAsk(){modal(286,250,T(195,330,'レースをやめますか',20,WH,'middle',{D:1})+para(195,360,QUIT(),13,300,'#D3D6DA',20,'middle')+btn(Net.room?'taRes':'close',44,452,145,52,'走りつづける','primary',15)+btn('runEnd',201,452,145,52,'やめる','navy',17))}
+function quitGo(){if(!Rc)return;if(G0.last==='rank'){P.rp=Math.max(0,P.rp+rpOf(P.rp)[3]);P.rank=rankOf(P.rp).id;save()}const to={cup:'ladder',gp:'gp'}[G0.last];goHome(CR.live()?'home':to)}
+function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Net.freeze();Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');if(Net.room){runMenu();return}const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c),q=G0.top,see=G0.see;
  modal(262,330,T(195,304,'一時停止',24,WH,'middle',{D:1})+T(195,328,Logic.COURSES[c].name,13,NL,'middle',{w:800})+T(b||q?120:195,362,'いまのタイム',11.5,NL,'middle',{w:800})+T(b||q?120:195,388,ftime(t),23,WH,'middle',{D:1})+(b||q?T(270,362,q&&!q.mine?topW(q)+'のタイム':'自己ベスト',11.5,NL,'middle',{w:800})+T(270,388,ftime(q?q.t:r.t),23,YE,'middle',{D:1}):'')
   +btn('taRes',44,410,302,52,'つづける','primary',19)+btn(see?'reSee':q?'reGo':'taGo',44,474,302,44,see?'最初から見る':'最初から走る','navy',16)+btn(see?'seeEnd':'taBack',44,530,302,44,see?'観戦をやめる':'試走をやめる','navy',16))}
+const openPause=()=>{if(canHold())taPause();else if(inRun())runMenu()};
 function taResume(){const h=Rc&&Rc.hold;if(!h||h.go)return;closeModal();h.go=performance.now();if((Rc.tv||0)<0)h.go-=9e3;if(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)keySteer()}
 // 止まっている間の1コマ。まだ止めておくなら true
 function holdFrame(pn){const h=Rc.hold;if(h.draw&&Rc.last){h.draw=0;const[p,me,tv,f]=Rc.last;drawRace(p,me,0,tv,f);Rc.needle=me.v*6.1;setT('hV',Math.round(me.v*6.1));for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');HUD.tick(me,Rc.rank||1,0);HUD.map(p,pn);setT('hTime',ftime(Math.max(0,tv)/Logic.TPS,1))}Snd.drive(null);
  if(!h.go){if(!$('#modal').classList.contains('on'))taResume();return true}
  const n=3-Math.floor((pn-h.go)/700);if(n>0){if(n!==h.n){h.n=n;setT('hCnt',n);Snd.play('count')}return true}
- setT('hCnt','');Rc.hold=null;if(Rc.tv!==undefined)Rc.startAt=Net.now()-(Rc.tv+Rc.lag)/Logic.TPS*1000;return false}
-document.addEventListener('visibilitychange',()=>{if(document.hidden)taPause();else if(Rc&&Rc.hold)Rc.hold.draw=1});
-addEventListener('keydown',e=>{if(e.repeat||cur!=='race'||!Rc||e.code!=='Escape'&&e.code!=='KeyP')return;if(Rc.hold&&!Rc.hold.go)taResume();else taPause()});
+ setT('hCnt','');Rc.hold=null;if(Net.room)Net.thaw();else if(Rc.tv!==undefined)Rc.startAt=Net.now()-(Rc.tv+Rc.lag)/Logic.TPS*1000;return false}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){taPause();Net.freeze()}else if(Rc&&Rc.hold)Rc.hold.draw=1;else Net.thaw()});
+addEventListener('keydown',e=>{if(e.repeat||cur!=='race'||!Rc||e.code!=='Escape'&&e.code!=='KeyP')return;if(Rc.hold&&!Rc.hold.go)taResume();else openPause()});
 // 1位の走りと走る。走りはサーバーからもらう。一時停止から走りなおすときは、もう受け取った物を使う
 // 1位の走りは、一度とどいたら少しの間おぼえておく。コースを選んで止まったら、押す前に取り寄せておく
 const Top={m:{},w:{},
@@ -207,4 +213,4 @@ function actDepth(k,v){switch(k){
  case'titles':titleModal();return true;case'tSet':P.title=v;save();closeModal();drawGarage();return true;
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
- case'pause':taPause();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBest':S.best=!S.best;save();drawTa();toast(S.best?'自己ベストの車を出します':'自己ベストの車を出しません');return true;case'topGo':taTop(+v);return true;case'topSee':taTop(+v,1);return true;case'reGo':taAgain();return true;case'reSee':taAgain(1);return true;case'seeEnd':{const f=G0.from||'ta';G0.see=0;if(f==='ranking'){goHome();goTab(3)}else goHome('ta');return true}case'taBack':goHome('ta');return true}return false}
+ case'pause':openPause();return true;case'runQuit':quitAsk();return true;case'runEnd':quitGo();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBest':S.best=!S.best;save();drawTa();toast(S.best?'自己ベストの車を出します':'自己ベストの車を出しません');return true;case'topGo':taTop(+v);return true;case'topSee':taTop(+v,1);return true;case'reGo':taAgain();return true;case'reSee':taAgain(1);return true;case'seeEnd':{const f=G0.from||'ta';G0.see=0;if(f==='ranking'){goHome();goTab(3)}else goHome('ta');return true}case'taBack':goHome('ta');return true}return false}

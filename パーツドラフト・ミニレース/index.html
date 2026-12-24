@@ -1030,7 +1030,9 @@ const G0={room:null,you:1,last:null};   // 今いる部屋
 const Net={ws:null,room:null,off:0,seen:false,
  renew(){this.pid='p_'+[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');try{sessionStorage.setItem('mr_pid',this.pid)}catch{}},
  pid:(()=>{try{let p=sessionStorage.getItem('mr_pid');if(!p){p='p_'+[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');sessionStorage.setItem('mr_pid',p)}return p}catch{return'p_local'}})(),
- now(){return Date.now()+(this.room?0:this.off)},
+ now(){return this.room?this.lt():Date.now()+this.off},
+ // 1人で遊ぶレースの時計。一時停止と、ほかの画面へ切りかえている間は止まる。相手のCPUも残り時間も、いっしょに止まる
+ hs:0,hd:0,lt(){return(this.hs||Date.now())-this.hd},freeze(){if(this.room&&!this.hs)this.hs=Date.now()},thaw(){if(this.hs){this.hd+=Date.now()-this.hs;this.hs=0}},
  // つなぎかけのときは、同じ1本を待つ。2本つなぐと、サーバーが片方を切ってしまう
  connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);if(this.cn)return this.cn.then(k=>k||this.connect(ms));
   const p=this.cn=this.open(ms);p.then(()=>this.cn=null);return p},
@@ -1048,11 +1050,11 @@ const Net={ws:null,room:null,off:0,seen:false,
  look(){if(this.room||document.hidden||!this.ws||!(G0.room||CR.live()))return;if(performance.now()-this.at>4000)this.probe();if(G0.room&&G0.room.phase==='lobby'&&!(this.lk=((this.lk||0)+1)%3))this.raw({type:'sync'})},
  // ルームを出る。出たあとに届いた、前のルームの知らせは使わない
  left:null,leave(){const c=!this.room&&G0.room?G0.room.code:undefined;if(c)this.left=c;G0.want=null;this.send({type:'leave',code:c})},
- local(o){this.stop();const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
-  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
+ local(o){this.stop();this.hs=this.hd=0;const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
+  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(this.lt());if(r.closed)clearInterval(this.iv)},33)},
  stop(){clearInterval(this.iv);this.room=null},
  raw(m){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))},
- send(m){if(this.room)this.room.on(this.pid,m,Date.now());else if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
+ send(m){if(this.room)this.room.on(this.pid,m,this.lt());else if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
 
 /* 招待リンク。/?room=番号4けた+合い言葉6文字 で開くと、読み込みと会員登録がすんだあと、その部屋に入る。
    登録やログインで画面を開きなおしても忘れないように、入るまで sessionStorage に置く。合い言葉は、終わった部屋の番号が使い回されても、ちがう部屋に入らないため */
@@ -1331,7 +1333,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(Rc.wait&&!Rc.watch){if(++Rc.wf>4&&pn-Rc.okAt>1000){if(!Rc.okAt)Rc.ok0=pn;Rc.okAt=pn;Net.send({type:'loaded'})}if(Rc.ok0&&!Rc.said&&pn-Rc.ok0>1500){Rc.said=1;toast('みんなの準備を待っています')}}
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
  setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
- if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
+ if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(Math.abs(g)<.05?'':g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
  HUD.map(pos,pn);
  Rc.gauge=me.gauge<Rc.gauge?Math.max(me.gauge,Rc.gauge-dt*9):Math.min(me.gauge,Rc.gauge+dt*4);const full=me.gauge>=4.99;for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');
  if(Rc.full!==full){Rc.full=full;HUD.full(full);if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}

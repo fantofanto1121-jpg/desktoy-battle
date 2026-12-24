@@ -209,7 +209,7 @@ const reveal=(y)=>T(44,y+12,'パーツの正体',12,NL,'start',{w:800})+Logic.SL
 
 Object.assign(DRAW,{goal:drawGoal,ta:drawTa});
 function actDepth(k,v){switch(k){
- case'goal':go('goal');return true;case'mTab':mTab=+v;drawGoal();return true;case'mGet':{const[w,i]=v.split(':');mGet(+w,+i);return true}case'aGet':aGet(v);return true;
+ case'goal':go('goal');return true;case'earn':closeModal();mTab=0;go('goal');return true;case'mTab':mTab=+v;drawGoal();return true;case'mGet':{const[w,i]=v.split(':');mGet(+w,+i);return true}case'aGet':aGet(v);return true;
  case'titles':titleModal();return true;case'tSet':P.title=v;save();closeModal();drawGarage();return true;
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}

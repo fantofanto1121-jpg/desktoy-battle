@@ -234,7 +234,7 @@ async function loadBoard(){loadBoard.w=1;const ok=await Net.connect(9000);if(ok)
 function gpTime(now=Date.now()){const d=new Date(now);d.setHours(10,0,0,0);d.setDate(d.getDate()-(d.getDay()+2)%7);let s=+d,e=s+62*36e5;const open=now>=s&&now<e;if(now>=e){d.setDate(d.getDate()+7);s=+d}const left=open?e-now:s-now,D=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),m=Math.floor(left%36e5/6e4),key=new Date(open?e-62*36e5:s);
  return{open,key:key.getFullYear()+'-'+(key.getMonth()+1)+'-'+key.getDate(),left:D?`${D}日 ${h}時間`:h?`${h}時間 ${m}分`:`${Math.max(1,m)}分`}}
 function gpState(){const t=gpTime();if(!P.gp||P.gp.key!==t.key)P.gp={key:t.key,runs:0,race:0,pts:{},log:[],best:0};return{...t,g:P.gp}}
-const gpText=()=>{const t=gpTime();return t.open?['週末グランプリ 開催中',`残り ${t.left} ・ 上位でSRパーツ獲得`]:['週末グランプリ 開催前',`金曜 10:00 から ・ あと ${t.left}`]};
+const gpText=()=>{if(!P.stat.races)return['はじめてのレースへ','やさしい相手と、4つのパーツを選んで走ります'];const t=gpTime();return t.open?['週末グランプリ 開催中',`残り ${t.left} ・ 上位でSRパーツ獲得`]:['週末グランプリ 開催前',`金曜 10:00 から ・ あと ${t.left}`]};
 const gpCourse=k=>(hashS(gpTime().key)+k)%Logic.COURSES.length;
 const GPN=['予選1','予選2','決勝'],GPT=[10,6,3,1],GPR=[{coin:1500,gem:30,sr:1},{coin:800,sr:1},{coin:500},{coin:200}];
 const cupArt=(x,y,s)=>G(x,y,s,img('i_cup',-4,0,128,128));

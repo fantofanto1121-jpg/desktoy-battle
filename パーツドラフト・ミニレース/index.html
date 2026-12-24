@@ -866,7 +866,7 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT
 /* ---------- 定数と保存データ ---------- */
 const NL='#A9ADB3',OR='#FFCC00',ORD='#C99E00',ORL='#FFCC00',YE='#FFCC00',TE='#C9CDD2',RE='#E0352B',WH='#FFFFFF',INK='#111315',PL='#6CC98F',DK='#0B0D0F';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true,best:true,calm:'off'}};
+const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true,best:true,calm:'off',ad:-1}};
 // 保存の形と印は common/save.js
 // 記録がひとつもなければ、はじめて開いた人。会員になるまで登録画面を出す(common/account.js の first)
 try{if(!['mr_player_k','mr_player_k2','mr_player'].some(k=>localStorage.getItem(k)!==null))localStorage.setItem('mr_first','1')}catch{}
@@ -1079,9 +1079,12 @@ const Inv={now:null,iv:0,wait:false,
 Inv.init();
 const lineBtn=(x,y,w,h,s,fs)=>`<g class="btn" data-act="invLine"><g class="face">`+`<path d="M${x} ${y}h${w}v${h-13}l-13 13H${x}z" fill="#06C755"/>`+T(x+w/2,y+h/2+fs*.36,s,fs,WH,'middle',{D:1})+'</g></g>';
 setInterval(()=>Net.look(),3000);
+// ランダムマッチのCPUの強さ。勝ちが続けば上がり、4位が続けば下がる
+const cpuLv=()=>Math.max(0,Math.min(3,S.ad<0?P.stat.races<3?0:1:Math.floor(S.ad)));
+function cpuAdapt(rank,gap){const v=S.ad<0?cpuLv()+.5:S.ad;S.ad=Math.round(100*Math.max(0,Math.min(3.99,v+(rank===1?gap>2?.6:.34:rank===2?.1:rank===3?-.1:-.34))))/100}
 async function start(mode,o={}){if(Inv.now)Inv.end();G0.want=null;G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}if(mode==='cup'){Cup.race();return}if(o.first){Net.local({mode:'match',botJoin:350,lv:0,course:0});return}const net=await Net.connect(mode==='create'||mode==='join'?6000:3000);if(net)Net.stop();if(mode==='match'||mode==='rank'||Net.left===o.code)Net.left=null;
  if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,lv:S.cpu,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4,lv:S.cpu})}
- if(mode==='match'){if(net)Net.send({type:'quickMatch',cars:myBodies()});else Net.local({mode:'match',botJoin:650})}
+ if(mode==='match'){if(net)Net.send({type:'quickMatch',lv:cpuLv(),cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:cpuLv()})}
  if(mode==='rank'){const k=RANKS.indexOf(rankOf(P.rp));if(net)Net.send({type:'quickMatch',rank:k,cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:k})}
  if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code,cars:myBodies()});else toast('サーバーにつながっていないため、ルームに入れません')}}
 function onMsg(m){if(!Net.room){if((m.type==='roomState'?m.room.code:m.type==='cup'?m.code:0)===Net.left&&Net.left){Net.raw({type:'leave',code:Net.left});return}if(/^(deal|pass|raceStart|result)$/.test(m.type)&&!G0.room&&!CR.live())return}switch(m.type){
@@ -1446,7 +1449,7 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
  // 文字
  HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */
-function finish(rank){if(Rc.watch){if(G0.last==='ta')taSeen();else CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
+function finish(rank){if(Rc.watch){if(G0.last==='ta')taSeen();else CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(G0.last==='match'){const o=Rc.race.order(),a=o[0].fin,b=o[1]&&o[1].fin;cpuAdapt(rank,a!=null&&b!=null?b-a:0)}if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
 function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
  o.forEach((c,i)=>{const v=Rc.view[c.seat],y=322+48*i;b+=R(44,y,302,42,14,c.seat===Rc.you?OR:WH,`fill-opacity="${c.seat===Rc.you?.2:.06}"`)+(c.seat===Rc.you?R(44,y,3,42,0,OR):'')+T(66,y+27,i+1,17,WH,'middle',{D:1})+avatar(seatFace(c.seat,v.avatar),86,y+5,.27)+T(128,y+27,v.label,14)+T(334,y+27,c.t==null?'走行中':ftime(c.t),13,c.t==null?NL:YE,'end')});
  const y0=336+48*n,y=y0+58,rv=Rc.rv?reveal(y0+2).replace(/class="pop"/g,''):reveal(y0+2);Rc.rv=1;

@@ -59,16 +59,19 @@ const HUD=(()=>{
  const JF="'Noto Sans JP',sans-serif",F=(z,s)=>/[^\x20-\x7e]/.test(s)?`900 ${z}px 'Barlow Condensed',${JF}`:`italic 800 ${z*1.22}px 'Barlow Condensed',${JF}`;
  // かたむけた字。日本語だけ横へたおす
  const text=(c,s,x,y,z,fill,sw=4,max=330)=>{const j=/[^\x20-\x7e]/.test(s);c.save();c.translate(x,y);if(j)c.transform(1,0,-.18,1,0,0);c.textAlign='center';c.lineJoin='round';c.font=F(z,s);const w=c.measureText(s).width;if(w>max)c.scale(max/w,1);if(sw){c.strokeStyle='rgba(0,0,0,.36)';c.lineWidth=sw;c.strokeText(s,0,z*.36)}c.fillStyle=fill;c.fillText(s,0,z*.36);c.restore();return Math.min(w,max)};
- function pops(c,dt){Rc.pop=Rc.pop.filter(p=>(p.t+=dt)<(p.big?1.5:1.05));const p=Rc.pop[Rc.pop.length-1];if(!p)return;const end=p.big?1.5:1.05,z=p.big?42:32,e=1-(1-cl(p.t/.16,0,1))**3,o=cl((p.t-end+.18)/.18,0,1);
+ // 出ている文字の場所。重なる名札は、文字が消えるまで引っこめる
+ let popR=null;
+ const at=(c,x,y)=>{const m=c.getTransform();return[m.a*x+m.c*y+m.e,m.b*x+m.d*y+m.f]};
+ function pops(c,dt){popR=null;Rc.pop=Rc.pop.filter(p=>(p.t+=dt)<(p.big?1.5:1.05));const p=Rc.pop[Rc.pop.length-1];if(!p)return;const end=p.big?1.5:1.05,z=p.big?42:32,e=1-(1-cl(p.t/.16,0,1))**3,o=cl((p.t-end+.18)/.18,0,1);
   c.save();c.globalAlpha=e*(1-o);const x=195+(1-e)*60-o*40,y=112;const w=text(c,p.s,x,y,z,p.color===NL?DIM:p.color,5,300);
-  c.fillStyle=p.color===WH?YE:p.color;c.fillRect(x-w/2-6,y+z*.60,w*e,3);if(p.sub)text(c,p.sub,x-6,y+z*.60+17,16.5,WH,3.5,300);c.restore()}
+  c.fillStyle=p.color===WH?YE:p.color;c.fillRect(x-w/2-6,y+z*.60,w*e,3);if(p.sub)text(c,p.sub,x-6,y+z*.60+17,16.5,WH,3.5,300);if(o<.5)popR=[...at(c,x-w/2-8,y-z*.5),...at(c,x+w/2+8,y+z*.60+(p.sub?26:5))];c.restore()}
  // 合図。赤い灯が1つずつつき、GO で緑になる
  function count(c,tv){const s=tv/Logic.TPS;if(s<=-3||s>=1)return;const n=Math.floor(s+3),p=s+3-n,k=p<.18?1.35-.35*(1-(1-p/.18)**3):1,a=p>.8?(1-p)/.2:1,go=n===3;
   c.save();c.globalAlpha=go?a:1;c.fillStyle='rgba(11,13,15,.80)';c.fillRect(195-78,72,156,42);for(let i=0;i<3;i++){c.beginPath();c.arc(195+(i-1)*46,93,14,0,7);c.fillStyle=go?'#35C46A':i<=n?RED:'#33373C';c.fill()}c.restore();
   c.save();c.globalAlpha=cl(a,0,1);c.translate(195,176);c.scale(k,k);text(c,go?'GO!':String(3-n),0,0,go?92:96,go?YE:WH,7);c.restore();
   if(s<0&&!Rc.dashed){const e=1-p;c.save();c.globalAlpha=.9*p;c.strokeStyle=n===2?YE:WH;c.lineWidth=3;c.beginPath();c.arc(bx(),by(),76+e*70,0,7);c.stroke();c.restore()}}
  // 名札。順位と名前だけの小さな札。左のはしの色が、地図の点の色
- function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.globalAlpha=a*.94;c.translate(x,y);c.scale(w,w);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-27,4,20);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
+ function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.translate(x,y);c.scale(w,w);{const[p0,q0]=at(c,L0,-27),[p1,q1]=at(c,L0+W,-2),h=popR&&p1>popR[0]&&p0<popR[2]&&q1>popR[1]&&q0<popR[3];v.th=(v.th||0)+((h?1:0)-(v.th||0))*.25}c.globalAlpha=a*.94*(1-v.th);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-27,4,20);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
   let tx=L0+10;c.textAlign='left';if(!v.ghost){c.font=`italic 800 18px 'Barlow Condensed',${JF}`;c.fillStyle=rank===1?YE:WH;c.fillText(rank,tx,-11);tx+=14}c.font=`700 ${z}px ${JF}`;c.fillStyle=WH;c.fillText(v.label,tx,-12);c.restore()}
  const tagW=v=>tw(v.label,13.5)+(v.ghost?30:44);
  // うしろの車。画面の下のはしに、近づいてくる側を矢じりで示す

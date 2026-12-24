@@ -389,7 +389,7 @@ void main(){vec2 q=uq.xy;float t=uq.z;vec4 c;
  o=vec4(fog(c.rgb,w)*c.a,c.a);}`],
 // 立体(車、台、作業車など)
 mesh:[`in vec3 p;in vec2 ma;in vec3 n;in vec3 c;uniform mat4 VP,MM;uniform float uS;uniform vec3 uK;out vec3 w,N,C,L;out float ao;flat out int mt;void main(){L=p*uS;if(uK.z>0.){float r=length(L.yz);L.yz*=(.38-(.38-r)*uK.x)/r;L.x*=uK.y;}vec4 a=MM*vec4(L,1.);w=a.xyz;N=mat3(MM)*n;C=c;ao=ma.y;mt=int(ma.x+.5);gl_Position=VP*a;}`,
-FOG+`in vec3 w,N,C,L;in float ao;flat in int mt;out vec4 o;uniform vec3 uTop,uSide,uPaint;uniform float uAl,uBr,uShade,uMet,uGl,uEv,uDk;uniform sampler2D tM;
+FOG+`in vec3 w,N,C,L;in float ao;flat in int mt;out vec4 o;uniform vec3 uTop,uSide,uPaint;uniform float uAl,uBr,uShade,uMet,uGl,uEv,uDk;uniform sampler2D tM;uniform mat4 MM;uniform vec3 uK;
 // まわりの景色のうつりこみ。空、雲のすじ、遠くの木立、地面
 vec3 env(vec3 r){float y=r.y,a=atan(r.x,r.z);vec3 s=mix(uHor*1.05,uTop*1.02,smoothstep(.02,.80,y));s+=vec3(1.,.97,.92)*smoothstep(.22,.34,y+.05*sin(a*3.+1.))*smoothstep(.62,.46,y+.05*sin(a*2.))*.42;s+=uSun*.35*pow(max(0.,dot(r,uSunD)),8.);
  float tr=.045+.030*sin(a*5.)+.018*sin(a*13.+1.)+.010*sin(a*31.);vec3 t=uSide*.26+uHor*.10;vec3 g=mix(uHor*.55,mix(uSide*.34,vec3(.15,.16,.19),.6),smoothstep(0.,-.30,y));
@@ -418,6 +418,16 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w),gn=normalize(cross(dFdx(w),d
  else if(mt==1){c=vec3(.05,.053,.062)*(amb*A+uSun*sun)+env(R)*(.02+.18*fr)*A*A;}
  else if(mt==13){c=C*(amb*A+uSun*sun);}
  else{c=C*(amb*A*.95+uSun*sun*.95)+env(R)*(.02+.16*fr)*A;}
+ // 車の裏側。ひっくり返ったときに見える、床板のリブ、変速機、推進軸、排気管とマフラー、燃料タンク、車軸
+ if(uK.z<=0.&&mt!=2&&mt!=4&&L.y<.62&&dot(gn,normalize(MM[1].xyz))<-.75){float x=L.x,z=L.z,ax=abs(x),e=fwidth(x)+fwidth(z)+.004,nz=textureLod(tN,L.xz*.9,0.).r;vec3 k=vec3(.062,.064,.070)*(.75+.5*nz);
+  k*=1.-.35*smoothstep(e,0.,abs(fract(z*2.6)-.5)-.40)*step(.24,ax);k*=1.-.45*smoothstep(.05+e,.05,abs(ax-.62));
+  float dv=smoothstep(.055+e,.055,ax)*step(-1.15,z)*step(z,.35);k=mix(k,vec3(.20,.20,.21)*(1.2-ax*14.),dv);
+  float gb=smoothstep(e,-e,max(ax-.20,abs(z-.72)-.42));k=mix(k,vec3(.24,.245,.25)*(.7+.5*nz)*(1.-.4*step(.8,fract(z*9.))),gb);
+  float ex=smoothstep(.045+e,.045,abs(x-.33))*step(-1.75,z)*step(z,.9);k=mix(k,vec3(.30,.27,.24)*(1.25-abs(x-.33)*16.),ex);
+  float mf=smoothstep(e,-e,max(abs(x-.33)-.17,abs(z+1.62)-.26));k=mix(k,vec3(.34,.33,.32)*(1.15-abs(x-.33)*3.4),mf);
+  float ta=smoothstep(e,-e,max(abs(x+.34)-.24,abs(z+.95)-.34));k=mix(k,vec3(.13,.135,.14)*(.8+.4*nz),ta);
+  float al=smoothstep(.05+e,.05,min(abs(z-1.28),abs(z+1.28)))*step(ax,.80);k=mix(k,vec3(.16,.16,.165),al);
+  k=mix(k,vec3(.20,.14,.09),smoothstep(.55,.75,nz)*.35);c=k*(amb*1.35+uSun*nl*uShade)+soft(R)*.03;}
  if(uDk>0.){vec3 s=vec3(.004,.005,.007)+uHor*(.012+.30*pow(1.-nv,4.)*A*smoothstep(-.2,.6,n.y));if(mt==6)s=vec3(2.6,2.5,2.2);if(mt==4)s=vec3(1.5,.05,.03);c=mix(c,s,uDk);}
  o=vec4(fog(c,w),1.)*uAl;}`],
 // 車をのせる台。uN は台の種類

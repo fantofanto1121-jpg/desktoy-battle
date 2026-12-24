@@ -116,6 +116,9 @@ const ONE={
  pass(){const a=A(.7);bell(a,0,659,.8,.12);bell(a,.075,880,1,.22);return peak(a,.36)},
  perfect(){const a=A(1.2);bell(a,0,784,.8,.2);bell(a,.06,988,.8,.24);bell(a,.12,1319,.9,.36);ring(a,0,[[130,.05,.6]]);return peak(a,.42)},
  goal(){const a=A(2.4);[[0,392],[.13,523],[.26,659],[.39,784]].forEach(([t,f])=>{bell(a,t,f,.8,.35);bell(a,t,f/2,.5,.4)});[523,659,784,1047].forEach(f=>bell(a,.62,f,.7,.7));ring(a,.62,[[65,.14,1.6]]);return peak(a,.55)},
+ // 1位でゴール。goal より長く、上がりきって終わる。fin は、ほかの順位の短い合図
+ win(){const a=A(3.2);[[0,523],[.12,523],[.24,523],[.36,659],[.60,587],[.74,784]].forEach(([t,f])=>{bell(a,t,f,.8,.30);bell(a,t,f/2,.55,.36);bell(a,t,f*1.5,.25,.2)});[523,659,784,1047,1319].forEach((f,i)=>bell(a,1.0+i*.018,f,.66,.95));bell(a,1.0,131,.9,.9);ring(a,.36,[[70,.10,1.1]]);ring(a,1.0,[[62,.18,2]]);mix(a,env(fil(noise(1.4),'hp',5200),t=>(1-Math.exp(-t/.004))*Math.exp(-t/.30)),.45,1.0);return peak(a,.58)},
+ fin(){const a=A(1.5);bell(a,0,392,.8,.28);bell(a,.15,523,.9,.55);bell(a,.15,330,.5,.5);ring(a,.15,[[65,.10,1]]);return peak(a,.46)},
  cheer(){const c=LOOP.crowd();const a=c.slice(0,3.3*SR|0);return peak(env(a,t=>Math.min(1,t/.35)*Math.min(1,Math.max(0,3.3-t)/1.8)),.5)}};
 const oneB=n=>buf[n]||(buf[n]=toB(ONE[n]()));
 /* ---------- 曲 ---------- */
@@ -158,16 +161,16 @@ init(){if(!X){const C=window.AudioContext||window.webkitAudioContext;if(!C)retur
   const n=Math.round(X.sampleRate*1.1),ir=X.createBuffer(2,n,X.sampleRate);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let l=0;for(let i=0;i<n;i++){const t=i/X.sampleRate;l+=(rnd()-l)*(.55*Math.exp(-t*2.2)+.08);d[i]=l*Math.exp(-t/.26)*(t<.012?.2:1)}for(const[t,g]of[[.013,.8],[.021,-.6],[.034,.5],[.047,-.4]])d[Math.round((t+q*.0017)*X.sampleRate)]+=g}rev=X.createConvolver();rev.buffer=ir;revG=X.createGain();revG.gain.value=0;revG.connect(rev).connect(out);sfx.connect(revG);
   this.vol();document.addEventListener('visibilitychange',()=>{if(document.hidden)X.suspend().catch(()=>{});else X.resume().catch(()=>{})});
   // 使う音を、すき間の時間に少しずつ作っておく
-  const q=['crowd','roar','wind','road','squeal'].map(n=>()=>loopB(n)).concat(['tap','card','decide','count','go','boost','land','bump','smash','near','jump','nut','turbo1','turbo2','turbo3','pass','perfect','full','od','pad','splash','trick','skid','blow','pop','shift','goal','cheer'].map(n=>()=>oneB(n)),['road','gravel','snow','stone','ice','wet','wind','squeal','roar','shake','crowd'].map(n=>()=>loopB(n)));const k=()=>{const f=q.shift();if(!f)return;if(cur!=='race')f();else q.push(f);setTimeout(k,cur==='race'?900:45)};setTimeout(k,500);
+  const q=['crowd','roar','wind','road','squeal'].map(n=>()=>loopB(n)).concat(['tap','card','decide','count','go','boost','land','bump','smash','near','jump','nut','turbo1','turbo2','turbo3','pass','perfect','full','od','pad','splash','trick','skid','blow','pop','shift','goal','win','fin','cheer'].map(n=>()=>oneB(n)),['road','gravel','snow','stone','ice','wet','wind','squeal','roar','shake','crowd'].map(n=>()=>loopB(n)));const k=()=>{const f=q.shift();if(!f)return;if(cur!=='race')f();else q.push(f);setTimeout(k,cur==='race'?900:45)};setTimeout(k,500);
   const w=cur;cur=null;this.bgm(w)}
  if(X.state!=='running')X.resume().catch(()=>{})},
 vol(){if(X){mus.gain.setTargetAtTime(S.bgm*.85,X.currentTime,.03);sfx.gain.setTargetAtTime(S.se*1.15,X.currentTime,.03)}if(this.el)this.el.volume=S.bgm},
 play(n,o={}){const F=FILES[n];if(F){const a=new Audio(F);a.volume=S.se;a.play().catch(()=>{});return}if(!X||!ONE[n]||X.state==='closed')return;const t=X.currentTime+(o.t||0),s=X.createBufferSource(),v=X.createGain();s.buffer=oneB(n);let r=o.r||1;
-  if(n==='nut'){const k=this.nk=t-(this.nt0||0)<.7?Math.min(11,(this.nk||0)+1):0;this.nt0=t;r=2**([0,2,4,5,7,9,11,12,14,16,17,19][k]/24)}else if(!/^(tap|count|go|decide|perfect|pass|full|goal)$/.test(n))r*=.95+Math.random()*.10;
+  if(n==='nut'){const k=this.nk=t-(this.nt0||0)<.7?Math.min(11,(this.nk||0)+1):0;this.nt0=t;r=2**([0,2,4,5,7,9,11,12,14,16,17,19][k]/24)}else if(!/^(tap|count|go|decide|perfect|pass|full|goal|win|fin)$/.test(n))r*=.95+Math.random()*.10;
   s.playbackRate.value=r;v.gain.value=(o.g??1)*({boost:.65,od:.8}[n]||1);if(o.lp){const f=X.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;s.connect(f).connect(v)}else s.connect(v);
   if(o.pan!==undefined&&X.createStereoPanner){const p=X.createStereoPanner();p.pan.setValueAtTime(cl(o.pan,-1,1)*.25,t);p.pan.linearRampToValueAtTime(cl(o.pan,-1,1),t+.3);v.connect(p).connect(sfx)}else v.connect(sfx);s.start(t);
   // 大きな音のときは、曲を一瞬だけ下げる
-  const d={smash:.35,od:.5,land:.75,boost:.7,goal:.6}[n];if(d){const g=this.dk.gain;g.cancelScheduledValues(t);g.setTargetAtTime(d,t,.015);g.setTargetAtTime(1,t+.22,.28)}
+  const d={smash:.35,od:.5,land:.75,boost:.7,goal:.6,win:.35,fin:.7}[n];if(d){const g=this.dk.gain;g.cancelScheduledValues(t);g.setTargetAtTime(d,t,.015);g.setTargetAtTime(1,t+.22,.28)}
   if(n==='goal')this.play('cheer',{t:.15,g:.9})},
 /* 走っている間、ずっと鳴る音。c 自分の車、tv 時間 */
 drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=null;e.m.gain.setTargetAtTime(0,t,.07);revG.gain.setTargetAtTime(0,t,.1);setTimeout(()=>{for(const s of e.src)try{s.stop()}catch(x){}e.m.disconnect()},600)}return}

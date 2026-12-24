@@ -1348,7 +1348,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`translate(${(Rc.knobS*.57).toFixed(1)} 0)`));
  const sec=Math.ceil(-tv/Logic.TPS);if(tv>-91&&sec!==Rc.sec){Rc.sec=sec;if(sec>=1&&sec<=3)Snd.play('count');if(sec===0&&tv<30)Snd.play('go')}
  tips(me,tv,pn);Snd.drive(me,tv);
- if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;Snd.play('goal');vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
+ if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;if(G0.last==='ta')Snd.play('goal');else{Snd.play(rank===1?'win':rank<4?'goal':'fin');if(rank===1)Snd.play('cheer',{t:.3})}vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
  if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}
  // 重いときは細かさを下げる
  if(dt<.1)Rc.fps.push(dt);if(Rc.fps.length>=45){const a=Rc.fps.reduce((a,x)=>a+x,0)/45;Rc.fps=[];tune(a*1000,19.5)}}

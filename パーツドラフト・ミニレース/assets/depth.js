@@ -107,8 +107,11 @@ if(!P.taP||!Logic.SLOTS.every(s=>P.taP[s]&&Logic.BY[P.taP[s][0]]))P.taP={body:['
 const mapArt=(i,x,y,s,w=5)=>G(x,y,s,L(MAPS[i],'#0B0D0F',w+3)+L(MAPS[i],WH,w*.5));
 const mudOf=i=>i===3?['雪だまり','#DCE8F5']:i===9?['溶岩','#F2703A']:['ぬかるみ','#8A6238'];
 const segBar=(i,x,y,w)=>{let p=x,s='';for(const g of Logic.COURSES[i].segments){const q=w*g.length/Logic.LAP;s+=R(p.toFixed(1),y,(q+.4).toFixed(1),10,0,{curve:'#E0705A',mud:mudOf(i)[1],jump:'#9AA3B8',boostPad:'#F2B93C'}[g.type]||'#6A7077');p+=q}return`<clipPath id="sb${i}${Math.round(x)}${Math.round(y)}">${R(x,y,w,10,5,WH)}</clipPath><g clip-path="url(#sb${i}${Math.round(x)}${Math.round(y)})">${s}</g>`};
-// 走り方が変わる前の記録(v が 5 でない物)は使わない。m は、ごほうびを受け取ったメダルの数
-const taRec=(c=P.taC)=>{const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m||0:0}},taMed=c=>{const r=taRec(c);return r.t?MEDT[c].filter(t=>r.t<=t).length:0};
+// 版の印(v)が消えた記録は、残してある操作で走りを計算しなおし、同じタイムになれば今の記録として使う。ならなければ前の記録(v:5)
+function taFix(c){const r=P.ta[c];if(!r||!r.t||r.v||!r.p)return;let t=0;try{const q=new Logic.Race([{seat:1,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(r.p[s])]))}],c,1);q.inputs=(r.i||[]).map(([t,k,v])=>({seat:1,tick:t,kind:KD[k],...(k?{val:v}:{})}));while(!q.done()&&q.tick<Logic.TPS*150)q.step();t=q.cars[0].fin}catch{}r.v=Math.abs(t-r.t)<.005?Logic.VER(c):5}
+setTimeout(function f(c=0){if(c>=Logic.COURSES.length)return;if(cur!=='race')taFix(c);setTimeout(f,40,c+1)},1500);
+// 走り方が変わる前の記録(v がちがう物)のタイムは使わない。m は、取ったメダルの数。タイムが使えなくなっても、メダルは残す
+const taRec=(c=P.taC)=>{taFix(c);const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m||0:0}},taMed=c=>{const r=taRec(c);return Math.max(r.m||0,r.t?MEDT[c].filter(t=>r.t<=t).length:0)};
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
 // コースの一覧だけを上下に送る。下の走るマシンと走る力、右の記録と走るボタンは、いつも見えている。

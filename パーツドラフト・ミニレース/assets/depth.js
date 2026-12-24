@@ -214,11 +214,36 @@ function actDepth(k,v){switch(k){
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
  case'pause':openPause();return true;case'runQuit':quitAsk();return true;case'runEnd':quitGo();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBest':S.best=!S.best;save();drawTa();toast(S.best?'自己ベストの車を出します':'自己ベストの車を出しません');return true;case'topGo':taTop(+v);return true;case'topSee':taTop(+v,1);return true;case'reGo':taAgain();return true;case'reSee':taAgain(1);return true;case'seeEnd':{const f=G0.from||'ta';G0.see=0;if(f==='ranking'){goHome();goTab(3)}else goHome('ta');return true}case'taBack':goHome('ta');return true}return false}
-/* ゲームコントローラー。左スティックか十字キーでハンドル、A か右トリガーでブースト、メニューボタンで一時停止。結果画面では A で次へ進む */
-{let on=0,was={},st=0;const E=(p,i)=>{const b=p.buttons[i],v=!!b&&(b.pressed||b.value>.5),e=v&&!was[i];was[i]=v;return e};
+/* 画面の中を、キーボードの矢印とコントローラーで動く。黄色い枠が、いま選んでいるボタン。決定は Enter か A、もどるは Esc か B */
+const Pick={on:0,a:'',r:null,el:null,box:null,
+ live(){return cur&&(cur!=='race'||Rc&&Rc.shown||$('#modal').classList.contains('on'))&&!ask.on&&!document.querySelector('#mem,#face')&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName)},
+ // 見えている大きさ。切り抜いた絵は、はみ出した分まで数えられてしまうので、四角だけで測る
+ rc(e){if(!e.querySelector('[clip-path]'))return e.getBoundingClientRect();let l=1e9,t=1e9,r=-1e9,b=-1e9;for(const q of e.querySelectorAll('rect')){if(q.closest('clipPath,defs'))continue;const c=q.getBoundingClientRect();if(!c.width)continue;l=Math.min(l,c.left);t=Math.min(t,c.top);r=Math.max(r,c.right);b=Math.max(b,c.bottom)}return r>l?{left:l,top:t,right:r,bottom:b,width:r-l,height:b-t}:e.getBoundingClientRect()},
+ // 押せるボタンだけを集める。ほかの物の下にかくれているボタンは入れない。たてに動く所は、画面の外の分も入れる
+ list(){const W=innerWidth,H=innerHeight,ok=new Map(),seen=c=>{if(!ok.has(c)){const r=c.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);ok.set(c,!!t&&c.contains(t))}return ok.get(c)};
+  return[...document.querySelectorAll('[data-act]')].filter(e=>!/^(none|boost)/.test(e.dataset.act)).map(e=>({e,r:this.rc(e)})).filter(({e,r})=>{if(r.width<8||r.height<8||e.dataset.spin)return false;const x=r.left+r.width/2,y=r.top+r.height/2;if(x>0&&x<W&&y>0&&y<H&&[[0,0],[.3,.3],[-.3,-.3]].some(([a,b])=>hitAt(x+a*r.width,y+b*r.height)===e))return true;const c=e.closest('.scroll');return!!c&&x>0&&x<W&&seen(c)&&(()=>{const q=c.getBoundingClientRect();return y<q.top+20||y>q.bottom-20})()})},
+ set(o){this.on=1;this.el=o.e;this.a=o.e.dataset.act;const c=o.e.closest('.scroll');if(c){const q=c.getBoundingClientRect(),r=o.r;if(r.top<q.top+8||r.bottom>q.bottom-12)c.scrollTop+=(r.top+r.height/2-q.top-q.height/2)*(c.clientHeight/q.height||1)}this.r=this.rc(o.e);if(!this.box){this.box=document.createElement('div');this.box.style.cssText='position:fixed;z-index:90;pointer-events:none;border:3px solid #FFCC00;box-shadow:0 0 0 2px rgba(11,13,15,.75);box-sizing:border-box';document.body.append(this.box)}this.box.style.display='block';if(!this.raf)this.raf=requestAnimationFrame(()=>this.follow())},
+ follow(){this.raf=0;if(!this.on)return;if(!this.live()){this.box.style.display='none';this.raf=requestAnimationFrame(()=>this.follow());return}
+  if(!this.el||!this.el.isConnected||!this.el.getBoundingClientRect().width){const n=performance.now();if(n-(this.t||0)>90){this.t=n;const l=this.list(),s=l.find(o=>o.e.dataset.act===this.a)||this.first(l);if(s)this.set(s);else this.box.style.display='none'}}
+  else{const r=this.r=this.rc(this.el),b=this.box.style;b.display='block';b.left=r.left-5+'px';b.top=r.top-5+'px';b.width=r.width+10+'px';b.height=r.height+10+'px'}
+  if(!this.raf)this.raf=requestAnimationFrame(()=>this.follow())},
+ first(l){const h=cur==='home'&&l.find(o=>o.e.dataset.act===(P.stat.races?'match':'first')&&!o.e.closest('#mp'));if(h&&!$('#modal').classList.contains('on'))return h;const k=cur==='draft'&&l.find(o=>/^card/.test(o.e.dataset.act));if(k)return k;const b=l.filter(o=>o.e.classList.contains('btn')&&!o.e.classList.contains('off')),A=o=>o.r.width*o.r.height;return(b.length?b:l).sort((p,q)=>A(q)-A(p))[0]},
+ off(){this.on=0;if(this.box)this.box.style.display='none'},
+ move(x,y){if(!this.live())return;const l=this.list(),c=this.on&&l.find(o=>o.e===this.el);if(!c){const f=this.first(l);if(f){this.set(f);Snd.play('tap',{g:.5})}return}
+  const a=c.r,mx=a.left+a.width/2,my=a.top+a.height/2;let best=null,bs=1e9;for(const o of l){if(o===c)continue;const r=o.r,dx=r.left+r.width/2-mx,dy=r.top+r.height/2-my,f=dx*x+dy*y;if(f<4)continue;
+   const gap=x?Math.max(0,Math.max(r.top-a.bottom,a.top-r.bottom)):Math.max(0,Math.max(r.left-a.right,a.left-r.right)),ed=x?(x>0?r.left-a.right:a.left-r.right):(y>0?r.top-a.bottom:a.top-r.bottom);if(ed<-Math.min(x?r.width:r.height,x?a.width:a.height)*.6)continue;const s=Math.max(0,ed)+gap*3+Math.abs(x?dy:dx)*.35;if(s<bs){bs=s;best=o}}
+  if(best){this.set(best);Snd.play('tap',{g:.5})}},
+ ok(){if(!this.live())return;const l=this.list(),c=this.on&&l.find(o=>o.e===this.el);if(!c){this.move(0,1);return}let a=c.e.dataset.act;if(D.sel&&cur==='draft'&&a==='card:'+D.sel.uid)a='decide';if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|rank$|cupGo|ready|again)/.test(a)?'decide':'tap');act(a)},
+ back(){if(!this.live())return false;const m=$('#modal').classList.contains('on'),b=[...(m?$('#mp'):$('#'+cur)).querySelectorAll('[data-b]')].pop();if(b){Snd.play('tap');act(b.dataset.act);return true}if(!m&&/^(garage|shop|ranking|settings)$/.test(cur)){act('tab:2');return true}return false}};
+addEventListener('pointerdown',()=>Pick.off(),true);
+addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.code];if(!d&&!/^(Enter|NumpadEnter|Space|Escape)$/.test(e.code)||!Pick.live())return;if(d){Snd.init();e.preventDefault();Pick.move(...d)}else if(e.repeat)return;else if(e.code==='Escape'){if(cur!=='race')Pick.back()}else{Snd.init();e.preventDefault();Pick.ok()}});
+/* ゲームコントローラー。左スティックか十字キーでハンドル、A か右トリガーでブースト、メニューボタンで一時停止。ほかの画面では、枠を動かして選ぶ */
+{let on=0,was={},st=0,dir='',at=0;const E=(p,i)=>{const b=p.buttons[i],v=!!b&&(b.pressed||b.value>.5),e=v&&!was[i];was[i]=v;return e};
  const poll=()=>{const p=[...navigator.getGamepads()].find(p=>p&&p.connected);if(!p){on=0;if(st){st=0;if(cur==='race'&&Rc)steer(0)}return}requestAnimationFrame(poll);
-  const x=p.axes[0]||0,d=v=>!!p.buttons[v]&&p.buttons[v].pressed,a=Math.abs(x)<.12?0:Math.sign(x)*Math.min(1,(Math.abs(x)-.12)/.82)**1.25,s=d(15)?100:d(14)?-100:Math.round(a*10)*10,go=[0,5,7].map(i=>E(p,i)).some(Boolean),menu=E(p,9);
-  if(go||menu||s)inBy='pad';if(cur!=='race'||!Rc){st=0;return}
-  if(Rc.shown||$('#modal').classList.contains('on')){if(go){const e=['taRes','again','crBack','cupNext','gpNext'].map(k=>$(`#mp [data-act="${k}"]`)).find(Boolean);if(e)act(e.dataset.act)}else if(menu&&Rc.hold&&!Rc.hold.go)taResume();return}
+  const x=p.axes[0]||0,y=p.axes[1]||0,d=v=>!!p.buttons[v]&&p.buttons[v].pressed,a=Math.abs(x)<.12?0:Math.sign(x)*Math.min(1,(Math.abs(x)-.12)/.82)**1.25,s=d(15)?100:d(14)?-100:Math.round(a*10)*10,A=E(p,0),B=E(p,1),go=[E(p,5),E(p,7)].some(Boolean)||A,menu=E(p,9);
+  if(go||menu||s)inBy='pad';
+  if(Pick.live()){if(st){st=0;if(Rc)steer(0)}const k=d(14)||x<-.6?'-1,0':d(15)||x>.6?'1,0':d(12)||y<-.6?'0,-1':d(13)||y>.6?'0,1':'',n=performance.now();if(k&&(k!==dir||n>at)){at=n+(k!==dir?380:130);Pick.move(...k.split(',').map(Number))}dir=k;
+   if(menu&&cur==='race'&&Rc&&Rc.hold&&!Rc.hold.go)taResume();else if(A)Pick.ok();else if(B&&!(cur==='race'&&Rc&&Rc.shown)&&!(cur==='race'&&Rc.hold))Pick.back();return}
+  dir='';if(cur!=='race'||!Rc){st=0;return}
   if(s!==st){st=s;steer(s)}if(go){Snd.init();boost()}if(menu)openPause()};
  const start=()=>{if(!on){on=1;requestAnimationFrame(poll)}};addEventListener('gamepadconnected',()=>{start();toast('コントローラーがつながりました')});if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean))start()}

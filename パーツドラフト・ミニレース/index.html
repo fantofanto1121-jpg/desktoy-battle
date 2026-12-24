@@ -933,7 +933,7 @@ function bgIn(c){const w=394+2*OX,h=VH+ST+4,k=Math.max(w/2,h);return img('bg'+c,
 const mv=(b,x,y,X,Y,s=1)=>LS?G(X-x*s,Y-y*s,s,b):b;
 const hdL=b=>LS?G(LX-14,-46,1,b):Lf(b),hdR=b=>LS?G(RX-388,-46,1,b):Rt(b);
 const cir=(x,y,r)=>R(x-r,y-r,2*r,2*r,0,DK,'fill-opacity=".72"');   // 丸いボタンの下地
-const backBtn=act=>hdL(`<g class="round" data-act="${act}">`+C(36,72,28,'#000','opacity="0"')+cir(36,72,21)+icon('戻る',24,60,.38)+'</g>');
+const backBtn=act=>hdL(`<g class="round" data-b="1" data-act="${act}">`+C(36,72,28,'#000','opacity="0"')+cir(36,72,21)+icon('戻る',24,60,.38)+'</g>');
 const plusDot=(cx,cy)=>L(`M${cx-6} ${cy}h12M${cx} ${cy-6}v12`,OR,2.6);
 const cbar=(x,y,ic,v,id)=>{const s=fmt(v),w=68+tw(s,15);return`<g id="${id}" data-act="shop:${id==='hGem'?'gem':'coin'}">`+R(x,y,w,32,0,DK,'fill-opacity=".72"')+at('通貨/'+ic,x-4,y-2,.56)+`<g class="box">${T(x+34,y+22,s,15)}</g><g class="round">${plusDot(x+w-16,y+16)}</g></g>`};
 // 押せる板。右下のかどだけを切り落とす。決める物は黄、ほかは黒に白いふち
@@ -1022,7 +1022,7 @@ function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/
    if(k==='go')s+=Rt(L(`M350 ${cy-6} L356 ${cy} L350 ${cy+6}`,NL,2.5))+'</g>';
    if(i<rows.length-1)s+=R(72-EX,y+10+rh*(i+1),286+2*EX,1,0,WH,'opacity=".08"')});sec[sec.length-1]=s}
  $('#settings').innerHTML=svg(bgOf(HC)+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
-const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(334,y+32,27,'#000','opacity="0"')+R(316,y+14,36,36,0,WH,'opacity=".10"')+icon('閉じる',322.8,y+20.8,.35)+'</g>';
+const closeX=(y,act='close')=>`<g class="round" data-b="1" data-act="${act}">`+C(334,y+32,27,'#000','opacity="0"')+R(316,y+14,36,36,0,WH,'opacity=".10"')+icon('閉じる',322.8,y+20.8,.35)+'</g>';
 function editModal(){let av=P.picOn&&P.pic?5:P.avatar,nm=P.name;const draw=a=>{modal(250,300,T(195,290,'編集',20,WH,'middle',{D:1})+[0,1,2,3,4,5].map(i=>`<g data-act="av:${i}">`+R(37+53*i,368,51,58,16,i===av?OR:'#000',`opacity="${i===av?.35:0}"`)+(i===5?faceTile(39.5+53*i,374,.385,i===av):avatar(i,39.5+53*i,374,.385))+'</g>').join('')+btn('editOk',44,462,302,56,'決定','primary',22)+closeX(250),a);
   const i=document.createElement('input');i.id='nm';i.maxLength=8;i.value=nm;i.style.top='308px';i.oninput=()=>nm=i.value;$('#mp').append(i);field(i,'名前(8文字まで)')};draw(true);
  editModal.set=i=>{if(i===5&&(!P.pic||av===5)){Face.open(()=>{av=P.pic?5:P.avatar;if(cur==='settings')drawSettings();else refresh();draw(false)});return}av=i;draw(false)};editModal.ok=()=>{P.name=nm.trim().slice(0,8)||P.name;P.picOn=av===5&&P.pic?1:0;if(av<5)P.avatar=av;save();sendProfile();closeModal();refresh();if(cur==='settings')drawSettings()}}

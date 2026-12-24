@@ -168,9 +168,10 @@ let PB=null,X=[0,0,0,1,0,1],SX=1;   // SX: 橋や門を、道の幅に合わせ�
 const setX=(x,y,z,a=0,k=1)=>{X=[x,y,z,Math.cos(a),Math.sin(a),k]};
 // 今の置き場所の中で、さらにずらしてから f を呼ぶ
 function sub(x,y,z,a,f,k=1){const o=X,c=o[3],s=o[4],q=o[5];X=[o[0]+(x*c+z*s)*q,o[1]+y*q,o[2]+(z*c-x*s)*q,c*Math.cos(a)-s*Math.sin(a),s*Math.cos(a)+c*Math.sin(a),q*k];f();X=o}
-function vx(x,y,z,nx,ny,nz,c,mt=0,ao=1,u=0,v=0){x*=SX;const o=PB.v(),w=o/4,[a,b,e,C,S,k]=X;PB.f[w]=a+(x*C+z*S)*k;PB.f[w+1]=b+y*k;PB.f[w+2]=e+(z*C-x*S)*k;const l=127/(Math.hypot(nx,ny,nz)||1);PB.s[o+12]=(nx*C+nz*S)*l;PB.s[o+13]=ny*l;PB.s[o+14]=(nz*C-nx*S)*l;PB.s[o+15]=mt;PB.u[o+16]=Math.min(255,c[0]*255);PB.u[o+17]=Math.min(255,c[1]*255);PB.u[o+18]=Math.min(255,c[2]*255);PB.u[o+19]=clamp(ao,0,1)*255;PB.f[w+5]=u;PB.f[w+6]=v;return PB.n-1}
+function vx(x,y,z,nx,ny,nz,c,mt=0,ao=1,u=0,v=0){x*=SX;const B=PB,o=B.v(),w=o/4,Q=X,C=Q[3],S=Q[4],k=Q[5],f=B.f,s=B.s,q=B.u;f[w]=Q[0]+(x*C+z*S)*k;f[w+1]=Q[1]+y*k;f[w+2]=Q[2]+(z*C-x*S)*k;const l=127/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1),r=c[0]*255,g_=c[1]*255,b=c[2]*255;s[o+12]=(nx*C+nz*S)*l;s[o+13]=ny*l;s[o+14]=(nz*C-nx*S)*l;s[o+15]=mt;q[o+16]=r>255?255:r;q[o+17]=g_>255?255:g_;q[o+18]=b>255?255:b;q[o+19]=(ao<0?0:ao>1?1:ao)*255;f[w+5]=u;f[w+6]=v;return B.n-1}
 // 四角。a,b,c,d は [x,y,z] で、a-b が下の辺、c-d が上の辺
-function face(a,b,c,d,col,mt=0,ao=[1,1],uv=0,v0=0){col=C_(col);const p=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],q=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],w=uv?uv[0]:Math.hypot(...p),h=uv?uv[1]:Math.hypot(...q),i=vx(...a,...n,col,mt,ao[0],0,v0);vx(...b,...n,col,mt,ao[0],w,v0);vx(...c,...n,col,mt,ao[1],0,h+v0);vx(...d,...n,col,mt,ao[1],w,h+v0);PB.q(i)}
+function face(a,b,c,d,col,mt=0,ao=AO1,uv=0,v0=0){col=C_(col);const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],X_=c[0]-a[0],Y_=c[1]-a[1],Z_=c[2]-a[2],n0=y*Z_-z*Y_,n1=z*X_-x*Z_,n2_=x*Y_-y*X_,w=uv?uv[0]:Math.sqrt(x*x+y*y+z*z),h=uv?uv[1]:Math.sqrt(X_*X_+Y_*Y_+Z_*Z_),i=vx(a[0],a[1],a[2],n0,n1,n2_,col,mt,ao[0],0,v0);vx(b[0],b[1],b[2],n0,n1,n2_,col,mt,ao[0],w,v0);vx(c[0],c[1],c[2],n0,n1,n2_,col,mt,ao[1],0,h+v0);vx(d[0],d[1],d[2],n0,n1,n2_,col,mt,ao[1],w,h+v0);PB.q(i)}
+const AO1=[1,1];
 const C_=c=>typeof c==='string'?H(c):c,dk=(c,k)=>C_(c).map(v=>v*k);
 // 箱。y は底。o: {mt, top(上の色), ao, no(はぶく面), uv}
 function box(x,y,z,w,h,d,c,o={}){c=C_(c);const a=w/2,b=d/2,m=o.mt||0,g0=y<.05?.5:o.ao||.82,A=[g0,o.at??1],v0=o.v0||0,u=(w,h)=>o.uv?[Math.max(1,Math.round(w/o.uv[0])),Math.max(1,Math.round(h/o.uv[1]))]:0,y1=y+h,no=o.no||'';
@@ -853,4 +854,6 @@ const KIT={wfall,seg,on,step,LAP,W2,sm,mixn,clamp,n2,rg,H,K,DY,dk,mixc,C_,NZ,box
  get n(){return PB.n},get CC(){return CC},get CK(){return CK},get th(){return th},get LT(){return LT},get list(){return list},get sun(){return sun}};
 function add(i,f){const o=f(KIT),st=Logic.CUT[i].st;o.i=i;TH[i]=o.th;SC[i]=o.sc;SC2[i]=o.sc2;TUN[i]=o.tun||[];CLR[i]=o.clr||[];VEG[i]=o.vg;MIDG[i]=0;PN[i]=o.pn;EXD[i]=[...new Set(Logic.GIM[i].map(g=>g.n).filter(n=>DY[n])),...(o.exd||[])];XF[i]=o.xf||{};XT[st]=o.cut;if(o.cut.wet)WET[st]=1;CS[st]={c1:'#8A8272',f:['#6A5E48','#94866A'],rp:'#7A5C3E',...o.cut.cs};CM[st]=[44,100];if(o.cut.cw)CW[st]=o.cut.cw;SIDE[st]=o.cut.side;XR[i]=o}
 const XR=[];
-return{add,reg:XR,inTun:d=>{const l=((d%LAP)+LAP)%LAP;return TUN[ci].some(([a,b])=>l>a&&l<b)},get stands(){return stAt},get boardsAt(){return bdAt},TH,make,path,at,elev,lift,roof,T0,TN,get th(){return th}}})();
+// 組み立てたあとに走りの間も使う物。コースを切りかえても戻せるように、まとめて渡す
+const save=()=>({g,CG,CC,st:stAt,bd:bdAt}),use=(i,s)=>{path(i);for(let l=-1;l<=4;l++)if(hasL(l*LAP))poseB(l*LAP);if(!s)return;g=s.g;CG=s.CG;CC=s.CC;CK=Logic.CUT[i];stAt=s.st;bdAt=s.bd};
+return{add,save,use,reg:XR,inTun:d=>{const l=((d%LAP)+LAP)%LAP;return TUN[ci].some(([a,b])=>l>a&&l<b)},get stands(){return stAt},get boardsAt(){return bdAt},TH,make,path,at,elev,lift,roof,T0,TN,get th(){return th}}})();

@@ -28,6 +28,8 @@ function perlin(per,seed){const r=rnd(seed),n=per*per*per,g=new Float32Array(n*3
 function cells(per,seed){const r=rnd(seed),n=per*per*per,p=new Float32Array(n*3);for(let i=0;i<n*3;i++)p[i]=r();
  return(x,y,z)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);let m=9;for(let c=-1;c<2;c++)for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const I=i+a,J=j+b,K=k+c,o=((I+per)%per+((J+per)%per)*per+((K+per)%per)*per*per)*3,dx=I+p[o]-x,dy=J+p[o+1]-y,dz=K+p[o+2]-z,d=dx*dx+dy*dy+dz*dz;if(d<m)m=d}return 1-Math.min(1,Math.sqrt(m))}}
 let vol=null,flat=null;
+// 重いので、Worker で先に作っておく(use)。間に合わなければ、ここで作る
+const calc=()=>{noise();return{vol,flat}},useN=r=>{if(!vol){vol=r.vol;flat=r.flat}};
 function noise(){if(vol)return;const N=64,d=new Uint8Array(N*N*N*4),p=[4,8,16].map((k,i)=>perlin(k,11+i)),w=[4,8,16,32].map((k,i)=>cells(k,31+i)),q=perlin(2,77),q2=perlin(4,78);let o=0;
  for(let z=0;z<N;z++)for(let y=0;y<N;y++)for(let x=0;x<N;x++){const X=(x+.5)/N,Y=(y+.5)/N,Z=(z+.5)/N,f=(g,k)=>g(X*k,Y*k,Z*k),w0=f(w[0],4),w1=f(w[1],8),w2=f(w[2],16),w3=f(w[3],32),pn=.5+.75*(f(p[0],4)+.5*f(p[1],8)+.25*f(p[2],16)),wf=w0*.62+w1*.26+w2*.12;
   d[o++]=255*Math.max(0,Math.min(1,pn*.42+wf*.72));d[o++]=255*(w1*.5+w2*.32+w3*.18);d[o++]=255*Math.max(0,Math.min(1,.5+.9*(f(q,2)+.5*f(q2,4))));d[o++]=255*Math.max(0,Math.min(1,pn))}
@@ -64,7 +66,7 @@ function bake(gl,P,tri,tv,i,L){const a=A[i],w=Math.min(matchMedia('(pointer:coar
  // 一度に全部だと重い端末が止まるので、帯に分けて描く
  gl.bindVertexArray(tri);gl.enable(gl.SCISSOR_TEST);for(let y=0;y<h;y+=64){gl.scissor(0,y,w,64);gl.drawArrays(gl.TRIANGLES,0,3);gl.flush()}gl.disable(gl.SCISSOR_TEST);gl.bindVertexArray(null);gl.bindTexture(gl.TEXTURE_3D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);
  gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
-return{A,SH:[VS,FS],p2,p3,bake}})();
+return{A,SH:[VS,FS],p2,p3,bake,calc,useN}})();
 
 /* ---------- 足もとの草花の絵 ----------
    コースごとに、草4つと花4つをその場で描く。横4、縦2にならべる。g:[根もと,先,細い所の光] f:花の色 k:花の形 */

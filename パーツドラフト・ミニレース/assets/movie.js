@@ -68,7 +68,7 @@ const Movie=(()=>{
   if(!R3.ok){M=null;end(false);return}
   $('#app').classList.add('mv');Snd.bgm('');Fx.reset();
   // コースが間に合わないときは、ホームのコースで見せる
-  const cars=Promise.race([Promise.all([k,...RIV].map(n=>R3.needCar(n))).then(()=>1),wait(8000,0)]),co=Promise.race([R3.needCourse(F.c).then(()=>F.c,()=>HC),wait(6000,HC)]);
+  const cars=Promise.race([Promise.all([k,...RIV].map(n=>R3.needCar(n))).then(()=>1),wait(8000,0)]),co=Promise.race([R3.ready(F.c).then(()=>F.c,()=>HC),wait(6000,HC)]);
   Promise.all([cars,co]).then(([ok,c])=>{if(M!==my)return;if(!ok||!R3.ok||R3.gl.isContextLost()){stop();end(false);return}
    if(R3.course!==c&&R3.useCourse(c)===false){c=HC;R3.useCourse(c)}M.co=c;M.hero=mk(k,0,20);M.hero.v.flame=P.flame;M.riv=PACK.map((_,j)=>mk(RIV[j%RIV.length],j%5,j));M.A=c===F.c?F.at():place(c,185,330);M.sp=spot(c);M.dv=sumV(a=>52*(1-sm(a/1.5)),1.55);cutTo(0)}).catch(()=>{if(M===my){stop();end(false)}})}
  function stop(){if(!M)return;M=null;$('#app').classList.remove('mv');Fx.reset();Snd.fly(null);Snd.bgm('home')}
@@ -103,5 +103,5 @@ const Movie=(()=>{
   const o=R3.at(hd,hu),ds=Math.hypot(o[0]-cam[0],o[2]-cam[2])*Math.min(1,fov/40+.15),ap=M.ds===null||dt<=0?0:cl((M.ds-ds)/dt/110,-1,1);M.ds=ds;M.ap=mix(M.ap||0,ap,1-exp(-18*dt));
   Snd.fly({id:M.k,r:(q.eng??(end?.30+.4*cl(hv/90,0,1):.72+.26*sm(t/(s.n||1))))*(1+.13*M.ap),g:cl(1.15/(1+(ds/20)**1.4),.06,1)*(end?.35+.5*exp(-T*.4):1),w:hv>50?.6:.05,b:hc.boost?cl(1.2/(1+(ds/14)**1.4),0,1):0,p:q.lead===undefined?0:.35/(1+Math.abs(hd-q.lead)/60)})}
  // 引いた中に隠しカーがあれば、順番が来る前に読んでおく
- const pre=l=>{if(R3.ok)for(const x of l)if(x.k==='cars'){const k=CARS[x.i].k;R3.needCourse((FILM[k]||FILM.mcf1).c).catch(()=>{});for(const n of[k,...RIV])R3.needCar(n).catch(()=>{})}};
+ const pre=l=>{if(R3.ok)for(const x of l)if(x.k==='cars'){const k=CARS[x.i].k;R3.ready((FILM[k]||FILM.mcf1).c).catch(()=>{});for(const n of[k,...RIV])R3.needCar(n).catch(()=>{})}};
  return{pre,play,stop,skip,FILM,get on(){return!!M},get st(){return M?M.st:-1},get last(){return!!M&&M.st===lastN()},frame(){try{frame()}catch(e){const f=M&&M.end,p=M&&M.pop;console.error(e);stop();if(f&&p)f(false)}}}})();

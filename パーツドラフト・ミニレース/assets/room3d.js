@@ -15,7 +15,7 @@ const Room=(()=>{
   if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232+OY:318,dist:LS?16+OY*.085:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
   return null};
  const R0={bump:0,LOOKS,
-  show(i){car=i},
+  show(i){car=i;if(R3.ok)R3.needCar(LOOKS[i].body).catch(()=>{})},
   // 立体が使えないときに見せる、写真と絵
   back(i=P.car){return R3.ok?'':img('course'+HC,-800,-75,1990,995,'preserveAspectRatio="none"')+(cur==='draft'?'':stageArt(195,396,168,0,P.ring)+carArt(i,37,262,.99))},
   open(){if(R3.boot($('#gl'))){R3.useCourse(HC);if(DRAW[cur]||cur==='home')refresh();if(cur)caps(cur)}},
@@ -23,7 +23,7 @@ const Room=(()=>{
    // 重い端末では、描く細かさを下げる
    if(raf){list.push(now-raf);if(list.length>=80){const m=list.sort((a,b)=>a-b)[40];list=[];if(s&&m<400)tune(m,27)}}raf=now;
    if(!s){view=null;return}const fast=hold||Math.abs(vy)>.3||R0.bump>0||y0||!view||view.mv;if(!fast&&now-last<30)return;
-   const dt=Math.min(.1,(now-last)/1000);last=now;if(R3.course!==s.c)R3.useCourse(s.c);
+   const dt=Math.min(.1,(now-last)/1000);last=now;if(R3.course!==s.c){if(R3.fit(s.c))R3.useCourse(s.c);else if(R0.w!==s.c){R0.w=s.c;R3.ready(s.c).catch(()=>{}).finally(()=>{R0.w=-1;if(spot()&&spot().c===s.c&&R3.course!==s.c)R3.useCourse(s.c)})}}
    if(!hold){vy*=Math.exp(-dt*2.6);yaw+=(vy+.22)*dt}
    if(R0.bump>0){y0=.001;R0.v=2.6*R0.bump;R0.bump=0}if(y0){R0.v-=15*dt;y0+=R0.v*dt;if(y0<=0){if(R0.v<-1.1){y0=.001;R0.v*=-.32}else y0=0}}
    if(view&&view.H!==VH+ST)view=null;const k=view?1-Math.exp(-dt*9):1,v=view||(view={H:VH+ST});let mv=0;for(const q of['x','y','dist','h']){const a=v[q]===undefined?s[q]:v[q];v[q]=a+(s[q]-a)*k;if(Math.abs(v[q]-s[q])>.02)mv=1}v.mv=mv;

@@ -1068,7 +1068,7 @@ async function start(mode,o={}){if(Inv.now)Inv.end();G0.last=mode;invitePick.on=
 function onMsg(m){switch(m.type){
  case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&G0.room.phase==='lobby')){goHome();toast('ルームはとじられました')}break;
  case'cup':CR.msg(m);break;
- case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.needCourse(m.room.course).catch(()=>{});if(m.room.phase==='draft')for(const n of TRAF[m.room.course])R3.needCar(n).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
+ case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.ready(m.room.course).catch(()=>{});if(m.room.phase==='draft')for(const n of TRAF[m.room.course])R3.needCar(n).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
  case'deal':case'pass':draftHand(m);break;
  case'machine':D.machine=m.machine;if(cur==='draft'&&!D.busy){drawPanel();drawSlots()}break;
  case'raceStart':if(m.watch&&!CR.eye())break;raceStart(m);break;
@@ -1220,7 +1220,7 @@ function raceStart(m){const on=Rc||Rp;if(on&&on.wait&&on.race.seed===m.seed>>>0&
  order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you&&!m.watch?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
  // 1人の試走と観戦は、読み込みが終わってからカウントを始める。読み込みの間に走りだけが先へ進まないように
  const solo=G0.last==='ta';if(solo)setTimeout(()=>{if(Rp===me0)toast('コースを読み込んでいます')},700);
- const go=async()=>{try{await Promise.all([R3.load(),R3.needCourse(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);if(solo)me0.startAt=Net.now()+(m.watch?3100:3600);
+ const go=async()=>{try{await Promise.all([R3.load(),R3.ready(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);if(solo)me0.startAt=Net.now()+(m.watch?3100:3600);
   Fx.reset();Rc={race,startAt:me0.startAt,wait:me0.wait,wf:0,okAt:0,you,watch:!!m.watch,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1);if(!m.watch&&(S.follow===false||race.inputs.some(q=>q.seat===you&&q.kind==='mode'&&q.val)))give('mode',S.follow===false?2:0)};
  if(cur==='draft'&&m.startAt-Net.now()>3700){for(const k of['dCards','dFoot','dTitle','dFly'])$('#'+k).innerHTML='';D.machine=view[you].parts;D.sel=null;drawPanel();drawSlots();R3.load().catch(()=>{});
   Room.bump=1.6;setTimeout(()=>{if(!G0.room)return;$('#flash').animate([{opacity:0},{opacity:.6},{opacity:0}],300).onfinish=()=>{if(G0.room)go()}},420)}else{closeModal();go()}}
@@ -1228,7 +1228,9 @@ function raceStart(m){const on=Rc||Rp;if(on&&on.wait&&on.race.seed===m.seed>>>0&
 let Rq=1;try{const q=+localStorage.getItem('mr_q');if(q>=.6&&q<1)Rq=Math.min(1,q+.08)}catch{}
 
 // m: 1コマにかかった時間(ミリ秒)、lim: これより遅ければ下げる。細かさを下げても速くならないときは、描く物のほうを減らす
-function tune(m,lim){const u=tune;if(document.hidden||u.off===lim)return;if(u.l!==lim){u.l=lim;u.was=0}if(m<=lim){u.was=0;return}
+// 省電力などで、もともと1秒30コマまでの端末は、細かさを下げても速くならない。速いコマが一度も来ないことで見分ける
+let fastN=0,rafT=0;
+function tune(m,lim){const u=tune;if(fastN<20)lim=Math.max(lim,40);if(document.hidden||u.off===lim)return;if(u.l!==lim){u.l=lim;u.was=0}if(m<=lim){u.was=0;return}
  const low=()=>{u.was=0;if(S.gfx!=='auto'&&S.gfx||AL===0){u.off=lim;return}AL--;R3.level(AL);sizeCv();try{localStorage.setItem('mr_l',AL)}catch{}};
  if(!u.was){u.was=m;u.q0=Rq;u.n=0}else if(u.n>=2&&m>u.was*.93){Rq=u.q0;low();return}
  if(Rq<=.62){low();return}u.n++;Rq=Math.max(.6,Rq*Math.max(.75,Math.min(.9,Math.sqrt(lim*.8/m))));try{localStorage.setItem('mr_q',Rq.toFixed(2))}catch{}}
@@ -1308,7 +1310,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;Snd.play('goal');vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
  if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}
  // 重いときは細かさを下げる
- Rc.fps.push(dt);if(Rc.fps.length>=40){const a=Rc.fps.sort((a,b)=>a-b)[20];Rc.fps=[];tune(a*1000,22.5)}}
+ if(dt<.1)Rc.fps.push(dt);if(Rc.fps.length>=45){const a=Rc.fps.reduce((a,x)=>a+x,0)/45;Rc.fps=[];tune(a*1000,19.5)}}
 const g0=(a,b)=>a.dist>b.dist?b.v:a.v;
 function tips(me,tv,pn){if(Rc.watch||P.stat.races>3||me.fin!==null){if(Rc.tip)setS('hTip','opacity',0);return}const T0=Rc.tipN||(Rc.tipN={});let k='';const sg=Logic.curv(me.dist+me.v*.9,Rc.race.course);
  if(tv<-95)k='';else if(tv<-6)k='dash';else if(Rc.tip&&pn-Rc.tipAt<2800)k=Rc.tip;else if((T0.steer|0)<1&&tv>20)k='steer';else if(me.air>Logic.TRICK&&(T0.trick|0)<3)k='trick';else if(Math.abs(sg)>.006&&(T0.drift|0)<3)k='drift';else if(me.gauge>=2&&me.boost<=0&&(T0.boost|0)<3&&tv>150)k='boost';
@@ -1480,7 +1482,7 @@ addEventListener('pageshow',e=>{if(e.persisted)wake();else fitApp()});addEventLi
 addEventListener('orientationchange',()=>{for(const t of[350,900])setTimeout(settle,t)});document.addEventListener('focusout',()=>{for(const t of[150,600])setTimeout(settle,t)});
 setInterval(()=>{if(!document.hidden&&!typingNow()&&shifted())settle()},1000);
 for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp,2000);
-(function loop(){requestAnimationFrame(loop);try{if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else if(typeof Movie!=='undefined'&&Movie.on)Movie.frame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}}catch(e){Crash.frame(e)}})();
+(function loop(n){requestAnimationFrame(loop);if(n-rafT<25)fastN++;rafT=n;try{if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else if(typeof Movie!=='undefined'&&Movie.on)Movie.frame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}}catch(e){Crash.frame(e)}})();
 </script>
 <script src="assets/world3d.js"></script>
 <script src="assets/sky3d.js"></script>
@@ -1499,12 +1501,13 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/dev.js"></script>
 <script src="assets/admin.js"></script>
 <script>
+R3.warm($('#gl'));
 drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
-{let k=0;const go=()=>{if(!k++)Load.ready()};R3.load().then(()=>Promise.all([R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.needCourse(HC).catch(()=>{HC=0})])).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
+{let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0})]).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
-// 残りの車は、ホームが出てから1台ずつ読んでおく。持っている車が先
-setTimeout(async()=>{for(const k of[...myBodies(),...Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)])await R3.needCar(k).catch(()=>{})},2500);
+// 残りの車は、ホームの立体が出てから、手のあいたときに1台ずつ読んでおく。持っている車が先
+{const t0=Date.now(),idle=()=>new Promise(y=>window.requestIdleCallback?requestIdleCallback(y,{timeout:1500}):setTimeout(y,120)),w=setInterval(async()=>{if(!(R3.ok&&R3.course>=0)&&Date.now()-t0<15e3)return;clearInterval(w);for(const k of[...myBodies(),...Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)]){while(cur==='race'&&Rc&&!Rc.shown)await new Promise(y=>setTimeout(y,1000));await idle();await R3.needCar(k).catch(()=>{})}},1200)}
 R3.onLost=Crash.lost;
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();

@@ -170,7 +170,7 @@ const Top={m:{},w:{},
   // サーバーは続けて届いた頼みを捨てるので、間をあけて1つずつ送る
   this.q=this.q.then(async()=>{if(await Net.connect(9000)){Net.raw({type:'boardTop',course:c});setTimeout(()=>end(null),6000);await new Promise(r=>setTimeout(r,380))}else end(null)}).catch(()=>end(null));return p},
  pre(c){if(this.pc===c&&this.has(c))return;clearTimeout(this.t);const ok=()=>cur==='ta'?P.taC===c:cur==='ranking'&&!rTab&&rC===c;
-  this.t=setTimeout(async()=>{if(!ok()||document.hidden)return;this.pc=c;R3.needCourse(c).catch(()=>{});for(const n of TRAF[c])R3.needCar(n).catch(()=>{});const m=await this.get(c);if(m&&m.p&&ok())R3.needCar(m.p[0][0]).catch(()=>{})},700)}};
+  this.t=setTimeout(async()=>{if(!ok()||document.hidden)return;this.pc=c;R3.ready(c).catch(()=>{});for(const n of TRAF[c])R3.needCar(n).catch(()=>{});const m=await this.get(c);if(m&&m.p&&ok())R3.needCar(m.p[0][0]).catch(()=>{})},700)}};
 async function taTop(c,see){if(taTop.w)return;const from=cur,on=Rc,old=G0.top&&G0.top.course===c?G0.top:null;let m=on&&!on.shown?old:null;
  if(!m){taTop.w=1;if(!Top.has(c))toast('1位の走りを読み込んでいます');m=await Top.get(c);taTop.w=0;if(cur!==from||Rc!==on)return;
   if(m&&m.no){toast(m.no===2?'このコースの記録は、まだありません':'1位の走りが、まだ届いていません。1位の人が次に遊ぶと走れます');return}m=m||old}

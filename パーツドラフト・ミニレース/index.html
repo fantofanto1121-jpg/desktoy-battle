@@ -32,6 +32,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;backgrou
 .wide #mbg,.wide #flash{left:-800px;right:-800px;top:-90px;bottom:-90px}
 .scr{position:absolute;inset:0;display:none}
 .scr.on{display:block}
+#hud.eye #hB,#hud.eye #hPad{display:none}
 svg{display:block;font-variant-numeric:tabular-nums}
 .full{position:absolute;inset:0;width:390px;height:var(--H)}
 #sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -608,45 +609,70 @@ function predict(machine,course){if(!machine.body)return null;const r=new Race([
 // 部屋。ローカル対戦でもサーバーでも同じものを動かす。
 const BOTS=[{name:'ミナ',avatar:2,skill:.92},{name:'ケン',avatar:0,skill:.72},{name:'ソラ',avatar:3,skill:.5}];
 const PICK=20000,PASS=10000;
+// ルームの勝ち上がり戦に入るCPUの名前。はじめの0番は使わない
+const CPUN=['','ミナ','ケン','ソラ','ハルト','ユイ','リク','アオイ','レン','サクラ','ダイチ','ヒナタ','カイト','ノア','ツバサ','タケル'],CUPW=[7000,24000];
 // CPUの強さ。sk:運転のうまさ(もとの値から) pace:速さ wait:前を走るときに待つ量 chase:おくれたときに追う量 pick:ドラフトでよい部品をえらぶ割合
 const LEVELS=[{n:'よわい',sk:s=>s*.45,pace:.96,wait:.10,chase:.04,pick:.1},{n:'ふつう',sk:s=>s,pace:1,wait:.10,chase:.09,pick:.6},{n:'つよい',sk:s=>.5+s*.5,pace:1.005,wait:.07,chase:.09,pick:.9},{n:'最強',sk:s=>.85+s*.15,pace:1.015,wait:.03,chase:.09,pick:1}];
 const level=v=>LEVELS[v]?+v:1;
 class Room{
- constructor(o){Object.assign(this,{code:o.code,key:o.key||'',seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',lazy:o.lazy?18:0,sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.lv=level(o.lv);this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
+ constructor(o){Object.assign(this,{code:o.code,key:o.key||'',seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',lazy:o.lazy?18:0,sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.lv=level(o.lv);this.par=o.par||null;this.kind=0;this.cup=null;this.eyes=[];this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
   this.seats=[];this.phase='lobby';this.round=0;this.step=null;this.deadline=0;this.next=null;this.born=o.now;this.R=rng(mix(this.seed,77));this.closed=false;this.lastSnap=0}
- color(av){const used=this.seats.map(s=>s.color);return used.includes(av)||av>3?[1,2,0,3].find(c=>!used.includes(c)):av}
- addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,back:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
+ color(av){const used=this.seats.map(s=>s.color);return used.includes(av)||av>3?[1,2,0,3].find(c=>!used.includes(c))??av&3:av}
+ addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),cars0:p.cars,color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,back:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
   this.seats.push(s);this.renum();return s}
  renum(){this.seats.forEach((s,i)=>s.seat=i+1)}
  addBot(){const b=BOTS.find(b=>!this.seats.some(s=>s.name===b.name&&s.bot))||BOTS[0];this.addSeat({playerId:'bot_'+b.avatar,name:b.name,avatar:b.avatar,bot:true,skill:b.skill})}
  of(pid){return this.seats.find(s=>s.playerId===pid)}
  humans(){return this.seats.filter(s=>!s.playerId.startsWith('bot_'))}
  send(s,m,now){if(!s.playerId.startsWith('bot_')&&s.online)this.sendTo(s.playerId,{...m,now})}
- all(m,now){for(const s of this.seats)this.send(s,m,now)}
- state(now){for(const s of this.seats)this.send(s,{type:'roomState',you:s.seat,room:{course:this.course,pickC:this.pickC,lv:this.lv,code:this.code,key:this.key,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
+ all(m,now){for(const s of this.seats)this.send(s,m,now);for(const e of this.eyes)this.sendTo(e,{...m,watch:1,now})}
+ state(now){if(this.cup){this.cupTell(now);return}for(const s of this.seats)this.send(s,{type:'roomState',you:s.seat,room:{kind:this.kind,course:this.course,pickC:this.pickC,lv:this.lv,code:this.code,key:this.key,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
    seats:this.seats.map(({seat,name,avatar,color,status,ready,online,back})=>({seat,name,avatar,color,status,ready,online,back}))}},now)}
  join(p,now){if(this.phase!=='lobby'||this.seats.length>=this.maxPlayers)return false;this.joinAt=now;this.addSeat(p);this.state(now);return true}
- leave(pid,now){const s=this.of(pid);if(!s)return;if(this.phase==='lobby'){this.seats.splice(this.seats.indexOf(s),1);this.renum()}else{s.online=false;s.left=true;this.toBot(s,now)}
+ leave(pid,now){const s=this.of(pid);if(!s)return;const h=this.heatOf(pid);if(h)h.leave(pid,now);this.unwatch(pid);if(this.phase==='lobby'){this.seats.splice(this.seats.indexOf(s),1);this.renum()}else{s.online=false;s.left=true;this.toBot(s,now)}
   if(!this.humans().some(h=>!h.left))this.closed=true;else this.state(now)}
  toBot(s,now){if(s.bot)return;s.bot=true;s.botAt=now+800;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'bot'},now)}
  // ルームで待つ間に、LINE などへ切りかえて通信が切れても、席は残す(時間の決まりは hold)
- offline(pid,now){const s=this.of(pid);if(!s)return;if(this.phase==='lobby'&&this.mode==='private'){s.online=false;s.offAt=now;s.ready=false;this.state(now);return}if(this.phase==='lobby'||this.phase==='result')return this.leave(pid,now);s.online=false;s.offAt=now;this.state(now)}
+ offline(pid,now){const s=this.of(pid);if(!s)return;if(this.cup){const h=this.heatOf(pid);if(h&&h.phase!=='result')h.offline(pid,now);this.unwatch(pid);s.online=false;s.offAt=now;this.state(now);return}if(this.phase==='lobby'&&this.mode==='private'){s.online=false;s.offAt=now;s.ready=false;this.state(now);return}if(this.phase==='lobby'||this.phase==='result')return this.leave(pid,now);s.online=false;s.offAt=now;this.state(now)}
  // 作った人は、1人なら10分、だれかが待っていれば3分。ほかの人は1分
  hold(s,now){return s.seat>1?now-s.offAt>6e4:this.seats.some(x=>x.online)?now-Math.max(s.offAt,this.joinAt||0)>18e4:now-s.offAt>6e5}
- rejoin(pid,now){const s=this.of(pid);if(!s||s.left)return false;s.online=true;if(s.bot){s.bot=false;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'human'},now)}
+ rejoin(pid,now){const s=this.of(pid);if(!s||s.left)return false;s.online=true;if(this.cup){s.bot=false;this.state(now);const h=this.heatOf(pid);if(h&&h.phase!=='result')h.rejoin(pid,now);return true}if(s.bot){s.bot=false;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'human'},now)}
   this.state(now);if(this.phase==='draft')this.send(s,{type:this.step==='pick'?'deal':'pass',hand:s.hand,machine:s.machine},now);
   if(this.phase==='race')this.send(s,this.startMsg(),now);return true}
  tickNow(now){return Math.max(0,Math.floor((now-this.startAt)/1000*TPS))}
  input(i,now,req,n=0){this.race.addInput(i);this.all({type:'input',...i,n},now)}
  // もう一度: だれかが押したら、部屋は同じ番号のままロビーにもどる。まだ結果を見ている人は back が false
- back(s,now){if(this.mode!=='private')return;if(this.phase==='result'){this.seats=this.seats.filter(x=>!x.playerId.startsWith('bot_')&&!x.left&&x.online);for(const x of this.seats)Object.assign(x,{bot:false,ready:false,back:false,machine:{},hand:[],rest:null,status:'picking',ins:0});
+ back(s,now){if(this.mode!=='private')return;if(this.phase==='result'){this.cup=null;this.seats=this.seats.filter(x=>!x.playerId.startsWith('bot_')&&!x.left&&x.online);for(const x of this.seats)Object.assign(x,{bot:false,ready:false,back:false,machine:{},hand:[],rest:null,status:'picking',ins:0});
    this.renum();this.seed=mix(this.seed,now&0x7fffffff,11);this.R=rng(mix(this.seed,77));this.course=this.pickC<0?mix(this.seed,5)%COURSES.length:this.pickC;Object.assign(this,{phase:'lobby',round:0,step:null,next:null,born:now,doneTick:0,scored:false,race:null})}
   if(this.phase==='lobby'){s.back=true;this.state(now)}}
+ // ---- 勝ち上がり戦。16人(足りない席はCPU)を4組に分け、2位までが次へ進む。1組ずつが、いつもと同じ部屋(heat)になる
+ heatOf(pid){return this.cup&&this.cup.heats.find(h=>h&&h.of(pid)&&!h.of(pid).left)||null}
+ unwatch(pid){if(this.cup)for(const h of this.cup.heats)if(h)h.eyes=h.eyes.filter(e=>e!==pid)}
+ cupStart(now){const R=rng(mix(this.seed,31)),mixd=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},lane=mixd([0,1,2,3]),g=[[],[],[],[]],cpu=mixd(CPUN.map((_,i)=>i).slice(1)),
+   ent=this.seats.map(s=>({pid:s.playerId,name:s.name,av:s.avatar}));this.seats.forEach((s,i)=>g[lane[i%4]].push(i));
+  while(ent.length<16){const k=cpu.pop(),j=[0,1,2,3].reduce((a,b)=>g[b].length<g[a].length?b:a,0);g[j].push(ent.length);ent.push({pid:'',name:CPUN[k],av:(k*3+2)%5,sk:.3+.045*k})}
+  const c=[this.course];while(c.length<3){const n=Math.floor(R()*COURSES.length);if(!c.includes(n))c.push(n)}
+  this.cup={r:0,c,ent,g:[g],log:[[null,null,null,null]],heats:[],at:now+CUPW[0],on:0,end:null};this.phase='cup';this.state(now)}
+ cupTell(now){const q=this.cup;for(const s of this.seats)this.send(s,{type:'cup',code:this.code,lv:this.lv,r:q.r,c:q.c,g:q.g,log:q.log,at:q.at,on:q.on,end:q.end,nx:!!s.nx,me:q.ent.findIndex(e=>e.pid===s.playerId),ent:q.ent.map(e=>[e.name,e.av,e.pid?1:0]),live:q.heats.map(h=>h&&h.phase!=='result'?1:0)},now)}
+ cupHeats(now){const q=this.cup;q.at=0;q.on=1;q.heats=q.g[q.r].map((ids,j)=>{const P=ids.map(k=>q.ent[k]),man=e=>e.pid&&this.of(e.pid)&&!this.of(e.pid).left;
+   if(!P.some(man)){q.log[q.r][j]=ids.map(k=>[k,(q.ent[k].sk??.5)+this.R()*.6]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return null}
+   const h=new Room({code:this.code,seed:mix(this.seed,q.r,j,17),now,mode:'heat',lazy:this.lazy,send:this.sendTo,course:q.c[q.r],lv:this.lv,par:this});
+   for(const[i,e]of P.entries()){const s=man(e)?this.of(e.pid):null;if(s){const t=h.addSeat({playerId:e.pid,name:s.name,avatar:s.avatar,flame:s.flame,cars:s.cars0});if(!s.online){t.online=false;t.offAt=s.offAt}}else h.addSeat({playerId:'bot_h'+ids[i],name:e.name,avatar:e.av,flame:ids[i]%5,bot:true,skill:e.sk??.6})}
+   h.ids=ids;h.startRound(1,now);return h});for(const s of this.seats)s.nx=0;this.state(now)}
+ cupStep(now){const q=this.cup;if(q.at){if(this.seats.filter(s=>s.online&&!s.left).every(s=>s.nx))q.at=Math.min(q.at,now+700);if(now>=q.at)this.cupHeats(now);return}
+  if(!q.on)return;let ch=false;q.heats.forEach((h,j)=>{if(!h||h.done1)return;h.update(now);if(h.closed&&h.phase!=='result'){h.done1=1;ch=true;q.log[q.r][j]=h.ids.map(k=>[k,(q.ent[k].sk??0)+this.R()*.6]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return}if(h.phase==='result'){h.done1=1;ch=true;q.log[q.r][j]=h.race.order().map(c=>h.ids[c.seat-1])}});
+  if(q.log[q.r].every(l=>l)){q.on=0;if(q.r===2){q.end=q.log[2][0][0];this.phase='result';this.resAt=now}
+   else{const l=q.log[q.r],g=[];for(let j=0;j<l.length;j+=2)g.push([l[j][0],l[j+1][0],l[j][1],l[j+1][1]]);q.r++;q.g.push(g);q.log.push(g.map(()=>null));q.at=now+(this.seats.some(s=>s.online&&!s.left)?CUPW[1]:1000)}ch=true}
+  if(ch)this.state(now)}
  on(pid,m,now){const s=this.of(pid);if(!s)return;
+  if(this.cup){if(m.type==='cupNext'){s.nx=1;this.state(now);return}
+   if(m.type==='watch'){this.unwatch(pid);const h=this.cup.heats[m.h|0];if(h&&!h.of(pid)&&h.phase!=='result'&&m.on){h.eyes.push(pid);if(h.phase==='race')this.sendTo(pid,{...h.startMsg(),watch:1,now})}return}
+   if(m.type!=='again'&&m.type!=='leave'){const h=this.heatOf(pid);if(h)h.on(pid,m,now);return}}
   switch(m.type){
    case'again':this.back(s,now);break;
    case'ready':if(this.phase==='lobby'&&this.mode==='private'&&!this.next){s.ready=!s.ready;this.state(now)}break;
-   case'setMax':if(this.phase==='lobby'&&!this.next&&s.seat===1&&m.maxPlayers>=Math.max(2,this.seats.length)&&m.maxPlayers<=4){this.maxPlayers=m.maxPlayers|0;this.state(now)}break;
+   case'setKind':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&(m.kind?1:0)!==this.kind&&(m.kind||this.seats.length<=4)){this.kind=m.kind?1:0;this.maxPlayers=m.kind?16:4;this.state(now)}break;
+   case'setMax':if(this.phase==='lobby'&&!this.kind&&!this.next&&s.seat===1&&m.maxPlayers>=Math.max(2,this.seats.length)&&m.maxPlayers<=4){this.maxPlayers=m.maxPlayers|0;this.state(now)}break;
    case'setLv':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&LEVELS[m.lv]){this.lv=+m.lv;this.state(now)}break;
    case'setCourse':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&m.course>=-1&&m.course<COURSES.length){this.pickC=m.course|0;this.course=this.pickC<0?mix(this.seed,5)%COURSES.length:this.pickC;this.state(now)}break;
    case'pick':if(this.phase==='draft'&&this.step==='pick'&&s.status==='picking'&&!this.next){const c=s.hand.find(c=>c.uid===m.uid);if(c)this.take(s,c,now)}break;
@@ -665,7 +691,7 @@ class Room{
  startRace(now){this.phase='race';this.step=null;this.startAt=now+4600;
   this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.bot?LEVELS[this.lv].sk(s.skill??.6):s.skill,lv:this.lv,parts:s.machine}));
   this.race=new Race(this.machines,this.course,LAPS,this.seed);this.state(now);this.all(this.startMsg(),now)}
- update(now){if(this.closed)return;
+ update(now){if(this.closed)return;if(this.cup&&this.phase==='cup'){this.cupStep(now);return}
   for(const s of this.seats)if(this.phase!=='lobby'&&!s.online&&!s.bot&&now-s.offAt>30000)this.toBot(s,now);
   if(this.next){if(now<this.next.at)return;const f=this.next.f;this.next=null;f(now);return}
   if(this.phase==='lobby'){
@@ -676,7 +702,8 @@ class Room{
     if(this.botJoin&&n<4&&now-this.born>this.botJoin*n){this.addBot();this.state(now)}
     else if(n===4||(n>=2&&now-this.born>this.wait))this.after(now,900,t=>this.startRound(1,t));
     else if(n===1&&now-this.born>this.wait){while(this.seats.length<4)this.addBot();this.state(now)}
-   }else if(this.seats.length&&this.seats.every(s=>s.ready)){while(this.seats.length<this.maxPlayers)this.addBot();this.state(now);this.after(now,900,t=>this.startRound(1,t))}
+   }else if(this.kind&&this.seats.length&&this.seats.every(s=>s.ready))this.after(now,900,t=>this.cupStart(t));
+   else if(this.seats.length&&this.seats.every(s=>s.ready)){while(this.seats.length<this.maxPlayers)this.addBot();this.state(now);this.after(now,900,t=>this.startRound(1,t))}
   }else if(this.phase==='draft'){
    const slot=SLOTS[this.round-1];
    for(const s of this.seats)if(s.status==='picking'){const late=now>=this.deadline+250;
@@ -693,7 +720,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.resAt=now;if(this.mode!=='private')this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,LEVELS,level,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,CPUN,LEVELS,level,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -870,8 +897,8 @@ const Net={ws:null,room:null,off:0,seen:false,
   return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
    w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
    w.onmessage=e=>{const m=JSON.parse(e.data);if(m.now){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
-   w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(G0.room&&!this.room&&G0.room.phase!=='result')this.retry(0)}})},
- retry(n){if(!G0.room)return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(document.hidden){this.retry(Math.max(1,n));return}if(G0.room&&!(await this.connect()))this.retry(n+1)},2000)},
+   w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(!this.room&&(G0.room&&G0.room.phase!=='result'||CR.live()))this.retry(0)}})},
+ retry(n){if(!G0.room&&!CR.live())return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(document.hidden){this.retry(Math.max(1,n));return}if((G0.room||CR.live())&&!(await this.connect()))this.retry(n+1)},2000)},
  local(o){this.stop();const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
   r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
  stop(){clearInterval(this.iv);this.room=null},
@@ -904,27 +931,28 @@ async function start(mode,o={}){if(Inv.now)Inv.end();G0.last=mode;invitePick.on=
  if(mode==='rank'){const k=RANKS.indexOf(rankOf(P.rp));if(net)Net.send({type:'quickMatch',rank:k,cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:k})}
  if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code,cars:myBodies()});else toast('サーバーにつながっていないため、ルームに入れません')}}
 function onMsg(m){switch(m.type){
- case'welcome':if(!m.room&&G0.room&&!Net.room&&G0.room.phase==='lobby'){goHome();toast('ルームはとじられました')}break;
- case'roomState':{const old=G0.room;if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.needCourse(m.room.course).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft')draftState(old);break}
+ case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&G0.room.phase==='lobby')){goHome();toast('ルームはとじられました')}break;
+ case'cup':CR.msg(m);break;
+ case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.needCourse(m.room.course).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
  case'deal':case'pass':draftHand(m);break;
  case'machine':D.machine=m.machine;if(cur==='draft'&&!D.busy){drawPanel();drawSlots()}break;
- case'raceStart':raceStart(m);break;
- case'input':if(Rc||Rp){const i={seat:m.seat,tick:m.tick,kind:m.kind};if(m.val!==undefined)i.val=m.val;const q=Rc||Rp;if(m.seat===q.you&&m.n)q.race.confirm(i,m.n);else if(!q.race.has(i))q.race.addInput(i)}break;
- case'result':if(Rc){Rc.result=m.ranks;if(Rc.shown)resultModal()}break;
+ case'raceStart':if(m.watch&&!CR.eye())break;raceStart(m);break;
+ case'input':if(Rc||Rp){const i={seat:m.seat,tick:m.tick,kind:m.kind};if(m.val!==undefined)i.val=m.val;const q=Rc||Rp;if(!m.watch!==!q.watch)break;if(m.seat===q.you&&m.n&&!q.watch)q.race.confirm(i,m.n);else if(!q.race.has(i))q.race.addInput(i)}break;
+ case'result':if(Rc&&!m.watch===!Rc.watch){Rc.result=m.ranks;if(Rc.shown)resultModal()}break;
  case'error':if(m.inv){if(Inv.now)Inv.fail(m.inv)}else toast(m.text);break}}
-function goHome(to='home'){Net.send({type:'leave'});Net.stop();G0.room=null;Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
+function goHome(to='home'){Net.send({type:'leave'});Net.stop();G0.room=null;CR.off();Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
 // 同じルームのまま、もう一度
 function again(){invitePick.on=false;Rc=Rp=null;closeModal();drawHome();show('home',-1);Net.send({type:'again'})}
-function leaveRoom(){Net.send({type:'leave'});Net.stop();G0.room=null;closeModal()}
+function leaveRoom(){Net.send({type:'leave'});Net.stop();G0.room=null;CR.off();closeModal()}
 
 const lobbyT=()=>'コースは '+Logic.COURSES[G0.room.course].name+(G0.last==='cup'?'、まもなく始まります':G0.last==='rank'?'、'+rankOf(P.rp).n+'の人をさがしています':'、対戦相手をさがしています');
 function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r.mode==='match',li=Inv.can()&&r.seats.length<r.maxPlayers;let b='';
- for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=312+50*i;b+=R(44,y,302,44,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
+ const cup=r.kind===1;if(cup)b=CR.seats(r);else for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=match?312+50*i:330+46*i;b+=R(44,y,302,match?44:42,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
   if(s)b+=avatar(seatFace(s.seat,s.avatar),50,y+4,.3)+T(96,y+28,s.seat===G0.you?'あなた':s.name,14)+T(334,y+27,s.online===false?'席をはずしています':s.ready||match?'準備完了':s.back===false?'結果を見ています':'準備中',12,s.ready||match?TE:NL,'end');
   else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
- modal(206,match?326:430,T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))
-  +(match?'':T(44,299,'人数',13)+seg(346,278,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none')+T(44,537,'CPU',13)+seg(346,516,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
-  +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(236,268,76,34,0,WH,'opacity="0"')+T(306,266,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(206,'leave'))}
+ modal(match?206:190,match?326:446,(match?'':'<g transform="translate(0 -16)">')+T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))+(match?'':'</g>')
+  +(match?'':T(44,281,'あそびかた',13)+seg(346,260,['1レース','勝ち上がり戦'],cup?1:0,G0.you===1?'kind':'none')+(cup?T(44,317,'16人で走り、2位までが次へ進みます。空席はCPU',11.5,NL,'start',{w:800}):T(44,317,'人数',13)+seg(346,296,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none'))+T(44,539,'CPU',13)+seg(346,518,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
+  +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(236,match?268:236,76,34,0,WH,'opacity="0"')+T(306,match?266:250,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(match?206:190,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
 function courseModal(){const now=G0.room.pickC;invitePick.on=true;const cards=(x0,y0,n,w,h,g)=>Logic.COURSES.map((c,i)=>courseCard(i,x0+(w+g)*(i%n),y0+(h+g)*(i/n|0),w,h,i===now,'setC:'+i,'cm')).join(''),any=now<0?'primary':'teal';
  if(LS){modal(60,330,T(195,98,'コースをえらぶ',20,WH,'middle',{D:1})+cards(-121,118,6,98,90,8)+btn('pickBack',-121,324,206,48,'もどる','navy',16)+btn('setC:-1',93,324,420,48,'おまかせ',any,19)+G(165,0,1,closeX(60,'pickBack')),undefined,670);return}
@@ -1047,12 +1075,12 @@ const MSTEP=4,MPRE=60;
 const mapRoad=(i,total)=>{const n=Math.round((total+MPRE*2)/MSTEP),P=new Float32Array((n+1)*3);let x=0,y=0,h=0;for(let k=0;k<=n;k++){P[k*3]=x;P[k*3+1]=y;P[k*3+2]=h;for(let m=0;m<MSTEP;m++){const c=Logic.curv(k*MSTEP-MPRE+m+.5,i);h+=c/2;x+=Math.cos(h);y+=Math.sin(h);h+=c/2}}return{P,n}};
 const mapAt=(d,u=0)=>{if(u>500){const c=Rc.race.course,K=Logic.CUT[c],l=((d%LAP)+LAP)%LAP,o=d-l+K.r,p=Logic.posT(K,Logic.cutS(d,c),u-Logic.CX),v=Logic.nearT(K.R,p[0],p[1],l-K.r);return mapAt(o+v[0],v[1])}const{P,n}=mapPts,q=cl((d+MPRE)/MSTEP,0,n-.001),i=(q|0)*3,f=q-(q|0),g=k=>P[i+k]+(P[i+k+3]-P[i+k])*f,h=g(2);return[g(0)-Math.sin(h)*u,g(1)+Math.cos(h)*u,h]};
 function raceStart(m){const on=Rc||Rp;if(on&&on.startAt===m.startAt){on.race.sync(m.inputs);return}
- const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you};   // 絵を読み込む間に届いた操作も、ここで受け取る
+ const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=race.wy=m.watch?(m.machines.find(x=>!x.bot)||m.machines[0]).seat:G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you,watch:!!m.watch};   // 絵を読み込む間に届いた操作も、ここで受け取る
  mapPts=mapRoad(race.course,race.total);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
- order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
+ order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you&&!m.watch?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
  const go=async()=>{try{await Promise.all([R3.load(),R3.needCourse(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);
-  Fx.reset();Rc={race,startAt:m.startAt,you,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1);if(S.follow===false||race.inputs.some(q=>q.seat===you&&q.kind==='mode'&&q.val))give('mode',S.follow===false?2:0)};
+  Fx.reset();Rc={race,startAt:m.startAt,you,watch:!!m.watch,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1);if(!m.watch&&(S.follow===false||race.inputs.some(q=>q.seat===you&&q.kind==='mode'&&q.val)))give('mode',S.follow===false?2:0)};
  if(cur==='draft'&&m.startAt-Net.now()>3700){for(const k of['dCards','dFoot','dTitle','dFly'])$('#'+k).innerHTML='';D.machine=view[you].parts;D.sel=null;drawPanel();drawSlots();R3.load().catch(()=>{});
   Room.bump=1.6;setTimeout(()=>{if(!G0.room)return;$('#flash').animate([{opacity:0},{opacity:.6},{opacity:0}],300).onfinish=()=>{if(G0.room)go()}},420)}else{closeModal();go()}}
 // 描く細かさ(1 で画面いっぱいの細かさ)。重い端末では、滑らかに動く所まで自動で下げ、次に開いたときのためにおぼえる
@@ -1079,13 +1107,13 @@ const myCar=()=>Rc.race.cars.find(c=>c.seat===Rc.you);
 /* ---------- レース: 操作 ---------- */
 function give(kind,val){let tick=Math.max(Math.floor(tickView())+1,Rc.race.tick+1,1);const i={seat:Rc.you,tick,kind,n:Rc.sn=(Rc.sn||0)+1,pend:1};if(val!==undefined)i.val=val;while(Rc.race.has(i,1))i.tick++;Rc.race.addInput(i);if(G0.last==='ta')i.pend=0;else Net.send({type:kind,tick:i.tick,val,n:i.n})}
 const shakeB=()=>$('#hB').animate([0,4,-4,4,-4,4,-4,0].map(x=>({transform:`translateX(${x}px)`})),240);
-function boost(){if(!Rc||Rc.shown||Rc.hold)return;const me=myCar(),tv=tickView();if(me.fin!==null)return;
+function boost(){if(!Rc||Rc.shown||Rc.hold||Rc.watch)return;const me=myCar(),tv=tickView();if(me.fin!==null)return;
  // スタートの合図に合わせると、ロケットスタート
  if(tv<12&&!Rc.dashed){if(tv<-95)return;Rc.dashed=true;if(tv<-13){pop('はやすぎた','次は GO! に合わせて',NL);shakeB();return}give('dash',Math.abs(tv)<=5?2:1);vib(40);return}
  if(tv<0)return;if(performance.now()-(Rc.lastB||0)<100)return;
  if(me.air<=0&&me.gauge<1||me.air>0&&(me.trick||me.airT<.4||me.air<Logic.TRICK)||me.spin>.35){shakeB();return}Rc.lastB=performance.now();give('boost');vib(30)}
 function steer(v){if(!Rc)return;Rc.want=Math.round(v/10)*10;Rc.knob=v}
-function sendSteer(now){if(!Rc||Rc.shown||tickView()<-4)return;if(Rc.want!==Rc.st&&(now-Rc.steerAt>55||Rc.want===0)){Rc.st=Rc.want;Rc.steerAt=now;if(myCar().fin===null)give('steer',Rc.st)}}
+function sendSteer(now){if(!Rc||Rc.shown||Rc.watch||tickView()<-4)return;if(Rc.want!==Rc.st&&(now-Rc.steerAt>55||Rc.want===0)){Rc.st=Rc.want;Rc.steerAt=now;if(myCar().fin===null)give('steer',Rc.st)}}
 const ptr={id:null,x0:0,y0:0,t0:0,up:false},keys={};
 const rx=e=>(e.clientX-$('#app').getBoundingClientRect().left)/$('#app').getBoundingClientRect().width*390;
 addEventListener('pointerdown',e=>{if(cur!=='race'||!Rc||Rc.shown||Rc.hold&&!Rc.hold.go||ptr.id!==null||e.target.closest&&e.target.closest('[data-act]'))return;Object.assign(ptr,{id:e.pointerId,x0:rx(e),y0:e.clientY,t0:performance.now(),up:false});steer(0);if($('#hPad'))$('#hPad').style.opacity=1});
@@ -1099,7 +1127,7 @@ addEventListener('keyup',e=>{keys[e.code]=0;if(cur==='race'&&/^(Arrow(Left|Right
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(cur==='race'&&Rc)steer(0)});
 
 // 通信の返事で計算しなおしたとき、自分の車の位置が変わった分をおぼえ、少しずつなくす(急に横や前へ飛んで見えないように)
-function easeRedo(race){const run=race.redo;race.fu=race.fd=0;race.redo=function(t){const me=()=>this.cars.find(c=>c.seat===G0.you),a=me(),x=a.x,d=a.dist,n=this.tick;run.call(this,t);const b=me();if(n&&this.tick===n&&Math.abs(d-b.dist)<25){this.fu=cl(this.fu+x-b.x,-6,6);this.fd=cl(this.fd+d-b.dist,-12,12)}}}
+function easeRedo(race){const run=race.redo;race.fu=race.fd=0;race.redo=function(t){const me=()=>this.cars.find(c=>c.seat===this.wy),a=me(),x=a.x,d=a.dist,n=this.tick;run.call(this,t);const b=me();if(n&&this.tick===n&&Math.abs(d-b.dist)<25){this.fu=cl(this.fu+x-b.x,-6,6);this.fd=cl(this.fd+d-b.dist,-12,12)}}}
 
 // コースごとに、道で出会う車。その土地で走っていそうな車だけにする
 const TRAF=[['carry','wagonr','beetle'],['bus','beetle','fiat500'],['jimny','bus'],['jimny','wagonr','carry'],['wagonr','prius','s360'],['carry','jimny','wagonr'],['mini','prius','wagonr'],['carry','prius','bus'],['prius','wagonr','mini','fiat500'],['jimny','carry'],['jimny','bus'],['bus','beetle','jimny']],TBIG={fiat500:1.38,s360:1.38,mini:1.36,carry:1.36,wagonr:1.36,jimny:1.36,beetle:1.27,prius:1.26,bus:1.40},TPAINT=[[.82,.82,.80],[.10,.11,.13],[.42,.45,.48],[.16,.27,.42],[.52,.10,.09],[.60,.53,.40],[.17,.30,.24],[.62,.64,.66]];
@@ -1133,11 +1161,11 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  const sec=Math.ceil(-tv/Logic.TPS);if(tv>-91&&sec!==Rc.sec){Rc.sec=sec;if(sec>=1&&sec<=3)Snd.play('count');if(sec===0&&tv<30)Snd.play('go')}
  tips(me,tv,pn);Snd.drive(me,tv);
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;Snd.play('goal');vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
- if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank)}
+ if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}
  // 重いときは細かさを下げる
  Rc.fps.push(dt);if(Rc.fps.length>=40){const a=Rc.fps.sort((a,b)=>a-b)[20];Rc.fps=[];tune(a*1000,22.5)}}
 const g0=(a,b)=>a.dist>b.dist?b.v:a.v;
-function tips(me,tv,pn){if(P.stat.races>3||me.fin!==null){if(Rc.tip)setS('hTip','opacity',0);return}const T0=Rc.tipN||(Rc.tipN={});let k='';const sg=Logic.curv(me.dist+me.v*.9,Rc.race.course);
+function tips(me,tv,pn){if(Rc.watch||P.stat.races>3||me.fin!==null){if(Rc.tip)setS('hTip','opacity',0);return}const T0=Rc.tipN||(Rc.tipN={});let k='';const sg=Logic.curv(me.dist+me.v*.9,Rc.race.course);
  if(tv<-95)k='';else if(tv<-6)k='dash';else if(Rc.tip&&pn-Rc.tipAt<2800)k=Rc.tip;else if((T0.steer|0)<1&&tv>20)k='steer';else if(me.air>Logic.TRICK&&(T0.trick|0)<3)k='trick';else if(Math.abs(sg)>.006&&(T0.drift|0)<3)k='drift';else if(me.gauge>=2&&me.boost<=0&&(T0.boost|0)<3&&tv>150)k='boost';
  if(k!==Rc.tip){Rc.tip=k;Rc.tipAt=pn;T0[k]=(T0[k]|0)+1;if(k)tipBox(k==='dash'?'GO! に合わせてボタンで、ロケットスタート':TIPS.find(t=>t[0]===k)[1]);$('#hTip').style.opacity=k?1:0}}
 /* 画面の反動。カメラをばねでつなぎ、力のかかった向きへ動いて、ゆれながらもどる。x 横 y 上下 z 前後 r かたむき */
@@ -1228,22 +1256,22 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
  // 文字
  HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */
-function finish(rank){if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
+function finish(rank){if(Rc.watch){CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
 function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
  o.forEach((c,i)=>{const v=Rc.view[c.seat],y=322+48*i;b+=R(44,y,302,42,14,c.seat===Rc.you?OR:WH,`fill-opacity="${c.seat===Rc.you?.2:.06}"`)+(c.seat===Rc.you?R(44,y,3,42,0,OR):'')+T(66,y+27,i+1,17,WH,'middle',{D:1})+avatar(seatFace(c.seat,v.avatar),86,y+5,.27)+T(128,y+27,v.label,14)+T(334,y+27,c.t==null?'走行中':ftime(c.t),13,c.t==null?NL:YE,'end')});
  const y0=336+48*n,y=y0+58,rv=Rc.rv?reveal(y0+2).replace(/class="pop"/g,''):reveal(y0+2);Rc.rv=1;
  if(LS){modal(60,330,G(-153,-222,1,b)+G(160,-206,1,T(195,322,Rc.myRank+'位',46,'#FFCC00','middle',{D:1,s:DK,sw:5}))+G(160,170-y0,1,rv)+G(160,236-y,1,at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):''))
-  +(G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):''),true,660);return}
+  +(CR.on?btn('crBack',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):''),true,660);return}
  modal(206,y-206+148,T(195,288,Rc.myRank+'位',54,'#FFCC00','middle',{D:1,s:DK,sw:5})+b+rv
  +at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):'')
- +(G0.last==='cup'?btn('cupNext',44,y+62,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',44,y+62,302,52,'グランプリの成績へ','primary'):btn('toHome',44,y+62,145,52,'ホームへ','navy')+btn('again',201,y+62,145,52,'もう一度','primary')))}
+ +(CR.on?btn('crBack',44,y+62,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',44,y+62,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',44,y+62,302,52,'グランプリの成績へ','primary'):btn('toHome',44,y+62,145,52,'ホームへ','navy')+btn('again',201,y+62,145,52,'もう一度','primary')))}
 
 /* ---------- 入力 ---------- */
 const tabPop=()=>$(`#${cur} .tabOn`)?.animate([{transform:'scale(.8)'},{transform:'scale(1.08)'},{transform:'none'}],220);
 function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'tab':goTab(+v);break;default:actMore(k,v);break;
  case'create':start('create');break;case'match':start('match');break;case'join':joinModal();break;case'key':joinModal.key(v);break;case'joinGo':joinModal.go();break;
- case'ready':Net.send({type:'ready'});break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'cpu':S.cpu=+v;save();if(cur==='gp'&&!G0.room)drawGp();else Net.send({type:'setLv',lv:+v});break;case'course':courseModal();break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
+ case'ready':Net.send({type:'ready'});break;case'kind':Net.send({type:'setKind',kind:+v});break;case'crNext':CR.next();break;case'crBack':CR.show(-1);break;case'crWatch':CR.watch(+v);break;case'crQuit':modal(320,190,T(195,366,'勝ち上がり戦をやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;case'crEnd':CR.end();break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'cpu':S.cpu=+v;save();if(cur==='gp'&&!G0.room)drawGp();else Net.send({type:'setLv',lv:+v});break;case'course':courseModal();break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
  case'edit':editModal();break;case'av':editModal.set(+v);break;case'editOk':editModal.ok();break;
  case'quit':modal(320,190,T(195,366,'ドラフトをやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;
  case'card':selectCard(v);break;case'decide':decide();break;case'keep':keep();break;
@@ -1313,6 +1341,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/face.js"></script>
 <script src="assets/depth.js"></script>
 <script src="assets/cup.js"></script>
+<script src="assets/cuproom.js"></script>
 <script src="assets/dev.js"></script>
 <script src="assets/admin.js"></script>
 <script>

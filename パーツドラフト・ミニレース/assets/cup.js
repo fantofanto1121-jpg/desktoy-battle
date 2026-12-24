@@ -1,7 +1,7 @@
 'use strict';
 /* 勝ち上がり戦。CPU15人と、1回戦(16人)、準決勝(8人)、決勝(4人)を走る1人用のトレーニング。
    カップの中身と、だれが勝ち上がるかの計算は screens.js の CUPS と cupTree */
-const CUPR=['1回戦','準決勝','決勝'],CUPN=['','ミナ','ケン','ソラ','ハルト','ユイ','リク','アオイ','レン','サクラ','ダイチ','ヒナタ','カイト','ノア','ツバサ','タケル'];
+const CUPR=['1回戦','準決勝','決勝'],CUPN=Logic.CPUN;
 const tn=()=>P.tn||(P.tn={won:0,cur:null});
 let cupK=-1;
 const cupFace=id=>id?(id*3+2)%5:myFace(),cupName=id=>id?CUPN[id]:P.name;

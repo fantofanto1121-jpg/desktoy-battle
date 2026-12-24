@@ -5,7 +5,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),crypto=require(
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 const Logic=new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]+';return Logic')();
 const PORT=+process.env.PORT||8106;
-const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});
+const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),R=c&&c.room,r=R&&(R.heatOf(pid)||R);return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.webmanifest':'application/manifest+json; charset=utf-8','.mp3':'audio/mpeg','.ogg':'audio/ogg','.wav':'audio/wav'};
 const cache=new Map();   // 起動中に変わらないので、圧縮した結果を持っておく
 const members=require('../common/members.js')({game:'race',guard:require('./guard.js')(Logic)});
@@ -46,7 +46,7 @@ const clean=s=>String(s||'').replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,8)|
 const ranks=require('./ranks.js')({Logic,members});members.onLeave=uid=>ranks.drop(uid);
 // 通報。相手がだれかはサーバーが調べ、送る側の言うことは信じない。同じ相手へは1日1回、1人1時間に5回まで
 const WHY=['いやな名前','いやな画像','ずる・書きかえ','わざとじゃまをした','そのほか'],seen=new Map(),told=new Map();setInterval(()=>{const t=Date.now();for(const[k,v]of told)if(t-v>864e5)told.delete(k)},36e5).unref();
-async function report(me,pid,m,now){const say=text=>send(pid,{type:'frSent',text,now}),why=WHY[m.why|0];if(!why||me.rep)return;let to=null,room=me.room,at='フレンド';
+async function report(me,pid,m,now){const say=text=>send(pid,{type:'frSent',text,now}),why=WHY[m.why|0];if(!why||me.rep)return;let to=null,room=me.room&&(me.room.heatOf(pid)||me.room),at='フレンド';
  if(m.id!==undefined){const f=me.fr&&friends.find(me.fr,m.id);if(!f)return say('相手が見つかりません');to={...f,name:f.name||clean(m.name)}}
  else{const s=room&&((m.race&&room.past)||room.seats).find(s=>s.seat===m.seat&&s.name===m.name&&s.playerId!==pid);if(!s)return say('相手が見つかりません');if(s.playerId.startsWith('bot_'))return say('この相手はCPUです。通報はいりません');const c=clients.get(s.playerId),f=c&&c.fr||seen.get(s.playerId)||{};to={id:f.id||'',name:s.name,pic:f.pic||''};at=`ルーム ${room.code} ${Logic.COURSES[room.course].name}`}
  const by=me.fr?me.fr.uid:pid,key=by+'>'+(to.id||to.name);if(told.has(key))return say('この相手への通報は、もう受け付けています');let n=0;for(const[k,v]of told)if(now-v<36e5&&k.startsWith(by+'>'))n++;if(n>=5||told.size>5000)return say('通報は、少し時間をあけてから送ってください');

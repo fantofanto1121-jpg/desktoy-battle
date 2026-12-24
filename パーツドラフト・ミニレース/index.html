@@ -159,10 +159,12 @@ let LS=true,VH=400,LX=0,RX=390,CX=0;
 let ST=0;
 // PX は、座標の 1 を何ドットで描くか。端末の画面のドットと同じ細かさにする(粗い画面では2倍で描いて縮める)。長い辺は 3840 まで
 let PX=2;
+// KP は、座標の 1 が画面の何ピクセルか
+let KP=1;
 function fitScreen(){const e=document.documentElement,w0=e.clientWidth||innerWidth,h0=e.clientHeight||innerHeight,w=Math.max(w0,h0),h=Math.min(w0,h0),a=document.getElementById('app'),o=[OX,VH,LX,ST,OY,PX]+'';
  e.classList.toggle('port',h0>w0);const c=getComputedStyle(document.getElementById('sa')),pt=Math.min(60,parseFloat(c.paddingTop)||0),pb=Math.min(40,parseFloat(c.paddingBottom)||0),H=h-pt,k=Math.min(w/660,H/400);VH=Math.max(400,Math.round(H/k));ST=Math.ceil(pt/k);OY=Math.max(0,(VH-400-pb/k)/2);OX=Math.max(0,Math.ceil((w/k-390)/2));if(OX<6)OX=0;EX=LS?0:Math.min(OX,121);
  const sa=LS?Math.max(parseFloat(c.paddingLeft)||0,parseFloat(c.paddingRight)||0)/k:0;LX=LS?Math.max(sa,10)-OX:0;RX=LS?390-LX:390;CX=LX+82;
- a.style.setProperty('--H',VH+'px');a.classList.toggle('wide',OX>0);a.classList.toggle('land',LS);a.style.top=`calc(50% + ${pt/2}px)`;a.style.transform=`scale(${k}) translate(-50%,-50%)`;
+ KP=k;a.style.setProperty('--H',VH+'px');a.classList.toggle('wide',OX>0);a.classList.toggle('land',LS);a.style.top=`calc(50% + ${pt/2}px)`;a.style.transform=`scale(${k}) translate(-50%,-50%)`;
  const l=document.querySelector('#load svg');if(l){l.setAttribute('viewBox','0 0 390 '+VH);l.querySelectorAll('[data-ls]').forEach(g=>g.setAttribute('transform',`translate(0 ${+g.dataset.ls+OY*.9})`))}
  const d=window.devicePixelRatio||1;PX=Math.min(k*Math.max(d,2),3840/(390+2*OX));return o!==[OX,VH,LX,ST,OY,PX]+''}
 // ローディング画面。実際の読み込み(画像データ、文字、ゲームの準備)に合わせて進む
@@ -1433,7 +1435,12 @@ function finish(rank){if(Rc.watch){if(G0.last==='ta')taSeen();else CR.show(-1);r
 function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
  o.forEach((c,i)=>{const v=Rc.view[c.seat],y=322+48*i;b+=R(44,y,302,42,14,c.seat===Rc.you?OR:WH,`fill-opacity="${c.seat===Rc.you?.2:.06}"`)+(c.seat===Rc.you?R(44,y,3,42,0,OR):'')+T(66,y+27,i+1,17,WH,'middle',{D:1})+avatar(seatFace(c.seat,v.avatar),86,y+5,.27)+T(128,y+27,v.label,14)+T(334,y+27,c.t==null?'走行中':ftime(c.t),13,c.t==null?NL:YE,'end')});
  const y0=336+48*n,y=y0+58,rv=Rc.rv?reveal(y0+2).replace(/class="pop"/g,''):reveal(y0+2);Rc.rv=1;
- if(LS){modal(60,330,G(-153,-222,1,b)+G(160,-206,1,T(195,322,Rc.myRank+'位',46,'#FFCC00','middle',{D:1,s:DK,sw:5}))+G(160,170-y0,1,rv)+G(160,236-y,1,at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):''))
+ if(LS){// 左に順位表とお知らせ、右に自分の順位、1位(1位なら2位)との差、パーツ、もらった物
+  const mi=o.findIndex(c=>c.seat===Rc.you),ot=o[mi?0:1],mt=o[mi]&&o[mi].t,gap=ot&&ot.t!=null&&mt!=null?(mi?`1位まで ${(mt-ot.t).toFixed(2)}秒`:`2位に ${(ot.t-mt).toFixed(2)}秒の差`):'',rs=Rc.myRank+'位',rw=tw(rs,50),nd=Logic.need(P.level);
+  modal(60,330,T(-109,92,Logic.COURSES[Rc.race.course].name,14,WH,'start',{D:1})+T(193,92,Logic.LAPS+'周の合計',11,NL,'end',{w:800})+G(-153,-220,1,b)
+  +Rc.notes.map((t,i)=>R(-109,306+20*i,3,13,0,YE)+T(-100,317+20*i,t,12.5,YE,'start',{e:sq(t,12.5,290)})).join('')
+  +T(204,118,rs,50,Rc.myRank===1?'#FFCC00':WH,'start',{D:1,s:DK,sw:5})+(gap?T(204+rw+14,116,gap,14,Rc.myRank===1?PL:NL,'start',{w:800}):'')+G(160,144-y0,1,rv)
+  +at('通貨/コイン',204,203,.42)+T(232,220,'+'+Rc.rw.coin,17,YE)+T(506,220,'EXP +'+Rc.rw.exp,14,WH,'end')+T(204,251,'Lv.'+P.level,14,YE,'start',{D:1})+gbar(252,240,254,Math.min(1,P.exp/nd),10)+T(506,268,`つぎのレベルまで ${fmt(Math.max(0,nd-P.exp))}`,11,NL,'end',{w:800})
   +(CR.on?btn('crBack',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):''),true,660);return}
  modal(206,y-206+148,T(195,288,Rc.myRank+'位',54,'#FFCC00','middle',{D:1,s:DK,sw:5})+b+rv
  +at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):'')

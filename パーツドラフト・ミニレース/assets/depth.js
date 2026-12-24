@@ -113,7 +113,7 @@ const taRec=(c=P.taC)=>{const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m|
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
 // 横向き: 選んだコースを、右に大きく見せる
-function taSide(c,r){const x=RX-226,y=56,w=220,h=Math.min(VH-72-10-y,250),p=h-66;return`<clipPath id="tsC">${R(x,y,w,h,0,WH)}</clipPath><g clip-path="url(#tsC)">${img('course'+c,x+w/2-Math.max(w/2,p),y,Math.max(w,2*p),Math.max(w/2,p))}${R(x,y+p-60,w,60,0,'url(#shB)')}${R(x,y+p,w,66,0,'#0E1012','fill-opacity=".94"')}</g>`
+function taSide(c,r){const x=RX-226,y=56,w=220,h=Math.min(VH-72-10-52-y,250),p=h-66;return`<clipPath id="tsC">${R(x,y,w,h,0,WH)}</clipPath><g clip-path="url(#tsC)">${img('course'+c,x+w/2-Math.max(w/2,p),y,Math.max(w,2*p),Math.max(w/2,p))}${R(x,y+p-60,w,60,0,'url(#shB)')}${R(x,y+p,w,66,0,'#0E1012','fill-opacity=".94"')}</g>`
  +R(x,y,w,3,0,YE)+T(x+12,y+p-12,Logic.COURSES[c].name,20,WH,'start',{D:1})+T(x+12,y+p+20,'自己ベスト',11,NL,'start',{w:800})+T(x+w-12,y+p+22,r.t?ftime(r.t):'まだ走っていません',r.t?17:12,r.t?YE:NL,'end',r.t?{D:1}:{})+MEDN.map((n,i)=>C(x+20+i*51,y+p+45,6,i<taMed(c)?MEDC[i][0]:'#3A3F45')+T(x+30+i*51,y+p+49,ftime(MEDT[c][i],1),10.5,i<taMed(c)?WH:NL)).join('')}
 function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])])),z=Logic.stats(m);let y=8,b='';
  R3.needCourse(c).catch(()=>{});
@@ -123,7 +123,8 @@ function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.f
  b+=T(22,y+10,'走るマシン',14,WH,'start',{D:1})+T(370,y+10,'持っている車と、図鑑のパーツから選べます',11,NL,'end',{w:800});y+=22;
  Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
  b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
- page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),(LS?taSide(c,r):'')+footBtn('taGo',r.t?'自分の記録と走る':'1周走る'))}
+ if(!LS){b+=btn('topGo:'+c,16,y,358,50,'1位の走りと走る','navy',17);y+=62}
+ page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),(LS?taSide(c,r):'')+footBtn('taGo',r.t?'自分の記録と走る':'1周走る')+(LS?btn('topGo:'+c,RX-226,VH-72-52,220,46,'1位の走りと走る','navy',16):''))}
 let taR=null;
 // 横いっぱいの窓。写真つきの大きい札を、1回で押す
 const TX=-121,TW=632;
@@ -137,9 +138,9 @@ function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.fil
 const KD=['boost','steer','dash','mode'];
 /* 試走の一時停止。時計ごと止めるので、タイムも自己ベストの車も進まない。つづけるときは 3 から数えてから動きだす */
 const canHold=()=>cur==='race'&&Rc&&G0.last==='ta'&&!Rc.shown&&!Rc.slow&&myCar().fin===null;
-function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c);
- modal(262,330,T(195,304,'一時停止',24,WH,'middle',{D:1})+T(195,328,Logic.COURSES[c].name,13,NL,'middle',{w:800})+T(b?120:195,362,'いまのタイム',11.5,NL,'middle',{w:800})+T(b?120:195,388,ftime(t),23,WH,'middle',{D:1})+(b?T(270,362,'自己ベスト',11.5,NL,'middle',{w:800})+T(270,388,ftime(r.t),23,YE,'middle',{D:1}):'')
-  +btn('taRes',44,410,302,52,'つづける','primary',19)+btn('taGo',44,474,302,44,'最初から走る','navy',16)+btn('taBack',44,530,302,44,'試走をやめる','navy',16))}
+function taPause(){if(!canHold()||Rc.hold&&!Rc.hold.go)return;Rc.hold={go:0,n:0,draw:0};ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0;setT('hCnt','');const c=Rc.race.course,r=P.ta[c]||{},t=Math.max(0,Rc.tv||0)/Logic.TPS,b=r.t&&r.v===Logic.VER(c),q=G0.top;
+ modal(262,330,T(195,304,'一時停止',24,WH,'middle',{D:1})+T(195,328,Logic.COURSES[c].name,13,NL,'middle',{w:800})+T(b||q?120:195,362,'いまのタイム',11.5,NL,'middle',{w:800})+T(b||q?120:195,388,ftime(t),23,WH,'middle',{D:1})+(b||q?T(270,362,q?'1位のタイム':'自己ベスト',11.5,NL,'middle',{w:800})+T(270,388,ftime(q?q.t:r.t),23,YE,'middle',{D:1}):'')
+  +btn('taRes',44,410,302,52,'つづける','primary',19)+btn(q?'topGo:'+c:'taGo',44,474,302,44,'最初から走る','navy',16)+btn('taBack',44,530,302,44,'試走をやめる','navy',16))}
 function taResume(){const h=Rc&&Rc.hold;if(!h||h.go)return;closeModal();h.go=performance.now();if((Rc.tv||0)<0)h.go-=9e3;if(keys.ArrowLeft||keys.ArrowRight||keys.KeyA||keys.KeyD)keySteer()}
 // 止まっている間の1コマ。まだ止めておくなら true
 function holdFrame(pn){const h=Rc.hold;if(h.draw&&Rc.last){h.draw=0;const[p,me,tv,f]=Rc.last;drawRace(p,me,0,tv,f);Rc.needle=me.v*6.1;setT('hV',Math.round(me.v*6.1));for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');HUD.tick(me,Rc.rank||1,0);HUD.map(p,pn);setT('hTime',ftime(Math.max(0,tv)/Logic.TPS,1))}Snd.drive(null);
@@ -148,11 +149,17 @@ function holdFrame(pn){const h=Rc.hold;if(h.draw&&Rc.last){h.draw=0;const[p,me,t
  setT('hCnt','');Rc.hold=null;if(Rc.tv!==undefined)Rc.startAt=Net.now()-(Rc.tv+Rc.lag)/Logic.TPS*1000;return false}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)taPause();else if(Rc&&Rc.hold)Rc.hold.draw=1});
 addEventListener('keydown',e=>{if(e.repeat||cur!=='race'||!Rc||e.code!=='Escape'&&e.code!=='KeyP')return;if(Rc.hold&&!Rc.hold.go)taResume();else taPause()});
-function taStart(){taOwn();const c=P.taC,r=taRec(),me={seat:1,name:P.name,avatar:P.avatar,flame:P.flame,color:1,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))},ms=[me],inputs=[];if(r.t&&r.p&&r.v===Logic.VER(c)){ms.push({seat:2,name:'自己ベスト',avatar:P.avatar,flame:P.flame,color:2,ghost:true,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(r.p[s])]))});for(const[t,k,v]of r.i||[])inputs.push({seat:2,tick:t,kind:KD[k],...(k?{val:v}:{})})}
+// 1位の走りと走る。走りはサーバーからもらう。一時停止から走りなおすときは、もう受け取った物を使う
+async function taTop(c){if(taTop.w)return;const from=cur,on=Rc,old=G0.top&&G0.top.course===c?G0.top:null;let m=on&&!on.shown?old:null;
+ if(!m){taTop.w=1;toast('1位の走りを読み込んでいます');if(await Net.connect(9000))m=await new Promise(y=>{taTop.y=y;Net.raw({type:'boardTop',course:c});setTimeout(()=>y(null),6000)});taTop.w=0;taTop.y=null;if(cur!==from||Rc!==on)return;
+  if(m&&m.no){toast(m.no===2?'このコースの記録は、まだありません':'1位の走りが、まだ届いていません。1位の人が次に遊ぶと走れます');return}m=m||old}
+ if(!m||m.course!==c||!m.p){toast('サーバーにつながりません。少し待ってから、もう一度押してください');return}P.taC=c;taStart(m)}
+function taStart(top=null){G0.top=top;taOwn();const c=P.taC,r=taRec(),me={seat:1,name:P.name,avatar:P.avatar,flame:P.flame,color:1,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))},ms=[me],inputs=[];if(top){ms.push({seat:2,name:'1位 '+top.name,avatar:top.avatar,flame:0,color:2,ghost:true,bot:false,parts:Object.fromEntries(Logic.SLOTS.map((s,i)=>[s,spec(top.p[i])]))});for(const[t,k,v]of top.i)inputs.push({seat:2,tick:t,kind:KD[k],...(k?{val:v}:{})})}
+ else if(r.t&&r.p&&r.v===Logic.VER(c)){ms.push({seat:2,name:'自己ベスト',avatar:P.avatar,flame:P.flame,color:2,ghost:true,bot:false,parts:Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(r.p[s])]))});for(const[t,k,v]of r.i||[])inputs.push({seat:2,tick:t,kind:KD[k],...(k?{val:v}:{})})}
  Net.stop();G0.room=null;G0.last='ta';G0.you=1;raceStart({startAt:Net.now()+3600,machines:ms,inputs,course:c,laps:1})}
 function taFinish(){const c=Rc.race.course,me=Rc.race.cars.find(k=>k.seat===1),r=P.ta[c]||{m:0},was=r.v===Logic.VER(c)?r.t:0,m0=r.m||0,m=MEDT[c].filter(t=>me.fin<=t).length,better=!was||me.fin<was||r.v!==Logic.VER(c);add('ta');add('boost',me.fires);add('perfect',me.pads);add('drift',me.drifts);add('trick',me.tricks);add('smash',me.smash);if(better){r.t=me.fin;r.v=Logic.VER(c);r.p=P.taP&&Object.fromEntries(Logic.SLOTS.map(s=>[s,[...P.taP[s]]]));r.i=Rc.race.inputs.filter(i=>i.seat===1&&KD.includes(i.kind)).map(i=>i.kind==='boost'?[i.tick,0]:[i.tick,KD.indexOf(i.kind),i.val]).slice(0,900)}
- const rw={coin:40,gem:0};for(let i=m0;i<m;i++){rw.coin+=MEDR[i].coin;rw.gem+=MEDR[i].gem||0}r.m=Math.max(m0,m);P.ta[c]=r;P.coins+=rw.coin;P.gems+=rw.gem;save();if(better)Net.connect(9000).then(ok=>{if(ok)taPost(c)});const nx=MEDT[c][m],df=was?me.fin-was:0;
- modal(206,422,T(195,250,Logic.COURSES[c].name,14,NL,'middle',{w:800})+T(195,306,ftime(me.fin),42,'#FFCC00','middle',{D:1,s:DK,sw:5})+T(195,334,was?(df<0?`自己ベストを ${(-df).toFixed(2)}秒 更新`:`自己ベストまで ${df.toFixed(2)}秒`):'はじめての記録です',13,df<0||!was?PL:NL,'middle')+[0,1,2,3].map(i=>`<g${i<m?' class="pop"':''}>${medal(96+66*i,386,1.35,i,i<taMed(c))}</g>`).join('')+T(195,444,nx?`${MEDN[m]}まで あと ${(me.fin-nx).toFixed(2)}秒`:'いちばん上のメダルです',12.5,m>m0?YE:NL,'middle')+R(44,458,302,40,13,DK)+prize(195-prizeW(rw,16)/2,484,rw,16)+btn('taGo',44,512,302,50,'もう一度走る','primary',19)+btn('taBack',44,572,302,42,'マシンを変える','navy',16));if(m>m0){confetti(50,300);Snd.play('perfect')}}
+ const rw={coin:40,gem:0};for(let i=m0;i<m;i++){rw.coin+=MEDR[i].coin;rw.gem+=MEDR[i].gem||0}r.m=Math.max(m0,m);P.ta[c]=r;P.coins+=rw.coin;P.gems+=rw.gem;save();if(better)Net.connect(9000).then(ok=>{if(ok)taPost(c)});const nx=MEDT[c][m],df=was?me.fin-was:0,q=G0.top,dt=q?me.fin-q.t:0;
+ modal(206,422,T(195,250,Logic.COURSES[c].name,14,NL,'middle',{w:800})+T(195,306,ftime(me.fin),42,'#FFCC00','middle',{D:1,s:DK,sw:5})+T(195,334,q?(Math.abs(dt)<.005?'1位と同じタイムです':dt<0?`1位の走りに ${(-dt).toFixed(2)}秒 勝ちました`:`1位まで あと ${dt.toFixed(2)}秒`)+(was&&df<0?'　自己ベスト更新':''):was?(df<0?`自己ベストを ${(-df).toFixed(2)}秒 更新`:`自己ベストまで ${df.toFixed(2)}秒`):'はじめての記録です',13,(q?dt<0:df<0||!was)?PL:NL,'middle')+[0,1,2,3].map(i=>`<g${i<m?' class="pop"':''}>${medal(96+66*i,386,1.35,i,i<taMed(c))}</g>`).join('')+T(195,444,nx?`${MEDN[m]}まで あと ${(me.fin-nx).toFixed(2)}秒`:'いちばん上のメダルです',12.5,m>m0?YE:NL,'middle')+R(44,458,302,40,13,DK)+prize(195-prizeW(rw,16)/2,484,rw,16)+btn(q?'topGo:'+c:'taGo',44,512,302,50,'もう一度走る','primary',19)+btn('taBack',44,572,302,42,'マシンを変える','navy',16));if(m>m0){confetti(50,300);Snd.play('perfect')}}
 
 /* ---------- レースのあとに数える ---------- */
 function countRace(rank){const me=Rc.race.cars.find(c=>c.seat===Rc.you),pt=Rc.view[Rc.you].parts,out=[];add('race');add('boost',me.fires);add('perfect',me.pads);add('drift',me.drifts);add('trick',me.tricks);add('smash',me.smash);if(rank<=2)add('top2');if(G0.last==='match'||G0.last==='rank')add('match');if(rank===1){add('win');add('win'+Rc.race.course);if(Logic.SLOTS.every(s=>s==='body'||RARS.indexOf(pt[s].rarity)<2))add('humble')}
@@ -166,4 +173,4 @@ function actDepth(k,v){switch(k){
  case'titles':titleModal();return true;case'tSet':P.title=v;save();closeModal();drawGarage();return true;
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
- case'pause':taPause();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBack':goHome('ta');return true}return false}
+ case'pause':taPause();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'topGo':taTop(+v);return true;case'taBack':goHome('ta');return true}return false}

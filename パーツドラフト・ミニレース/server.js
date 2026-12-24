@@ -74,6 +74,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(m.type==='report'){report(me,pid,m,now).catch(e=>console.error(e));return}
   if(m.type==='profile'){me.name=clean(m.name);look(m);return}
   if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));if(me.uid)ranks.rename(me.uid,me.name,me.avatar);conn.send({type:'board',course:k,...ranks.top(me.uid,k),now});return}
+  if(m.type==='boardTop'){if(now-(me.tt||0)<300)return;me.tt=now;conn.send({type:'boardTop',course:m.course,...ranks.best(m.course),now});return}
   if(m.type==='taPost'){if(!/^\w{8,40}$/.test(m.uid)||now-(me.ta||0)<1200)return;me.ta=now;const r=ranks.post(m.uid,me.name,me.avatar,m.course,m.p,m.i);if(r)conn.send({type:'boardMe',course:m.course,quiet:m.quiet?1:0,...r,now});return}
   const enter=r=>{if(me.room&&me.room!==r)me.room.leave(pid,now);if(r&&r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else{me.room=null;conn.send({type:'error',text:'そのルームには入れません',now})}};
   if(/^(createRoom|joinRoom|quickMatch)$/.test(m.type))own(m);

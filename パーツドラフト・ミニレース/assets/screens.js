@@ -198,7 +198,7 @@ function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ラン
    b+=R(16,236,358,54,16,DK,`fill-opacity=".6" ${st(WH,1,.14)}`);for(const[x,,,i]of pod){const r=l[i];b+=T(x,257,r?r.name:'-',12.5,r&&r.me?ORL:WH,'middle',{e:r?sq(r.name,12.5,100):''})+T(x,278,r?ftime(r.t):'',13,YE,'middle',{D:1})}y=304;
    l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me)){if(loadBoard.mine){b+=rowOf(y,loadBoard.mine.rank,0,'あなた',ftime(loadBoard.mine.t),true);y+=50}else{b+=T(195,y+16,'試走を完走すると、あなたも載ります',11,NL,'middle',{w:800});y+=28}}b+=T(195,y+14,'1人につき、コースごとに いちばん速い記録だけが載ります',10.5,NL,'middle',{w:800})+btn('rankTa:'+rC,95,y+28,200,46,'このコースの試走へ','navy',15);y+=84}}
  if(rTab===1){Logic.COURSES.forEach((k,i)=>{const r=taRec(i),q=P.best.find(x=>x.c===i),m=taMed(i),body=r.t&&r.p?Room.LOOKS.findIndex(l=>l.body===r.p.body[0]):-1;b+=`<g class="round" data-act="rankTa:${i}"><clipPath id="rk${i}">${R(16,y,92,58,0,WH)}</clipPath>`+R(16,y,358,58,0,DK,'fill-opacity=".8"')+`<g clip-path="url(#rk${i})">${img('course'+i,4,y,116,58)}</g>`+T(118,y+24,k.name,14,WH,'start',{e:sq(k.name,14,88)})+[0,1,2,3].map(j=>C(123+13*j,y+41,4,j<m?MEDC[j][0]:'#3A3F45')).join('')+(body>=0?carArt(body,210,y+10,.2):'')+T(362,y+27,r.t?ftime(r.t):'まだ走っていません',r.t?18:11.5,r.t?YE:NL,'end',r.t?{D:1}:{})+T(362,y+46,q?'3周のレース '+ftime(q.t):'',10.5,NL,'end',{w:800})+'</g>';y+=64});b+=T(195,y+12,'押すと、そのコースの試走へ進みます',11,NL,'middle',{w:800});y+=24}
- if(!rTab){b=cTabs(6)+G(0,78,1,b);y+=78}
+ if(!rTab){const g=board&&board.length?56:0;b=cTabs(6)+(g?btn('topGo:'+rC,72,82,246,44,'1位の走りと走る','primary',16):'')+G(0,78+g,1,b);y+=78+g}
  if(rTab===2){const r=rankOf(P.rp),i=RANKS.indexOf(r),n=RANKS[i+1];b+=''+`<g class="emb">${at('ランクエンブレム/'+r.n,117,12,1.3)}</g>`+T(195,208,rankName(P.rp),21,WH,'middle',{D:1})+T(195,226,fmt(P.rp)+' ポイント',12,YE,'middle')+R(44,234,302,14,7,DK)+R(44,234,Math.max(14,302*(n?(P.rp-r.p)/(n.p-r.p):1)),14,7,'url(#bo)')+T(195,266,n?`${n.n}まで あと ${fmt(n.p-P.rp)}`:'いちばん上のランクです',12,NL,'middle',{w:800});
   b+=panel(16,282,358,66,18)+T(32,306,r.n+'ランクでの、ランクマッチの増減',12.5)+rpOf(P.rp).map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
   for(let k=3;k>=0;k--){const q=RANKS[k],on=k===i;b+=R(16,y,358,66,16,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${k<=i?1:.45}">${at('ランクエンブレム/'+q.n,28,y+5,.43)}</g>`+T(94,y+29,q.n,15)+T(94,y+49,fmt(q.p)+' ポイントから',11,NL,'start',{w:800})+(q.gem?prize(356-prizeW(q),y+39,q):T(356,y+39,'はじまり',12,NL,'end'));y+=74}}
@@ -251,7 +251,9 @@ const CPU=[{id:'cpu2',name:'ミナ',face:2,cpu:1},{id:'cpu0',name:'ケン',face:
 const Fr={on:new Map(),timer:0,
  // 画面にもどったとき。眠っている間に切れた通信をつなぎ直し、その間に届いた物をすぐ受け取る
  wake(ms){this.next=0;if(ms>15000&&!G0.room&&Net.ws){const w=Net.ws;Net.ws=null;try{w.close()}catch{}}this.poll()},
- hello(){Net.raw({type:'frHello',fid:P.id,uid:P.uid,name:P.name,face:P.avatar,pic:P.picOn?P.pic:'',list:P.friends.map(f=>f.id)})},
+ hello(){Net.raw({type:'frHello',fid:P.id,uid:P.uid,name:P.name,face:P.avatar,pic:P.picOn?P.pic:'',list:P.friends.map(f=>f.id)});
+  // 上位なのに走りがサーバーに残っていない記録があれば、送りなおす(返事は board で届く)
+  if(!this.sync&&Object.values(P.ta).some(r=>r&&r.t)){this.sync=1;setTimeout(()=>Net.raw({type:'board',uid:P.uid,course:rC}),2500)}},
  async poll(){if(document.hidden||cur==='race'||cur==='draft'||Date.now()<(this.next||0))return;if(await Net.connect())Net.raw({type:'frList'});else{this.next=Date.now()+(cur==='friends'?7000:60000);if(this.on.size){this.on.clear();this.paint()}}},
  paint(){if(cur==='friends')drawFriends();if(cur==='home')drawFrRow()},
  msg(m){switch(m.type){
@@ -264,6 +266,7 @@ const Fr={on:new Map(),timer:0,
   case'frInvite':Note.add({k:'inv',id:m.id,name:m.name,face:m.face,code:m.code,t:Date.now()});break;
   case'frSent':toast(m.text);break;
   case'boardMe':if(m.rank&&!m.quiet)toast(`${Logic.COURSES[m.course].name}の みんなのランキングで ${m.rank}位`);if(cur==='ranking'&&!rTab&&m.course===rC)loadBoard();break;
+  case'boardTop':if(taTop.y)taTop.y(m);break;
   case'board':taSync(m.my||[]);if((m.course|0)!==rC)break;loadBoard.w=0;board=m.list;loadBoard.mine=m.mine;if(cur==='ranking')drawRank();break}}};
 /* 申請と招待の通知。画面の上に帯を出し、答えるまで一覧に残す。
    レース中とドラフト中は、じゃまにならない小さな帯で知らせるだけにして、終わってからボタンのある帯を出す */

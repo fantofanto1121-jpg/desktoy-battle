@@ -859,7 +859,7 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT
 /* ---------- 定数と保存データ ---------- */
 const NL='#A9ADB3',OR='#FFCC00',ORD='#C99E00',ORL='#FFCC00',YE='#FFCC00',TE='#C9CDD2',RE='#E0352B',WH='#FFFFFF',INK='#111315',PL='#6CC98F',DK='#0B0D0F';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true,best:true}};
+const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true,best:true,calm:'off'}};
 // 保存の形と印は common/save.js
 // 記録がひとつもなければ、はじめて開いた人。会員になるまで登録画面を出す(common/account.js の first)
 try{if(!['mr_player_k','mr_player_k2','mr_player'].some(k=>localStorage.getItem(k)!==null))localStorage.setItem('mr_first','1')}catch{}
@@ -868,6 +868,8 @@ const save=()=>{if(!save.off)Keep.write('mr_player',P)};
 // 変わったときのほかに、10秒ごとと、画面を閉じるときにも保存する
 setInterval(()=>{if(cur!=='race')save()},10000);addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 const S=P.settings;
+// 酔い対策。sh 揺れ、ro 傾き、fv 速いときの画角の広がり、mv カメラの前後左右の動き、bl ぼかし、fl 光、or 始まりとゴールの回りこみ に掛ける数
+const CALM={off:{sh:1,ro:1,fv:1,mv:1,bl:1,fl:1,or:1},low:{sh:.35,ro:.35,fv:.4,mv:.6,bl:.4,fl:.6,or:.4},high:{sh:0,ro:0,fv:0,mv:.25,bl:0,fl:.25,or:0}},calm=()=>CALM[S.calm]||CALM.off;
 const vib=p=>{if(S.vibration&&navigator.vibrate)navigator.vibrate(p)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('en-US');
@@ -893,7 +895,7 @@ const img=(n,x,y,w,h,e='')=>`<image href="${av(`assets/pic/${n}.webp`)}" x="${x}
 // メニューの車とパーツは、レースと同じ立体から書き出した絵を使う
 ['オレンジ_ウェッジ','ティール_スプリンター','イエロー_ボックス','ブルー_アロー','レッド_コメット'].forEach((n,i)=>ASSETS['マシン_横から/'+n]=[320,160,img('car'+i,0,0,320,160)]);
 {const a={'エンジン/ハイパーモーター':'eng_hyper','エンジン/ターボ':'eng_turbo','エンジン/V8':'eng_v8','タイヤ/ノーマル':'tire_normal','タイヤ/オフロード':'tire_offroad','タイヤ/スリック':'tire_slick','ウイング/ローウイング':'wing_low','ウイング/ハイウイング':'wing_high','ウイング/ダブルウイング':'wing_double'};for(const k in a)ASSETS['パーツ '+k]=[160,150,img(a[k],0,0,160,150)];['ウェッジ','スプリンター','ボックス'].forEach((n,i)=>ASSETS['パーツ ボディ/'+n]=[160,150,img('car'+i,-8,35,176,88)])}
-const ICON={'閉じる':`<path d="M16 16 L48 48 M48 16 L16 48" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`};
+const ICON={'目':'<path d="M6 32 Q32 4 58 32 Q32 60 6 32 Z" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="9" fill="#FFFFFF"/>','閉じる':`<path d="M16 16 L48 48 M48 16 L16 48" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`};
 const icon=(n,x,y,s,c1=WH,c2=OR)=>{const b=ICON[n]||(ICON[n]=ASSETS['UIアイコン/'+n][2].replace(/^<rect[^>]*\/>/,''));return G(x,y,s,b.replace(/#FF7A1A/g,'@').replace(/#FFFFFF/g,c1).replace(/@/g,c2))};
 const AV=i=>'プレイヤーアバター/レーサー'+(i+1);
 // i はレーサーの番号か、自分で入れた画像(JPEG の base64)
@@ -1001,17 +1003,17 @@ function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+
 function coinUp(from){tween(from,P.coins,600,v=>{const t=$('#hCoin text');if(t)t.textContent=fmt(v)});$('#hCoin .box')?.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],600)}
 
 /* ---------- 設定 ---------- */
-const ROWS=[['サウンドと画質',222,[['サウンド','#3A3F45','BGM','slider','bgm'],['サウンド','#3A3F45','効果音','slider','se'],['振動','#3A3F45','振動','toggle','vibration'],['設定','#3A3F45','画質','seg','gfx',['自動','かるい','ふつう','きれい'],['auto','low','mid','high']]]],
+const ROWS=[['サウンドと画面',212,[['サウンド','#3A3F45','BGM','slider','bgm'],['サウンド','#3A3F45','効果音','slider','se'],['振動','#3A3F45','振動','toggle','vibration'],['設定','#3A3F45','画質','seg','gfx',['自動','かるい','ふつう','きれい'],['auto','low','mid','high']],['目','#3A3F45','酔い対策','seg','calm',['なし','弱め','強め'],['off','low','high']]],44],
  ['操作',394,[['操作','#3A3F45','ブーストボタン','seg','boostButton',['右','左'],['right','left']],['ゴール旗','#3A3F45','レースの視点','seg','camera',['近く','高め'],['follow','top']],['操作','#3A3F45','道に沿って曲がる','toggle','follow'],['チェック','#3A3F45','自動で準備完了','toggle','autoReady']]],
  ['アカウント',612,[['メール','#3A3F45','お知らせ通知','toggle','notice'],['アカウント','#3A3F45','会員登録とデータ','go','move'],['ロック','#3A3F45','利用規約・プライバシー','go','legal']]]];
 function drawSettings(){const col=(n,y0,b)=>{if(!LS)return b;const w=(RX-CX-22)/2,k=Math.min(.98,w/358);return G(CX+8+(w+10)*n-16*k,y0*k+(n?14:54)+OY*.7,k,b)},sec=[];let s=panel(16-EX,104,358+2*EX,86)+Lf(avatar(myFace(),28,115,.54)+T(102,140,P.name,18)+T(102,160,'ID '+P.id,11,NL,'start',{w:800})+(titleOf()?T(102,178,titleOf(),11,YE):''))
   +Rt(at('ランクエンブレム/'+rankOf(P.rp).n,232,112,.5)+`<g class="round" data-act="edit">`+slab(304,131,58,32,'navy')+T(333,152,'編集',13,WH,'middle')+'</g>');const me=s;
- for(const[t,y,rows]of ROWS){s='';sec.push('');s+=T(22-EX,y,t,13,NL,'start',{D:1})+panel(16-EX,y+10,358+2*EX,46*rows.length,20);
-  rows.forEach(([ic,c,lb,k,key,o,vals],i)=>{const cy=y+33+46*i;if(k==='go')s+=`<g data-act="${key}">`+R(16-EX,cy-23,358+2*EX,46,0,'#000','opacity="0"');
+ for(const[t,y,rows,rh=46]of ROWS){s='';sec.push('');s+=T(22-EX,y,t,13,NL,'start',{D:1})+panel(16-EX,y+10,358+2*EX,rh*rows.length,20);
+  rows.forEach(([ic,c,lb,k,key,o,vals],i)=>{const cy=y+10+rh*(i+.5);if(k==='go')s+=`<g data-act="${key}">`+R(16-EX,cy-23,358+2*EX,46,0,'#000','opacity="0"');
    s+=Lf(R(30,cy-15,30,30,9,c)+icon(ic,33,cy-12,.375,WH,'none')+T(72,cy+5,lb,14));
    if(k==='slider')s+=slider(228-EX*.2,cy,130+EX*1.2,S[key],key);if(k==='toggle')s+=toggle(300+EX,cy-16,S[key],'tg:'+key);if(k==='seg')s+=seg(358+EX,cy-16,o,vals.indexOf(S[key]),'seg:'+key);
    if(k==='go')s+=Rt(L(`M350 ${cy-6} L356 ${cy} L350 ${cy+6}`,NL,2.5))+'</g>';
-   if(i<rows.length-1)s+=R(72-EX,y+10+46*(i+1),286+2*EX,1,0,WH,'opacity=".08"')});sec[sec.length-1]=s}
+   if(i<rows.length-1)s+=R(72-EX,y+10+rh*(i+1),286+2*EX,1,0,WH,'opacity=".08"')});sec[sec.length-1]=s}
  $('#settings').innerHTML=svg(bgOf(HC)+(LS?G(CX-54,-46,1,T(66,82,'設定',26,WH,'start',{D:1})):backBtn('tab:2')+Lf(T(66,82,'設定',26,WH,'start',{D:1})))+col(0,-104,me+sec[0])+col(1,-382,sec[1]+sec[2])+tabbar(4))}
 const closeX=(y,act='close')=>`<g class="round" data-act="${act}">`+C(334,y+32,27,'#000','opacity="0"')+R(316,y+14,36,36,0,WH,'opacity=".10"')+icon('閉じる',322.8,y+20.8,.35)+'</g>';
 function editModal(){let av=P.picOn&&P.pic?5:P.avatar,nm=P.name;const draw=a=>{modal(250,300,T(195,290,'編集',20,WH,'middle',{D:1})+[0,1,2,3,4,5].map(i=>`<g data-act="av:${i}">`+R(37+53*i,368,51,58,16,i===av?OR:'#000',`opacity="${i===av?.35:0}"`)+(i===5?faceTile(39.5+53*i,374,.385,i===av):avatar(i,39.5+53*i,374,.385))+'</g>').join('')+btn('editOk',44,462,302,56,'決定','primary',22)+closeX(250),a);
@@ -1336,7 +1338,7 @@ function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=
  if(hit('bump')){const q=cl(me.v/55,.25,1),e=(me.cut?me.x-Logic.CX:me.x)>0?1:-1;Snd.play('bump',{g:.3+.7*q,pan:e*.5,lp:2200+7000*q});Rc.shake=Math.max(Rc.shake,.2*q);Feel.hit(-e*5*q,.8*q,-2.5*q,e*.5*q);vib(12)}
  if(r.laps>1&&me.dist>=(r.laps-1)*LAP&&!Rc.bannerAt){Rc.bannerAt=pn;pop('ファイナルラップ','',YE,1);Snd.play('decide')}}
 function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time/1000,myD=pos[Rc.you],V=Rc.view[Rc.you],CN=r.course,LK=R3.LOOK[CN],AR=LK.air;
- const top=S.camera==='top',sp=cl(me.v/58,0,1.2),on=me.boost>0,gp=on?1:0;Rc.kick=Math.max(0,(Rc.kick||0)-dt*1.5);Rc.shake=Math.max(0,Rc.shake-dt*2.2);Rc.flash=Math.max(0,(Rc.flash||0)-dt*1.6);Rc.spd=ease(Rc.spd||0,sp,5,dt);Rc.bst=ease(Rc.bst||0,gp,on?9:3.5,dt);
+ const Q_=calm(),top=S.camera==='top',sp=cl(me.v/58,0,1.2),on=me.boost>0,gp=on?1:0;Rc.kick=Math.max(0,(Rc.kick||0)-dt*1.5);Rc.shake=Math.max(0,Rc.shake-dt*2.2);Rc.flash=Math.max(0,(Rc.flash||0)-dt*1.6);Rc.spd=ease(Rc.spd||0,sp,5,dt);Rc.bst=ease(Rc.bst||0,gp,on?9:3.5,dt);
  // 車の姿勢
  const cars=[];
  for(const c of Rc.cl){const v=Rc.view[c.seat],d=pos[c.seat],s=c.sm,run=cl(c.v/16,0,1);let h=0,pt=0,rl=0;
@@ -1367,23 +1369,23 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
  // 本道のカメラと近道のカメラを、どれだけまぜるか。入り口の広がりにそって少しずつ入れかえ、出口でも同じように戻す
  {const Q=Logic.CUT[CN],S1=Logic.smooth,l=((myD%LAP)+LAP)%LAP,c=!!me.cut,s=c?Logic.cutS(myD,CN):0;let to;if(C0.kc===undefined)C0.kc=c;if(C0.kc!==c){C0.kc=c;C0.k0=C0.k||0;C0.kd=c?s:myD}
   if(c)to=mix2(C0.k0||0,1,S1((s-(C0.kd??0))/46))*(1-.5*S1((s-Q.sk+34)/60));else{const j=Logic.cutJ(l,CN),a=j===null||l<Q.r?0:.5*S1((l-Q.r)/50)*S1(1.6-Math.abs(V.u-j)/(Q.w+2.5)),x=C0.kd>0&&myD-C0.kd<60&&C0.k0?C0.k0*(1-S1((myD-C0.kd)/56)):0;to=Math.max(a,x)}glide(C0,'k',to,.20,dt)}
- const air=glide(C0,'ai',Math.max(0,K.h-C0.b),.11,dt),FP=Feel.step(dt),AX=C0.ax=ease(C0.ax||0,dt>0?cl((me.v-(C0.v0??me.v))/Math.max(dt,.008),-45,26):0,5,dt),IN=C0.in=ease(C0.in||0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1:0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1.5:2.4,dt),bk=(top?11.2:8.6)+Rc.spd*.35+Rc.bst*.7+AX*(AX>0?.022:.030)+FP[2],hy=(top?6.2:3.95)+air*.55-Rc.bst*.25;
- C0.v0=me.v;C0.lg=ease(C0.lg||0,cl(me.lx,-14,14),5,dt);const gr=me.cut?'rough':Logic.surf(myD,CN),sk=me.air>0?Rc.shake*.2:me.cut?Rc.shake*.13+Rc.bst*.018+.012*sp:Rc.shake*.26+Rc.bst*.026+(me.off||me.mud?.065*sp:gr==='rough'||gr==='stone'?.030*sp:gr==='road'?0:.014*sp)+.016*Rc.spd**3,n1=Math.sin(time*.071)*Math.cos(time*.043+1),n2=Math.sin(time*.089+2)*Math.cos(time*.037);
- let p,l;if(intro<1||ft>0){const a=intro<1?(1-intro)*2.55:ft*-2.3,q=R3.at(myD,V.u).slice(),yw=q[3]+Math.PI+a,dd=intro<1?mix2(5.6,bk,intro):mix2(bk,7.4,Math.min(1,ft*2)),hh=intro<1?mix2(1.25,hy,intro):mix2(hy,1.5,Math.min(1,ft*1.6));p=[q[0]+Math.sin(yw)*dd,q[1]+hh,q[2]+Math.cos(yw)*dd];const w=intro<1?intro**3:1-Math.min(1,ft*2),a2=R3.at(myD+13,me.cut?C0.u:C0.u*.86,1.0);l=[mix2(q[0],a2[0],w),mix2(q[1]+.7,a2[1],w),mix2(q[2],a2[2],w)]}
+ const air=glide(C0,'ai',Math.max(0,K.h-C0.b),.11,dt),FP=Feel.step(dt).map(x=>x*Q_.sh),AX=C0.ax=ease(C0.ax||0,dt>0?cl((me.v-(C0.v0??me.v))/Math.max(dt,.008),-45,26):0,5,dt),IN=C0.in=ease(C0.in||0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1:0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1.5:2.4,dt),bk=(top?11.2:8.6)+(Rc.spd*.35+Rc.bst*.7+AX*(AX>0?.022:.030))*Q_.mv+FP[2],hy=(top?6.2:3.95)+air*.55-Rc.bst*.25*Q_.mv;
+ C0.v0=me.v;C0.lg=ease(C0.lg||0,cl(me.lx,-14,14),5,dt);const gr=me.cut?'rough':Logic.surf(myD,CN),sk=Q_.sh*(me.air>0?Rc.shake*.2:me.cut?Rc.shake*.13+Rc.bst*.018+.012*sp:Rc.shake*.26+Rc.bst*.026+(me.off||me.mud?.065*sp:gr==='rough'||gr==='stone'?.030*sp:gr==='road'?0:.014*sp)+.016*Rc.spd**3),n1=Math.sin(time*.071)*Math.cos(time*.043+1),n2=Math.sin(time*.089+2)*Math.cos(time*.037);
+ let p,l;if(intro<1||ft>0){const a=(intro<1?(1-intro)*2.55:ft*-2.3)*Q_.or,q=R3.at(myD,V.u).slice(),yw=q[3]+Math.PI+a,dd=intro<1?mix2(5.6,bk,intro):mix2(bk,7.4,Math.min(1,ft*2)),hh=intro<1?mix2(1.25,hy,intro):mix2(hy,1.5,Math.min(1,ft*1.6));p=[q[0]+Math.sin(yw)*dd,q[1]+hh,q[2]+Math.cos(yw)*dd];const w=intro<1?intro**3:1-Math.min(1,ft*2),a2=R3.at(myD+13,me.cut?C0.u:C0.u*.86,1.0);l=[mix2(q[0],a2[0],w),mix2(q[1]+.7,a2[1],w),mix2(q[2],a2[2],w)]}
  else{const LF=top?11:14;let ch=hy+C0.b;if(me.cut||C0.rd>.001){let rf=99;if(me.cut)for(let i=0;i<7;i++)rf=Math.min(rf,World.roof(myD-bk+i*4)-1.1+i*.4);const q=Math.max(0,ch-rf);if(q>(C0.rd||0)){C0.rd=q;C0.rd_=0}else glide(C0,'rd',q,.5,dt);ch-=C0.rd}
   // 本道の線と近道の線の、それぞれで場所を出し、口の所でなめらかに入れかえる
-  const CX=Logic.CX,cam=(d,u,c)=>{const o=c?CX:0,w=c?0:1,x=u-o;return[R3.at(d-bk,o+x*(1-.06*w)-C0.dy*.35,ch).slice(0,3),R3.at(d+LF,o+x*(1-.14*w)+C0.c*.8*w+C0.dy*.3,1.15+air*.35+C0.b).slice(0,3)]},A=cam(myD,C0.u,me.cut),k=me.cut?1-C0.k:C0.k;if(k>.0005){const o=(me.cut?Logic.toRoad:Logic.toCut)(myD,C0.u,CN),B=cam(o[0],o[1],!me.cut);for(const i of[0,1])for(const j of[0,1,2])A[i][j]=mix2(A[i][j],B[i][j],k)}[p,l]=A;
+  const CX=Logic.CX,cam=(d,u,c)=>{const o=c?CX:0,w=c?0:1,x=u-o;return[R3.at(d-bk,o+x*(1-.06*w)-C0.dy*.35*Q_.mv,ch).slice(0,3),R3.at(d+LF,o+x*(1-.14*w)+C0.c*.8*w+C0.dy*.3*Q_.mv,1.15+air*.35+C0.b).slice(0,3)]},A=cam(myD,C0.u,me.cut),k=me.cut?1-C0.k:C0.k;if(k>.0005){const o=(me.cut?Logic.toRoad:Logic.toCut)(myD,C0.u,CN),B=cam(o[0],o[1],!me.cut);for(const i of[0,1])for(const j of[0,1,2])A[i][j]=mix2(A[i][j],B[i][j],k)}[p,l]=A;
   // 近道の細かい切り返しでは、道の向きをそのまま追わず、少しおくれて大きく回る
   if(C0.k>.002&&!(me.fz&&!me.bot)){const H=Math.atan2(l[0]-p[0],l[2]-p[2]);let e=H-(C0.yw??H);e=Math.atan2(Math.sin(e),Math.cos(e));const y0=(C0.yw??H)+e;C0.yw=C0.yw??H;const a=cl(glide(C0,'yw',y0,.30,dt)-y0,-.4,.4)*Logic.smooth(C0.k),q=R3.at(myD,V.u).slice(),s=Math.sin(a),c=Math.cos(a);for(const o of[p,l]){const x=o[0]-q[0],z=o[2]-q[2];o[0]=q[0]+x*c+z*s;o[2]=q[2]+z*c-x*s}}else C0.yw=undefined,C0.yw_=0;
   // 道に沿う補助なし: カメラも道ではなく、車の向きについていく
   if(me.fz&&!me.bot){const q=R3.at(myD,V.u).slice(),H=q[3]+V.hd;let e=H-(C0.hy??H);e=Math.atan2(Math.sin(e),Math.cos(e));C0.hy=H-e*Math.exp(-7.5*dt);const a=C0.hy,s=Math.sin(a),c=Math.cos(a),o=me.cut?CX:0,uc=V.u-o-Math.sin(a-q[3])*bk,lm=(me.cut?Logic.CUT[CN].w+1.4:Logic.wall(myD,CN)+2),ov=glide(C0,'ov',uc>lm?uc-lm:uc<-lm?uc+lm:0,.16,dt);
    C0.fr=ease(C0.fr??0,1,4,dt);const P2=[q[0]-s*bk-Math.cos(q[3])*ov,R3.at(myD-bk,o)[1]+ch,q[2]-c*bk+Math.sin(q[3])*ov],L2=[q[0]+s*LF,R3.at(myD+LF,o)[1]+1.15+air*.35+C0.b,q[2]+c*LF];for(const j of[0,1,2]){p[j]=mix2(p[j],P2[j],C0.fr);l[j]=mix2(l[j],L2[j],C0.fr)}}else{C0.fr=0;C0.hy=undefined}}
  p[1]+=n1*sk+FP[1];l[1]+=n2*sk*.6+FP[1]*.45;{const dx=l[0]-p[0],dz=l[2]-p[2],q=1/Math.max(1,Math.hypot(dx,dz)),ox=n2*sk+FP[0];p[0]+=dz*q*ox;p[2]-=dx*q*ox}
- const fov=63+Rc.spd*Rc.spd*15+Rc.bst*12+Rc.kick*5,roll=C0.dy*.022+C0.c*.030+C0.lg*.0022+n2*sk*.05+FP[3];Rc.lens=Math.max(0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
+ const fov=63+(Rc.spd*Rc.spd*15+Rc.bst*12+Rc.kick*5)*Q_.fv,roll=(C0.dy*.022+C0.c*.030+C0.lg*.0022)*Q_.ro+n2*sk*.05+FP[3];Rc.cv=[fov,roll,...p,...l];Rc.lens=Math.max(0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
  while(Rc.skids.length&&Rc.skids[0][0][0]<myD-16)Rc.skids.shift();
  R3.size(390+2*OX,VH+ST,Rq);
  const G=GIM.list(CN,t,myD,r);
- R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.45)*.14+Rc.bst*.09+Rc.kick*.04,0,.21)*(intro<1||ft?0:1),flash:0,ex:1+.62*IN+Rc.flash*.7,wet:Rc.lens,car:Rc.car,center:[195,VH*.37],
+ R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.45)*.14+Rc.bst*.09+Rc.kick*.04,0,.21)*Q_.bl*(intro<1||ft?0:1),flash:0,ex:1+.62*IN+Rc.flash*.7*Q_.fl,wet:Rc.lens,car:Rc.car,center:[195,VH*.37],
   parts:(bill,quad,at,puff)=>{const F=cl(me.v,0,70);
    // 風に流れる、雪や花びらや砂。速いほど長く伸びる
    for(let i=0;i<46;i++){const L=62,b=(i*37.31)%L,d=myD-4+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=((i*7.77+cyc*5.3)%24)-12+(me.cut?Logic.CX:0),h=.4+((i*3.13+cyc*1.7)%6),z=AR[1]*(d<myD+4?.5:1),sl=Math.max(z,F*.016*(1+Rc.bst)),a=at(d,u,h+Math.sin(ts*2+i)*AR[3]).slice(),e=at(d+sl,u,h);const x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1]+z*1.2,e[2]-zz,e[0]+x,e[1]+z*1.2,e[2]+zz],'dot',AR[0],cl(F/40,.25,1)*AR[2])}

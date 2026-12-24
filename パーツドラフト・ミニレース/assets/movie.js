@@ -92,13 +92,13 @@ const Movie=(()=>{
   if(q.lead!==undefined)M.riv.forEach((o,j)=>{const[b,u0]=PACK[j],d=q.lead-b+Math.sin(now*.0011+j*2)*.9,u=u0+Math.sin(now*.0016+j*1.7)*.25;if(d<4)return;cars.push(put(o,d,u,q.v,st));
    // 追いぬいた瞬間
    const r=hd-d;if(o.r!==null&&o.r<0&&r>=0){Snd.play('near',{g:.95,pan:Math.sign(u-hu),r:.92+.05*(j%3)});if(!q.flat)M.shk=Math.max(M.shk,.5);vib(14)}o.r=r});
-  M.shk=Math.max(M.shk-dt*2.4,q.shk||0,0);const k=M.shk*.085*fov/50,n1=Math.sin(now*.071)*Math.cos(now*.043+1),n2=Math.sin(now*.089+2)*Math.cos(now*.037);cam[0]+=n1*k;cam[1]+=n2*k*.7;look[1]+=n1*k*.6;
+  M.shk=Math.max(M.shk-dt*2.4,q.shk||0,0);const Q_=calm(),k=M.shk*.085*fov/50*Q_.sh,n1=Math.sin(now*.071)*Math.cos(now*.043+1),n2=Math.sin(now*.089+2)*Math.cos(now*.037);cam[0]+=n1*k;cam[1]+=n2*k*.7;look[1]+=n1*k*.6;
   if(q.smoke||q.fog)Fx.burn(hk,st,q.fog?.6:1);if(end&&M.pop&&T>=s.pop){M.pop=0;Fx.husk(hk);Snd.play('od',{g:.9});M.end&&M.end(true)}
   // 描く範囲は、カメラの前の、いちばん手前の道のりから
   const L=R3.LOOK[M.co],gr=Logic.surf(hd,M.co),r={tick:M.tick};let my=1e9;{let b=1e9;for(let d=hd-260;d<=hd+260;d+=6){const o=R3.at(d,0),x=(o[0]-cam[0])**2+(o[2]-cam[2])**2;if(x<b){b=x;my=d}}const f=R3.at(my,0),fx=Math.sin(f[3])*(look[0]-cam[0])+Math.cos(f[3])*(look[2]-cam[2]);my-=fx<0?95:12}
   for(const c of cars){Fx.car(c,st,r,my,L,c===hk,gr);const o=R3.at(c.d,c.u,0),z=Math.hypot(o[0]-cam[0],o[2]-cam[2])*fov/50;c.lod=z>110?2:z>(R3.lv<2?26:40)?1:0}
   R3.size(390+2*OX,VH+ST,Rq);
-  R3.frame({t:now/1000,camD:my+8,gim:[],dec:Fx.dec(cars,my,now,[]),cam:{pos:cam,look,roll:q.roll||0,fov},laps:1,tick:0,cars,got:()=>true,skids:[],blur:q.blur||0,flash:end?.09*exp(-(((T-s.pop)/.09)**2)):0,ex,wet:0,center:[195,VH*.45],parts:(bill,quad,at,puff)=>{glare(bill,hk,cam,q.lamp??1,fov);return Fx.draw(bill,quad,at,puff,st,hv,end?0:1,my,hu,now/1000)}});
+  R3.frame({t:now/1000,camD:my+8,gim:[],dec:Fx.dec(cars,my,now,[]),cam:{pos:cam,look,roll:(q.roll||0)*Q_.ro,fov},laps:1,tick:0,cars,got:()=>true,skids:[],blur:(q.blur||0)*Q_.bl,flash:end?.09*Q_.fl*exp(-(((T-s.pop)/.09)**2)):0,ex,wet:0,center:[195,VH*.45],parts:(bill,quad,at,puff)=>{glare(bill,hk,cam,q.lamp??1,fov);return Fx.draw(bill,quad,at,puff,st,hv,end?0:1,my,hu,now/1000)}});
   // 音: 影の車のエンジン。カメラに近いほど大きく、近づくあいだは高い
   const o=R3.at(hd,hu),ds=Math.hypot(o[0]-cam[0],o[2]-cam[2])*Math.min(1,fov/40+.15),ap=M.ds===null||dt<=0?0:cl((M.ds-ds)/dt/110,-1,1);M.ds=ds;M.ap=mix(M.ap||0,ap,1-exp(-18*dt));
   Snd.fly({id:M.k,r:(q.eng??(end?.30+.4*cl(hv/90,0,1):.72+.26*sm(t/(s.n||1))))*(1+.13*M.ap),g:cl(1.15/(1+(ds/20)**1.4),.06,1)*(end?.35+.5*exp(-T*.4):1),w:hv>50?.6:.05,b:hc.boost?cl(1.2/(1+(ds/14)**1.4),0,1):0,p:q.lead===undefined?0:.35/(1+Math.abs(hd-q.lead)/60)})}

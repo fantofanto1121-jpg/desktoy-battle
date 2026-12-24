@@ -23,7 +23,7 @@ const Gacha={l:[],k:0,ready:0,
   for(let i=0;i<k;i++){const x=gaRoll(c),own=P[x.k];c=x.g;let coin=0;if(own.includes(x.i)){coin=GA.dup[RARS[x.q]];P.coins+=coin}else{own.push(x.i);fresh.push(x)}this.l.push({k:x.k,i:x.i,q:x.q,coin})}
   P.ga=c;save();if(fresh.length)sendProfile();closeModal();this.k=0;this.open()},
  // 1つずつ見せる。うしろの絵、炎の見本(canvas)、シャッターと文字の順に重ねる
- open(){const x=this.l[this.k];if(x.k==='cars'&&!this.no){this.movie(x);return}this.no=0;const nm=gaN(x),rr=RARS[x.q],n=this.l.length,cy=VH/2-22,y0=cy-105,col=GAL[x.q],t=x.q===3?1950:1050;let e=$('#gaV');if(!e){e=document.createElement('div');e.id='gaV';$('#modal').after(e)}
+ open(){const x=this.l[this.k];if(!this.k)Movie.pre(this.l);if(x.k==='cars'&&!this.no){this.movie(x);return}this.no=0;const nm=gaN(x),rr=RARS[x.q],n=this.l.length,cy=VH/2-22,y0=cy-105,col=GAL[x.q],t=x.q===3?1950:1050;let e=$('#gaV');if(!e){e=document.createElement('div');e.id='gaV';$('#modal').after(e)}
   clearTimeout(this.to);e.className='q'+x.q;e.style.setProperty('--t',t+'ms');
   e.innerHTML=`<svg class="full" viewBox="0 0 390 ${VH}">`+gaDefs(col,'v')+R(-800,-90,1990,VH+180,0,'url(#gaWv)')+[...Array(9)].map((_,i)=>R(-800,y0-70+i*42,1990,1,0,'#000','opacity=".28"')).join('')
    +R(-800,cy+105,1990,VH,0,'#15181B')+R(-800,cy+105,1990,1.5,0,'#4A5058')

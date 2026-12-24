@@ -111,12 +111,12 @@ const segBar=(i,x,y,w)=>{let p=x,s='';for(const g of Logic.COURSES[i].segments){
 const taRec=(c=P.taC)=>{const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m||0:0}},taMed=c=>{const r=taRec(c);return r.t?MEDT[c].filter(t=>r.t<=t).length:0};
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
-// 1つの画面に全部入れる(スクロールなし)。左に32コースと走るマシン、右に選んだコースの記録と走るボタン。
-// 画面の広さ(横 LX〜RX、縦 VH)から、列の数と札の大きさを決める
+// コースの一覧だけを上下に送る。下の走るマシンと走る力、右の記録と走るボタンは、いつも見えている。
+// 画面の広さ(横 LX〜RX、縦 VH)から、札の大きさを決める
 function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),z=Logic.stats(Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))),N=Logic.COURSES.length;
  R3.needCourse(c).catch(()=>{});let b='';
- const X0=LX+2,W=RX-230-10-X0,Y0=52,YB=VH-12,cn=W<540?6:8,rn=Math.ceil(N/cn),g=5,sh=Math.min(78,58+(VH-400)*.2),gy=YB-28-g-sh-8,cw=(W-g*(cn-1))/cn,ch=(gy-Y0-g*(rn-1))/rn;
- Logic.COURSES.forEach((k,i)=>{const x=X0+(cw+g)*(i%cn),y=Y0+(ch+g)*(i/cn|0),on=i===c,n=taMed(i),ih=Math.max(ch,cw/2),q=Math.min(11,cw*.14);b+=`<g class="round" data-act="taC:${i}"><clipPath id="tc${i}">${R(x,y,cw,ch,8,WH)}</clipPath><g clip-path="url(#tc${i})">${img('course'+i,x+cw/2-ih,y+(ch-ih)/2,ih*2,ih)}${R(x,y+ch-17,cw,17,0,'#0B0D0F','opacity=".72"')}${n?R(x+cw-35,y,35,11,0,'#0B0D0F','opacity=".72"'):''}</g>`+R(x,y,cw,ch,8,'none',st(on?OR:WH,on?3:1,on?1:.25))+T(x+cw/2,y+ch-5,k.name,q,on?YE:WH,'middle',{e:sq(k.name,q,cw-7)})+(n?[0,1,2,3].map(j=>C(x+cw-29+7.6*j,y+5.5,2.7,j<n?MEDC[j][0]:'#3A3F45')).join(''):'')+'</g>'});
+ const X0=LX+2,W=RX-230-10-X0,Y0=52,YB=VH-12,cn=4,rn=Math.ceil(N/cn),g=7,sh=Math.min(78,58+(VH-400)*.2),gy=YB-28-g-sh-8,cw=(W-g*(cn-1))/cn,ch=cw*.60,LH=(ch+g)*rn-g+20;let l='';
+ Logic.COURSES.forEach((k,i)=>{const x=(cw+g)*(i%cn),y=10+(ch+g)*(i/cn|0),on=i===c,n=taMed(i),ih=Math.max(ch,cw/2),q=Math.min(14,cw*.105);l+=`<g class="round" data-act="taC:${i}"><clipPath id="tc${i}">${R(x,y,cw,ch,8,WH)}</clipPath><g clip-path="url(#tc${i})">${img('course'+i,x+cw/2-ih,y+(ch-ih)/2,ih*2,ih)}${R(x,y+ch-22,cw,22,0,'#0B0D0F','opacity=".72"')}${n?R(x+cw-50,y,50,16,0,'#0B0D0F','opacity=".72"'):''}</g>`+R(x,y,cw,ch,8,'none',st(on?OR:WH,on?3:1,on?1:.25))+T(x+cw/2,y+ch-6.5,k.name,q,on?YE:WH,'middle',{e:sq(k.name,q,cw-7)})+(n?[0,1,2,3].map(j=>C(x+cw-41+11*j,y+8,3.8,j<n?MEDC[j][0]:'#3A3F45')).join(''):'')+'</g>'});
  // 走るマシン。押すと変えられる
  const sw=(W-g*3)/4;Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=X0+(sw+g)*i,a=Math.min(sh-8,sw*.46),tx=x+a+9,m=sw-a-14;b+=`<g class="round" data-act="taS:${s}">`+R(x,gy+8,sw,sh,10,'url(#cfr)')+R(x+2.5,gy+10.5,sw-5,sh-5,8,'url(#cfi)')+fit(partKey({partId:id}),x+5,gy+8+(sh-a)/2,a)+T(tx,gy+8+sh/2-13,CAT[s],9.5,NL,'start',{w:800})+T(tx,gy+8+sh/2+3,Logic.BY[id].name,11.5,WH,'start',{e:sq(Logic.BY[id].name,11.5,m)})+T(tx,gy+8+sh/2+19,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'start',{e:s==='body'?'':sq(q+' ・ 変える',9.5,m)})+'</g>'});
  b+=R(X0,YB-28,W,28,8,DK,`fill-opacity=".8" ${st(WH,1,.14)}`)+Logic.STATS.map((k,i)=>{const x=X0+W/4*i+8,w=W/4-16;return T(x,YB-10,Logic.STAT_NAME[k],10,NL,'start',{w:800})+gbar(x+45,YB-18,w-45-22,z[k]/10,8)+T(x+w,YB-9,z[k],12.5,WH,'end',{D:1})}).join('');
@@ -129,7 +129,9 @@ function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),z=Logic.st
   +btn('topGo:'+c,x,YB-96,w,42,'1位の走りと走る','navy',15)+btn('taGo',x,YB-48,w-78,48,S.best&&r.t?'自分の記録と走る':'1周走る','primary',S.best&&r.t?14.5:17)
   // 自己ベストの走り(うすい車)を出すかどうか
   +`<g class="round" data-act="taBest">`+R(x+w-72,YB-48,72,48,8,'#15181B',`fill-opacity=".86" ${st(WH,1.2,.42)}`)+T(x+w-36,YB-33,'自己ベスト',10,WH,'middle',{w:800})+R(x+w-55,YB-26,38,18,9,S.best?YE:'#3A3F45')+C(x+w-(S.best?26:46),YB-17,6.5,S.best?'#111315':'#9AA0A6')+'</g>';
- page('ta','試走','tab:2',-1,104,10,'',T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),b)}
+ const L0=$('#ta .taL'),at0=cur==='ta'&&L0?L0.scrollTop:Math.max(0,(ch+g)*((c/cn|0)-1));
+ page('ta','試走','tab:2',-1,104,10,'',T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),b);
+ $('#ta').insertAdjacentHTML('beforeend',`<div class="scroll taL" style="left:${X0}px;top:${Y0-8}px;width:${W}px;height:${gy-Y0+12}px"><svg width="${W}" height="${LH}" viewBox="0 0 ${W} ${LH}" style="display:block">${l}</svg></div>`);$('#ta .taL').scrollTop=at0}
 let taR=null;
 // 横いっぱいの窓。写真つきの大きい札を、1回で押す
 const TX=-121,TW=632;

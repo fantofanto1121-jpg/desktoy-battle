@@ -214,3 +214,11 @@ function actDepth(k,v){switch(k){
  case'ta':go('ta');return true;case'taC':P.taC=+v;save();drawTa();return true;case'taR':taR=+v;taBody();return true;case'taS':taR=null;taModal(v);return true;case'taLock':closeModal();gTab=0;goTab(0);act('gCar:'+Room.LOOKS.findIndex(l=>l.body===v));toast('この車は、まだ持っていません');return true;
  case'taSet':{const[id,q]=v.split(':');if(Logic.BY[id].slot==='body'&&!myBodies().includes(id))return true;P.taP[Logic.BY[id].slot]=[id,q];save();closeModal();drawTa();return true}
  case'pause':openPause();return true;case'runQuit':quitAsk();return true;case'runEnd':quitGo();return true;case'taRes':taResume();return true;case'taGo':taStart();return true;case'taBest':S.best=!S.best;save();drawTa();toast(S.best?'自己ベストの車を出します':'自己ベストの車を出しません');return true;case'topGo':taTop(+v);return true;case'topSee':taTop(+v,1);return true;case'reGo':taAgain();return true;case'reSee':taAgain(1);return true;case'seeEnd':{const f=G0.from||'ta';G0.see=0;if(f==='ranking'){goHome();goTab(3)}else goHome('ta');return true}case'taBack':goHome('ta');return true}return false}
+/* ゲームコントローラー。左スティックか十字キーでハンドル、A か右トリガーでブースト、メニューボタンで一時停止。結果画面では A で次へ進む */
+{let on=0,was={},st=0;const E=(p,i)=>{const b=p.buttons[i],v=!!b&&(b.pressed||b.value>.5),e=v&&!was[i];was[i]=v;return e};
+ const poll=()=>{const p=[...navigator.getGamepads()].find(p=>p&&p.connected);if(!p){on=0;if(st){st=0;if(cur==='race'&&Rc)steer(0)}return}requestAnimationFrame(poll);
+  const x=p.axes[0]||0,d=v=>!!p.buttons[v]&&p.buttons[v].pressed,a=Math.abs(x)<.12?0:Math.sign(x)*Math.min(1,(Math.abs(x)-.12)/.82)**1.25,s=d(15)?100:d(14)?-100:Math.round(a*10)*10,go=[0,5,7].map(i=>E(p,i)).some(Boolean),menu=E(p,9);
+  if(go||menu||s)inBy='pad';if(cur!=='race'||!Rc){st=0;return}
+  if(Rc.shown||$('#modal').classList.contains('on')){if(go){const e=['taRes','again','crBack','cupNext','gpNext'].map(k=>$(`#mp [data-act="${k}"]`)).find(Boolean);if(e)act(e.dataset.act)}else if(menu&&Rc.hold&&!Rc.hold.go)taResume();return}
+  if(s!==st){st=s;steer(s)}if(go){Snd.init();boost()}if(menu)openPause()};
+ const start=()=>{if(!on){on=1;requestAnimationFrame(poll)}};addEventListener('gamepadconnected',()=>{start();toast('コントローラーがつながりました')});if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean))start()}

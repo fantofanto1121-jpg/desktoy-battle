@@ -1275,6 +1275,9 @@ function tune(m,lim){const u=tune;if(fastN<20)lim=Math.max(lim,40);if(document.h
 
 /* ---------- レース: 画面の部品 ---------- */
 // 操作の案内。はじめの何回かだけ出す
+// 案内の文は、いま使っている操作(指、キーボード、コントローラー)に合わせる
+let inBy=matchMedia('(pointer:coarse)').matches?'touch':'key';
+const tipText=k=>{const t={key:{steer:'← → キーでハンドル',boost:'スペースキーでブースト。満タンなら、はじき飛ばせる',trick:'空中でもう一度スペースキーを押すと、技が決まる',dash:'GO! に合わせてスペースキーで、ロケットスタート'},pad:{steer:'左スティックでハンドル',boost:'Aボタンでブースト。満タンなら、はじき飛ばせる',trick:'空中でもう一度Aボタンを押すと、技が決まる',dash:'GO! に合わせてAボタンで、ロケットスタート'}}[inBy];return t&&t[k]||(k==='dash'?'GO! に合わせてボタンで、ロケットスタート':TIPS.find(t=>t[0]===k)[1])};
 const TIPS=[['steer','画面を左右になぞってハンドル'],['drift','カーブの内側へ切りつづけて、もどすと加速'],['boost','ボタンでブースト。満タンなら、はじき飛ばせる'],['trick','空中でもう一度ボタンを押すと、技が決まる']];
 // 走っているときの表示は assets/hud.js
 const arc=(x,y,r,a,b)=>{const p=q=>`${(x+r*Math.cos(q*Math.PI/180)).toFixed(2)} ${(y+r*Math.sin(q*Math.PI/180)).toFixed(2)}`;return`M${p(a)} A${r} ${r} 0 0 1 ${p(b)}`};
@@ -1297,13 +1300,13 @@ function steer(v){if(!Rc)return;Rc.want=Math.round(v/10)*10;Rc.knob=v}
 function sendSteer(now){if(!Rc||Rc.shown||Rc.watch||tickView()<-4)return;if(Rc.want!==Rc.st&&(now-Rc.steerAt>55||Rc.want===0)){Rc.st=Rc.want;Rc.steerAt=now;if(myCar().fin===null)give('steer',Rc.st)}}
 const ptr={id:null,x0:0,y0:0,t0:0,up:false},keys={};
 const rx=e=>(e.clientX-$('#app').getBoundingClientRect().left)/$('#app').getBoundingClientRect().width*390;
-addEventListener('pointerdown',e=>{if(cur!=='race'||!Rc||Rc.shown||Rc.hold&&!Rc.hold.go||ptr.id!==null||e.target.closest&&e.target.closest('[data-act]'))return;Object.assign(ptr,{id:e.pointerId,x0:rx(e),y0:e.clientY,t0:performance.now(),up:false});steer(0);if($('#hPad'))$('#hPad').style.opacity=1});
+addEventListener('pointerdown',e=>{inBy='touch';if(cur!=='race'||!Rc||Rc.shown||Rc.hold&&!Rc.hold.go||ptr.id!==null||e.target.closest&&e.target.closest('[data-act]'))return;Object.assign(ptr,{id:e.pointerId,x0:rx(e),y0:e.clientY,t0:performance.now(),up:false});steer(0);if($('#hPad'))$('#hPad').style.opacity=1});
 addEventListener('pointermove',e=>{if(e.pointerId!==ptr.id||!Rc)return;const x=rx(e),R0=46;let dx=x-ptr.x0;if(Math.abs(dx)>R0+10){ptr.x0=x-Math.sign(dx)*(R0+10);dx=x-ptr.x0}const q=Math.abs(dx)<3?0:Math.sign(dx)*Math.min(1,(Math.abs(dx)-3)/(R0-3));steer(q*100);
  // 上へはじいてもブースト
  if(!ptr.up&&ptr.y0-e.clientY>64&&performance.now()-ptr.t0<260){ptr.up=true;boost()}if(performance.now()-ptr.t0>260&&!ptr.up){ptr.y0=e.clientY;ptr.t0=performance.now()}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerId!==ptr.id)return;ptr.id=null;steer(0);if($('#hPad'))$('#hPad').style.opacity=0});
 const keySteer=()=>steer(100*((keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)));
-addEventListener('keydown',e=>{if(cur!=='race'||e.repeat)return;keys[e.code]=1;if(/^(Arrow(Left|Right)|Key[AD])$/.test(e.code))keySteer()});
+addEventListener('keydown',e=>{if(cur!=='race'||e.repeat)return;inBy='key';keys[e.code]=1;if(/^(Arrow(Left|Right)|Key[AD])$/.test(e.code))keySteer()});
 addEventListener('keyup',e=>{keys[e.code]=0;if(cur==='race'&&/^(Arrow(Left|Right)|Key[AD])$/.test(e.code))keySteer()});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;if(cur==='race'&&Rc)steer(0)});
 
@@ -1352,7 +1355,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
 const g0=(a,b)=>a.dist>b.dist?b.v:a.v;
 function tips(me,tv,pn){if(Rc.watch||P.stat.races>3||me.fin!==null){if(Rc.tip)setS('hTip','opacity',0);return}const T0=Rc.tipN||(Rc.tipN={});let k='';const sg=Logic.curv(me.dist+me.v*.9,Rc.race.course);
  if(tv<-95)k='';else if(tv<-6)k='dash';else if(Rc.tip&&pn-Rc.tipAt<2800)k=Rc.tip;else if((T0.steer|0)<1&&tv>20)k='steer';else if(me.air>Logic.TRICK&&(T0.trick|0)<3)k='trick';else if(Math.abs(sg)>.006&&(T0.drift|0)<3)k='drift';else if(me.gauge>=2&&me.boost<=0&&(T0.boost|0)<3&&tv>150)k='boost';
- if(k!==Rc.tip){Rc.tip=k;Rc.tipAt=pn;T0[k]=(T0[k]|0)+1;if(k)tipBox(k==='dash'?'GO! に合わせてボタンで、ロケットスタート':TIPS.find(t=>t[0]===k)[1]);$('#hTip').style.opacity=k?1:0}}
+ if(k!==Rc.tip){Rc.tip=k;Rc.tipAt=pn;T0[k]=(T0[k]|0)+1;if(k)tipBox(tipText(k));$('#hTip').style.opacity=k?1:0}}
 /* 画面の反動。カメラをばねでつなぎ、力のかかった向きへ動いて、ゆれながらもどる。x 横 y 上下 z 前後 r かたむき */
 const Feel={new:()=>({p:[0,0,0,0],v:[0,0,0,0]}),K:[420,520,130,300],D:[13,14,13,12],M:[.7,.75,2.4,.10],
  hit(x,y,z,r=0){const f=Rc.feel||(Rc.feel=this.new());[x,y,z,r].forEach((q,i)=>f.v[i]+=q)},

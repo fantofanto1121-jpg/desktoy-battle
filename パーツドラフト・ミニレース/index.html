@@ -1006,7 +1006,7 @@ function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+
  +Lf(icon('ゴール旗',28,515,.44,WH,P.stat.races?RE:'#8A6418')+T(64,526,gpText()[0],14.5,WH,'start',{id:'gpA'})+T(64,544,gpText()[1],11.5,WH,'start',{w:800,id:'gpB'}))
  +Rt(`<g class="arrow">`+L('M350 522 L357 529 L350 536',WH,3.2)+'</g>')+'</g></g>'
  +btn('rank',X0,566,174+EX,66,'ランクマッチ','primary',21,rankOf(P.rp).n+'の人と走る')+btn('match',200,566,174+EX,66,'ランダムマッチ','teal',20,'だれとでも、すぐに走る')+btn('cup',X0,648,(W0-16)/3,50,'勝ち上がり戦','navy',14.5)+btn('create',X0+(W0-16)/3+8,648,(W0-16)/3,50,'ルームを作る','navy',14.5)+btn('join',X0+((W0-16)/3+8)*2,648,(W0-16)/3,50,'ルームに入る','navy',14.5)
- +Lf(`<g id="hFr">${frRow()}</g>`)
+ +R(X0,703,W0,27,0,DK,'fill-opacity=".5"')+Lf(`<g id="hFr">${frRow()}</g>`)
  +Rt(`<g data-act="friends">`+R(290,706,100,44,0,'#000','opacity="0"')+T(374,720,'招待する ›',13,ORL,'end')+'</g>'))+tabbar(2))}
 function coinUp(from){tween(from,P.coins,600,v=>{const t=$('#hCoin text');if(t)t.textContent=fmt(v)});$('#hCoin .box')?.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],600)}
 
@@ -1352,7 +1352,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(Rc.wait&&!Rc.watch){if(++Rc.wf>4&&pn-Rc.okAt>1000){if(!Rc.okAt)Rc.ok0=pn;Rc.okAt=pn;Net.send({type:'loaded'})}if(Rc.ok0&&!Rc.said&&pn-Rc.ok0>1500){Rc.said=1;toast('みんなの準備を待っています')}}
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
  setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
- if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(Math.abs(g)<.05?'':g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
+ if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setS('huG','transform',rank>1?'none':'rotate(180deg)');setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(Math.abs(g)<.05?'':g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}
  HUD.map(pos,pn);
  Rc.gauge=me.gauge<Rc.gauge?Math.max(me.gauge,Rc.gauge-dt*9):Math.min(me.gauge,Rc.gauge+dt*4);const full=me.gauge>=4.99;for(let i=0;i<5;i++)setA('gf'+i,'stroke-dasharray',Math.round(100*cl(Rc.gauge-i,0,1))+' 100');
  if(Rc.full!==full){Rc.full=full;HUD.full(full);if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}

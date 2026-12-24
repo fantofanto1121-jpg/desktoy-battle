@@ -23,6 +23,7 @@ const server=http.createServer((q,s)=>{{let p='';try{p=new URL(q.url,'http://x')
   if(q.headers['if-none-match']===c.tag){s.writeHead(304,h);return s.end()}if(gz)h['Content-Encoding']='gzip';const b=gz?c.gz:c.b;h['Content-Length']=b.length;s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:b)};
  let iv=false;if(p==='/index.html')try{iv=/^\d{4}[a-z0-9]{6}$/.test(new URL(q.url,'http://x').searchParams.get('room')||'')}catch{}const ck=f+(iv?'?room':'');   // 招待リンクは、LINE などに出る題と説明をかえる
  if(cache.has(ck))return out(cache.get(ck));
+ if(/qa-report/.test(p)){s.writeHead(404);return s.end()}// 作業用の記録。遊ぶ人には見せない
  fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}if(p==='/index.html')b=Buffer.from(page);if(iv)b=Buffer.from(b.toString('utf8').replace(/(og:title" content=")[^"]*/,'$1ギアドラフトのルームに招待されました').replace(/(og:description" content=")[^"]*/,'$1押すと、そのままルームに入れます。アプリを入れなくても遊べます。'));const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',v:AV[p.slice(1)],gz:null};if(/\.(html|js|svg|webmanifest)$/.test(f))try{c.gz=fs.readFileSync(path.join(__dirname,'gz',c.v+'.gz'))}catch{c.gz=zlib.gzipSync(b,{level:p==='/index.html'?6:1})};cache.set(ck,c);out(c)})});
 
 // WebSocket の最小実装(テキストのみ、1通 16KB まで)

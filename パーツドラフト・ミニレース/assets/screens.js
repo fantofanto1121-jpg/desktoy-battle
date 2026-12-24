@@ -129,7 +129,7 @@ function confetti(n=46,y0=300){const c=[OR,YE,TE,RE,WH,'#5B86F5'],box=document.c
  setTimeout(()=>box.remove(),2800)}
 function layer(id){let e=$('#'+id);if(!e){e=document.createElement('div');e.id=id;e.className='scr';$('#flash').before(e)}return e}
 // 横に余裕のある画面では、中身を2列に並べる。字が小さくなりすぎる画面では1列のまま。2列の右は、左から D2 だけ右
-const D2=374,duo=back=>LS&&(RX-4-(back?LX:CX+4))/(390+D2)*KP>=.95;
+const D2=374,duo=back=>LS&&(RX-4-(back?LX:CX+4))/(390+D2)*KP>=.84;
 // 上の帯と下のタブは動かず、間だけがたてに動く画面。bw は中身の幅(2列なら 390+D2)
 function page(id,title,back,tab,top,H,body,head='',bg=bgOf(HC),foot='',bw=390){const e=layer(id),o=$('.scroll',e),s=o&&e._top===top&&e._k===head?o.scrollTop:0,bot=tab>=0?86:0;e._top=top;e._k=head;
  const x0=tab>=0?CX+4:LX,x1=RX-4-(foot?236:0);   // 横向き: 左の帯と右のボタンのあいだ

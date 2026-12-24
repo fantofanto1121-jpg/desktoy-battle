@@ -1322,6 +1322,11 @@ const TRAF=[['carry','wagonr','beetle'],['bus','beetle','fiat500'],['jimny','bus
 // ばねのように、動きはじめも止まりぎわもなめらかに追いつく。速さは o[k+'_'] に持つ
 const glide=(o,k,to,T,dt)=>{const x=o[k]??to,v=o[k+'_']||0;if(!(dt>0))return o[k]=x;const w=2/T,q=w*dt,e=1/(1+q+.48*q*q+.235*q*q*q),c=x-to,t=(v+w*c)*dt;o[k+'_']=(v-w*t)*e;return o[k]=to+(c+t)*e};
 const ease=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt)),cl=(v,a,b)=>v<a?a:v>b?b:v;
+// 周の変わり目。1周のタイムを出す。最後の1周は、曲を少し速くする
+function lapLine(me){const r=Rc.race,L=1200;if(r.laps<2||G0.last==='ta')return;const n=Math.min(r.laps,Math.floor(me.dist/L)),l=Rc.laps||(Rc.laps=[]);if(n<=l.length||n<1)return;
+ const at=n===r.laps&&me.fin!==null?me.fin:r.tick/Logic.TPS-(me.dist-n*L)/Math.max(8,me.v);if(n-l.length>1){while(l.length<n)l.push(null);Rc.lapAt=at;return}
+ const t=at-(Rc.lapAt||0),p=l[l.length-1];if(l.length&&p===null){l.push(null);Rc.lapAt=at;return}l.push(t);Rc.lapAt=at;if(n>=r.laps)return;const last=n===r.laps-1;
+ if(last)Snd.hurry(1);if(Rc.watch)return;pop(last?'最後の1周':(n+1)+'周目',`${n}周目 ${ftime(t)}`,last?YE:WH,1);Snd.play('pass')}
 function pop(s,sub='',color=YE,big=0){Rc.pop=Rc.pop.filter(p=>p.t>.12).slice(-2);Rc.pop.push({s,sub,color,big,t:0})}
 /* ゴールした車は、画面の上ではスピードを落とし、ゴールの先に順にならんで止まる。
    計算の中の車は、ほかの車がゴールするまで走りつづけ、いつかは道のデータの外へ出てしまうので、そのままは見せない */
@@ -1350,6 +1355,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(Rc.full!==full){Rc.full=full;HUD.full(full);if(full){Snd.play('full');$('#hB').animate([{transform:'none'},{transform:'scale(1.14)'},{transform:'none'}],{duration:320,easing:BACK})}}
  if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`translate(${(Rc.knobS*.57).toFixed(1)} 0)`));
  const sec=Math.ceil(-tv/Logic.TPS);if(tv>-91&&sec!==Rc.sec){Rc.sec=sec;if(sec>=1&&sec<=3)Snd.play('count');if(sec===0&&tv<30)Snd.play('go')}
+ lapLine(me);
  tips(me,tv,pn);Snd.drive(me,tv);
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;if(G0.last==='ta')Snd.play('goal');else{Snd.play(rank===1?'win':rank<4?'goal':'fin');if(rank===1)Snd.play('cheer',{t:.3})}vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
  if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}
@@ -1463,7 +1469,7 @@ function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>
   const mi=o.findIndex(c=>c.seat===Rc.you),ot=o[mi?0:1],mt=o[mi]&&o[mi].t,gap=ot&&ot.t!=null&&mt!=null?(mi?`1位まで ${(mt-ot.t).toFixed(2)}秒`:`2位に ${(ot.t-mt).toFixed(2)}秒の差`):'',rs=Rc.myRank+'位',rw=tw(rs,50),nd=Logic.need(P.level);
   modal(60,330,T(-109,92,Logic.COURSES[Rc.race.course].name,14,WH,'start',{D:1})+T(193,92,Logic.LAPS+'周の合計',11,NL,'end',{w:800})+G(-153,-220,1,b)
   +Rc.notes.map((t,i)=>R(-109,306+20*i,3,13,0,YE)+T(-100,317+20*i,t,12.5,YE,'start',{e:sq(t,12.5,290)})).join('')
-  +T(204,118,rs,50,Rc.myRank===1?'#FFCC00':WH,'start',{D:1,s:DK,sw:5})+(gap?T(204+rw+14,116,gap,14,Rc.myRank===1?PL:NL,'start',{w:800}):'')+G(160,144-y0,1,rv)
+  +T(204,118,rs,50,Rc.myRank===1?'#FFCC00':WH,'start',{D:1,s:DK,sw:5})+(gap?T(204+rw+14,116,gap,14,Rc.myRank===1?PL:NL,'start',{w:800}):'')+((l=>l.length?T(204+rw+14,96,'1周ベスト '+ftime(Math.min(...l)),12,'#D3D6DA','start',{w:800}):'')((Rc.laps||[]).filter(t=>t!=null)))+G(160,144-y0,1,rv)
   +at('通貨/コイン',204,203,.42)+T(232,220,'+'+Rc.rw.coin,17,YE)+T(506,220,'EXP +'+Rc.rw.exp,14,WH,'end')+T(204,251,'Lv.'+P.level,14,YE,'start',{D:1})+gbar(252,240,254,Math.min(1,P.exp/nd),10)+T(506,268,`つぎのレベルまで ${fmt(Math.max(0,nd-P.exp))}`,11,NL,'end',{w:800})
   +(CR.on?btn('crBack',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):''),true,660);return}
  modal(206,y-206+148,T(195,288,Rc.myRank+'位',54,'#FFCC00','middle',{D:1,s:DK,sw:5})+b+rv

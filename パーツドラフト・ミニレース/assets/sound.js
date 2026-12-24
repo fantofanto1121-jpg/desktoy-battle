@@ -223,6 +223,8 @@ bgm(n){if(cur===n)return;cur=n;if(this.el){this.el.pause();this.el=null}const f=
  // 曲を持ちすぎないように、使っていないレースの曲は手ばなす
  for(const q in songs)if(q!==k&&q!=='home')delete songs[q];
  need(k).then(b=>{if(!b||cur!==n||song)return;const s=X.createBufferSource(),g=X.createGain();s.buffer=b;s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,X.currentTime,n==='race'?.05:.4);s.connect(g).connect(mus);s.start();song={s,g}})},
+// 最後の1周は、曲を少しだけ速くする
+hurry(on){if(song&&X&&cur==='race')song.s.playbackRate.setTargetAtTime(on?1.07:1,X.currentTime,.25)},
 // 試験用
 _:{burn,ONE,LOOP,AMB,EN,CAR,render,SR,get en(){return en},get out(){return out}}};
 return D})();

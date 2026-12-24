@@ -23,7 +23,7 @@ function demo(host,i,x,y,w,h,k=1){const e=document.createElement('canvas');e.wid
 // 画面に見えていない見本は描かない
 const demoIO=window.IntersectionObserver?new IntersectionObserver(l=>{for(const x of l)x.target._o.on=x.isIntersecting},{rootMargin:'60px'}):null;
 // 道は24コマのくり返し(road.webp)。車は、今ホームに飾っている車のうしろ姿
-const PIC={};const pic=n=>{if(!PIC[n]){PIC[n]=new Image();PIC[n].src=`assets/pic/${n}.webp`}return PIC[n].complete&&PIC[n].naturalWidth?PIC[n]:null};
+const PIC={};const pic=n=>{if(!PIC[n]){PIC[n]=new Image();PIC[n].src=av(`assets/pic/${n}.webp`)}return PIC[n].complete&&PIC[n].naturalWidth?PIC[n]:null};
 function demoFrame(t){for(const o of demos){if(!o.e.isConnected){demos.delete(o);demoIO?.unobserve(o.e);continue}if(!o.on||t-o.last<30)continue;if(o.draw){o.last=t;o.draw(o,t);continue}o.last=t;const c=o.e.getContext('2d'),{w,h}=o,rd=pic('road'),car=pic(P.car<5?'back'+P.car:'b_'+CARS[P.car].k);c.setTransform(DPR,0,0,DPR,0,0);c.fillStyle='#3F444F';c.fillRect(0,0,w,h);
   const k=Math.max(w/152,h/224),sw=152*k,sh=224*k;if(rd)c.drawImage(rd,Math.floor(t*.024+o.i*5)%24*152,0,152,224,(w-sw)/2,(h-sh)/2,sw,sh);if(!car)continue;
   const z=sw*.72,x=w/2+Math.sin(t*.0017+o.i)*1.2,y=h/2-sh*.07+Math.sin(t*.045+o.i)*.35;c.fillStyle='rgba(5,8,20,.5)';c.beginPath();c.ellipse(x,y+z*.40,z*.50,z*.085,0,0,7);c.fill();c.drawImage(car,x-z/2,y-z/2,z,z);

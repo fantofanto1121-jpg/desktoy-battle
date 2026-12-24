@@ -576,7 +576,7 @@ function atlas(){const c=document.createElement('canvas');c.width=data.size[0];c
  slot('one',20,20,(x,w)=>{x.fillStyle='#fff';x.fillRect(0,0,w,w)},730);
  for(const k in uv)uv[k]=uv[k].slice(0,4).map((v,i)=>v/data.size[i&1]).concat(uv[k].slice(4));return c}
 async function load(){if(loading)return loading;return loading=(async()=>{
- if(!window.R3DATA)await new Promise((y,n)=>{const s=document.createElement('script');s.src='assets/race3d_data.js';s.onload=y;s.onerror=()=>n(Error('絵の読み込みに失敗'));document.head.append(s)});
+ if(!window.R3DATA)await new Promise((y,n)=>{const s=document.createElement('script');s.src=av('assets/race3d_data.js');s.onload=y;s.onerror=()=>n(Error('絵の読み込みに失敗'));document.head.append(s)});
  data=window.R3DATA;IM={};await needCar('sprinter');await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));const b=atob(data.mesh);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);data.bin=u.buffer;return true})().catch(e=>{loading=null;err=e.message;throw e})}
 // SMALL: スマホとタブレット。メモリが少ないので、とっておく物をへらす
 const SMALL=matchMedia('(pointer:coarse)').matches,CARMAX=SMALL?10:16;let lostT=0,onLost=null;
@@ -588,7 +588,7 @@ const XC={},wait={};
 function addCar2(n,mx,q,b64){const b=atob(b64),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);let o=0;const B=q.map(([v,i,g])=>{const r=[u.subarray(o,o+v*16),new Uint16Array(u.buffer,o+v*16,i+g),v,i,g];o+=v*16+((i+g)*2+3&~3);return r});
  const join=(id,L)=>{const vn=L.reduce((a,x)=>a+x[2],0),k=L.reduce((a,x)=>a+x[3],0),g=L.reduce((a,x)=>a+x[4],0),a=new ArrayBuffer(vn*16+(k+g)*2),V=new Uint8Array(a,0,vn*16),I=new Uint16Array(a,vn*16);let vo=0,io=0,go=k;for(const[v,ix,c,i,gi,m]of L){V.set(v,vo*16);if(m){const p=new Int16Array(a,vo*16,c*8),e=new Int8Array(a,vo*16,c*16);for(let j=0;j<c;j++){p[j*8]=-p[j*8];e[j*16+8]=-e[j*16+8]}}for(let j=0;j<i+gi;j+=3){const t=j<i?io+j:go+j-i;I[t]=ix[j]+vo;I[t+1]=ix[j+(m?2:1)]+vo;I[t+2]=ix[j+(m?1:2)]+vo}vo+=c;io+=i;go+=gi}XC[id]=[a,mx,0,vn,vn*16,k,g];};
  join(n,[B[0],[...B[0],1],B[1]]);if(B[2])join('rim_'+n,[B[2]])}
-function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=new Promise((y,e)=>{const s=document.createElement('script');s.src='assets/car/'+n+'.js';s.onload=y;s.onerror=()=>{wait[n]=null;s.remove();e(Error('車の読み込みに失敗'))};document.head.append(s)}))}
+function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=new Promise((y,e)=>{const s=document.createElement('script');s.src=av('assets/car/'+n+'.js');s.onload=y;s.onerror=()=>{wait[n]=null;s.remove();e(Error('車の読み込みに失敗'))};document.head.append(s)}))}
 function build(){P={};for(const n in SH)P[n]=prog(n);M={};for(const[n,...q]of data.hd)putMesh(n,data.bin,...q);U_.clear();A0=null;FI=null;buildRest()}
 // あらい形: 近い点を1つにまとめて、つぶれた面をはぶく。頂点は元の物を使い回す
 const LOW=n=>n==='cart'?.10:n==='stand'?.16:n==='nut'?.13:/^(rub|rim)/.test(n)?.075:/^wing/.test(n)?.09:XCAR[n]?.105:0;
@@ -612,7 +612,7 @@ const{at,elev}=World;
 // 5つめからのコースの絵は、コースごとの js(assets/course/)に分けて、使う前に読み込む
 const CP={},cw={};
 function addCourse(i,d){CP[i]=d}
-const js=f=>new Promise((y,e)=>{const s=document.createElement('script');s.src='assets/course/'+f+'.js';s.onload=y;s.onerror=()=>{s.remove();e(Error('コースの読み込みに失敗'))};document.head.append(s)});
+const js=f=>new Promise((y,e)=>{const s=document.createElement('script');s.src=av('assets/course/'+f+'.js');s.onload=y;s.onerror=()=>{s.remove();e(Error('コースの読み込みに失敗'))};document.head.append(s)});
 // 12 からは、景色の作り方(w番号.js)も分けてある
 function regCourse(i){const o=World.reg[i];if(!o||LOOK[i])return;const L=LOOK[i]=o.look;L.dir=nd(L.dir||S0);if(L.dirR)L.dirR=nd(L.dirR);Sky.A[i]=o.sky;Sky.V[i]=o.vc;Sky.BIRD[i]=o.bird||null}
 function needCourse(i){if(i<4||CP[i]&&CP[i].im)return Promise.resolve();return cw[i]||(cw[i]=(async()=>{await Promise.all([CP[i]?0:js('c'+i),i>11&&!World.reg[i]?js('w'+i):0]);regCourse(i);const d=CP[i],im={};await Promise.all(Object.entries(d.img).map(async([k,u])=>im[k]=await img(u)));d.im=im})().catch(e=>{cw[i]=null;throw e}))}

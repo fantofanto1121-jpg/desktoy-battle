@@ -3,6 +3,10 @@
 'use strict';
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto'),zlib=require('zlib');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+// 公開先のCPUはとても弱く、読み込みのたびに圧縮すると、対戦の通信まで止まる。
+// そこで (1) 圧縮は前もって gz.js でしておき(gz/ に、元の中身の印を名前にして置く)、(2) 名前に印(?v=)を付けて、端末に長くおぼえてもらう
+const AV={};{const w=d=>{for(const e of fs.readdirSync(path.join(__dirname,d),{withFileTypes:true})){const q=d+'/'+e.name;if(e.isDirectory())w(q);else AV[q]=crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname,q))).digest('hex').slice(0,12)}};w('assets')}
+const page=html.replace(/(src|href)="(assets\/[\w\/.-]+\.(?:js|webp))"/g,(a,k,p)=>AV[p]?`${k}="${p}?v=${AV[p]}"`:a).replace('<head>',()=>'<head><script>window.ASV='+JSON.stringify(Object.fromEntries(Object.entries(AV).filter(([p])=>/\.js$|\/pic\//.test(p)&&/^[\w\/.-]+$/.test(p))))+'</script>');
 const Logic=new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]+';return Logic')();
 const PORT=+process.env.PORT||8106;
 const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),R=c&&c.room,r=R&&(R.heatOf(pid)||R);return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});
@@ -14,11 +18,12 @@ const server=http.createServer((q,s)=>{{let p='';try{p=new URL(q.url,'http://x')
  if(p==='/healthz'){s.writeHead(200,{'Content-Type':'text/plain'});return s.end('ok')}
  if(p==='/')p='/index.html';const f=path.normalize(path.join(__dirname,p));
  if(p!=='/index.html'&&!f.startsWith(path.join(__dirname,'assets')+path.sep)){s.writeHead(404);return s.end()}
- const out=c=>{const gz=c.gz&&/\bgzip\b/.test(q.headers['accept-encoding']||''),h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':'no-cache','ETag':c.tag,'Vary':'Accept-Encoding','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer'};
+ let ver='';try{ver=new URL(q.url,'http://x').searchParams.get('v')||''}catch{}
+ const out=c=>{const gz=c.gz&&/\bgzip\b/.test(q.headers['accept-encoding']||''),h={'Content-Type':TYPES[path.extname(f)]||'application/octet-stream','Cache-Control':ver&&ver===c.v?'public, max-age=31536000, immutable':'no-cache','ETag':c.tag,'Vary':'Accept-Encoding','X-Content-Type-Options':'nosniff','X-Frame-Options':'SAMEORIGIN','Referrer-Policy':'no-referrer'};
   if(q.headers['if-none-match']===c.tag){s.writeHead(304,h);return s.end()}if(gz)h['Content-Encoding']='gzip';const b=gz?c.gz:c.b;h['Content-Length']=b.length;s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:b)};
  let iv=false;if(p==='/index.html')try{iv=/^\d{4}[a-z0-9]{6}$/.test(new URL(q.url,'http://x').searchParams.get('room')||'')}catch{}const ck=f+(iv?'?room':'');   // 招待リンクは、LINE などに出る題と説明をかえる
  if(cache.has(ck))return out(cache.get(ck));
- fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}if(iv)b=Buffer.from(b.toString('utf8').replace(/(og:title" content=")[^"]*/,'$1ギアドラフトのルームに招待されました').replace(/(og:description" content=")[^"]*/,'$1押すと、そのままルームに入れます。アプリを入れなくても遊べます。'));const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',gz:/\.(html|js|svg|webmanifest)$/.test(f)?zlib.gzipSync(b):null};cache.set(ck,c);out(c)})});
+ fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);return s.end()}if(p==='/index.html')b=Buffer.from(page);if(iv)b=Buffer.from(b.toString('utf8').replace(/(og:title" content=")[^"]*/,'$1ギアドラフトのルームに招待されました').replace(/(og:description" content=")[^"]*/,'$1押すと、そのままルームに入れます。アプリを入れなくても遊べます。'));const c={b,tag:'W/"'+crypto.createHash('sha1').update(b).digest('hex').slice(0,16)+'"',v:AV[p.slice(1)],gz:null};if(/\.(html|js|svg|webmanifest)$/.test(f))try{c.gz=fs.readFileSync(path.join(__dirname,'gz',c.v+'.gz'))}catch{c.gz=zlib.gzipSync(b,{level:p==='/index.html'?6:1})};cache.set(ck,c);out(c)})});
 
 // WebSocket の最小実装(テキストのみ、1通 16KB まで)
 function accept(req,sock,onText,onClose){
@@ -61,6 +66,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
  const own=m=>{if(Array.isArray(m.cars))me.cars=Logic.garage(m.cars)};
  const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(19,m.flame|0));own(m)};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
+  if(m.type==='t'){conn.send({type:'t',c:+m.c||0,now});return}
   if(m.type==='hello'){if(pid||!/^p_\w{1,40}$/.test(m.pid))return;pid=m.pid;me=clients.get(pid)||{room:null};const old=me.conn;me.conn=conn;if(old)old.end();me.name=clean(m.name);look(m);clients.set(pid,me);
    const had=me.room&&rooms.get(me.room.code)===me.room&&me.room.of(pid);conn.send({type:'welcome',room:had?1:0,now});if(me.room&&!(had&&me.room.rejoin(pid,now)))me.room=null;return}
   if(!pid||me.conn!==conn)return;

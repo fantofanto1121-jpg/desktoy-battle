@@ -800,6 +800,7 @@ class Room{
    case'swap':if(this.phase==='draft'&&this.step==='pass'&&s.status==='picking'&&!this.next){const slot=SLOTS[this.round-1],c=!m.keep&&s.hand.find(c=>c.uid===m.takeUid);
      if(c)s.machine={...s.machine,[slot]:c};s.status='done';this.send(s,{type:'machine',machine:s.machine},now);this.state(now)}break;
    case'boost':case'steer':case'dash':case'mode':if(this.phase==='race'&&(s.ins=(s.ins||0)+1)<5000){const t=this.tickNow(now),k=Math.round(+m.tick)||0,i={seat:s.seat,tick:Math.max(1,Math.min(t+15,Math.max(t-15,k))),kind:m.type};const n=m.n|0;if(m.type!=='boost')i.val=Math.max(-100,Math.min(100,Math.round(+m.val)||0));while(this.race.has(i))i.tick++;this.input(i,now,k,n)}break;
+   case'loaded':s.ld=1;break;
    case'leave':this.leave(pid,now)}}
  take(s,c,now){const slot=SLOTS[this.round-1];s.machine={...s.machine,[slot]:c};s.rest=s.hand.filter(x=>x!==c);s.status='done';this.send(s,{type:'machine',machine:s.machine},now);this.state(now)}
  startRound(r,now){this.phase='draft';this.round=r;this.step='pick';this.deadline=now+PICK;
@@ -808,8 +809,10 @@ class Room{
  startPass(now){this.step='pass';this.deadline=now+PASS;const n=this.seats.length,rest=this.seats.map(s=>s.rest);
   this.seats.forEach((s,i)=>{s.hand=rest[(i+n-1)%n];if(this.round===1&&s.cars)s.hand=ownHand(s.hand,s.cars,s.machine.body.partId,mix(this.seed,s.seat,9));s.status='picking';s.botAt=now+1500+this.R()*3500});
   this.state(now);for(const s of this.seats)this.send(s,{type:'pass',hand:s.hand,machine:s.machine},now)}
- startMsg(){return{type:'raceStart',startAt:this.startAt,seed:this.seed,course:this.course,machines:this.machines,inputs:this.race.inputs}}
- startRace(now){this.phase='race';this.step=null;this.startAt=now+4600;
+ startMsg(){return{type:'raceStart',wait:this.gate?1:0,startAt:this.startAt,seed:this.seed,course:this.course,machines:this.machines,inputs:this.race.inputs}}
+ startRace(now){this.phase='race';this.step=null;
+  // 全員の端末で、コースと車の絵がそろうまで待つ(長くて14秒)。そろったら startAt を決めて、もう一度 raceStart を送る
+  this.gate=now+14000;this.startAt=now+1e7;for(const s of this.seats)s.ld=0;
   this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.bot?LEVELS[this.lv].sk(s.skill??.6):s.skill,lv:this.lv,parts:s.machine}));
   this.race=new Race(this.machines,this.course,LAPS,this.seed);this.state(now);this.all(this.startMsg(),now)}
  update(now){if(this.closed)return;if(this.cup&&this.phase==='cup'){this.cupStep(now);return}
@@ -836,6 +839,7 @@ class Room{
     else if(this.round<4)this.after(now,800,t=>this.startRound(this.round+1,t));
     else this.after(now,900,t=>this.startRace(t))}
   }else if(this.phase==='result'){if(now-this.resAt>180000)this.closed=true}
+  else if(this.phase==='race'&&this.gate){if(now<this.gate&&this.humans().some(s=>s.online&&!s.left&&!s.bot&&!s.ld))return;this.gate=0;this.startAt=now+4600;this.all(this.startMsg(),now)}
   else if(this.phase==='race'){const t=this.tickNow(now);this.race.runTo(Math.max(0,t-this.lazy));   // サーバーは、操作が届き終わる 18コマ前までだけを計算する(計算のしなおしが起きない)
    if(this.race.done()&&!this.doneTick)this.doneTick=this.race.tick;
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.resAt=now;if(this.mode!=='private')this.closed=true}}}
@@ -880,7 +884,8 @@ const at=(k,x,y,s=1)=>G(x,y,s,ASSETS[k][2]);
 const fit=(k,x,y,z)=>{const[w,h]=ASSETS[k],s=z/Math.max(w,h);return G(x+(z-w*s)/2,y+(z-h*s)/2,+s.toFixed(5),ASSETS[k][2])};
 const Lf=(b,k=1)=>EX?G(-EX*k,0,1,b):b,Rt=(b,k=1)=>EX?G(EX*k,0,1,b):b;   // 左右の端へ寄せる
 const svg=b=>`<svg class="full" viewBox="0 0 390 ${VH}">${b}</svg>`;
-const img=(n,x,y,w,h,e='')=>`<image href="assets/pic/${n}.webp" x="${x}" y="${y}" width="${w}" height="${h}" ${e}/>`;
+const av=p=>window.ASV&&ASV[p]?p+'?v='+ASV[p]:p;   // 中身が変わったときだけ読みなおす印。サーバーが ASV を入れる
+const img=(n,x,y,w,h,e='')=>`<image href="${av(`assets/pic/${n}.webp`)}" x="${x}" y="${y}" width="${w}" height="${h}" ${e}/>`;
 // メニューの車とパーツは、レースと同じ立体から書き出した絵を使う
 ['オレンジ_ウェッジ','ティール_スプリンター','イエロー_ボックス','ブルー_アロー','レッド_コメット'].forEach((n,i)=>ASSETS['マシン_横から/'+n]=[320,160,img('car'+i,0,0,320,160)]);
 {const a={'エンジン/ハイパーモーター':'eng_hyper','エンジン/ターボ':'eng_turbo','エンジン/V8':'eng_v8','タイヤ/ノーマル':'tire_normal','タイヤ/オフロード':'tire_offroad','タイヤ/スリック':'tire_slick','ウイング/ローウイング':'wing_low','ウイング/ハイウイング':'wing_high','ウイング/ダブルウイング':'wing_double'};for(const k in a)ASSETS['パーツ '+k]=[160,150,img(a[k],0,0,160,150)];['ウェッジ','スプリンター','ボックス'].forEach((n,i)=>ASSETS['パーツ ボディ/'+n]=[160,150,img('car'+i,-8,35,176,88)])}
@@ -1016,9 +1021,12 @@ const Net={ws:null,room:null,off:0,seen:false,
  now(){return Date.now()+(this.room?0:this.off)},
  connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);
   return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
-   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
-   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.now){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
+   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;this.tk=[];setTimeout(()=>this.tick(6,160),0);w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
+   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='t'){this.clock(m);return}if(m.now&&!this.tk.length){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
    w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(!this.room&&(G0.room&&G0.room.phase!=='result'||CR.live()))this.retry(0)}})},
+ // サーバーとの時計合わせ。行って帰る時間がいちばん短かった回を使う(回線が混んだときの返事で、時計がずれないように)
+ tk:[],tick(n=1,ms=0){if(!this.ws||this.ws.readyState!==1)return;this.ws.send(JSON.stringify({type:'t',c:Date.now()}));if(n>1)setTimeout(()=>this.tick(n-1,ms),ms)},
+ clock(m){const n=Date.now(),r=n-m.c;if(!(r>=0&&r<4000))return;this.tk.push([r,m.now+r/2-n]);if(this.tk.length>14)this.tk.shift();this.off=this.tk.reduce((a,b)=>b[0]<=a[0]?b:a)[1]},
  retry(n){if(!G0.room&&!CR.live())return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(document.hidden){this.retry(Math.max(1,n));return}if((G0.room||CR.live())&&!(await this.connect()))this.retry(n+1)},2000)},
  local(o){this.stop();const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
   r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
@@ -1054,7 +1062,7 @@ async function start(mode,o={}){if(Inv.now)Inv.end();G0.last=mode;invitePick.on=
 function onMsg(m){switch(m.type){
  case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&G0.room.phase==='lobby')){goHome();toast('ルームはとじられました')}break;
  case'cup':CR.msg(m);break;
- case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.needCourse(m.room.course).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
+ case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.needCourse(m.room.course).catch(()=>{});if(m.room.phase==='draft')for(const n of TRAF[m.room.course])R3.needCar(n).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
  case'deal':case'pass':draftHand(m);break;
  case'machine':D.machine=m.machine;if(cur==='draft'&&!D.busy){drawPanel();drawSlots()}break;
  case'raceStart':if(m.watch&&!CR.eye())break;raceStart(m);break;
@@ -1197,13 +1205,15 @@ const MAPT=Logic.COURSES.map((_,i)=>{let x=0,y=0,h=0;const P=[[0,0]];for(let d=0
 const MSTEP=4,MPRE=60;
 const mapRoad=(i,total)=>{const n=Math.round((total+MPRE*2)/MSTEP),P=new Float32Array((n+1)*3);let x=0,y=0,h=0;for(let k=0;k<=n;k++){P[k*3]=x;P[k*3+1]=y;P[k*3+2]=h;for(let m=0;m<MSTEP;m++){const c=Logic.curv(k*MSTEP-MPRE+m+.5,i);h+=c/2;x+=Math.cos(h);y+=Math.sin(h);h+=c/2}}return{P,n}};
 const mapAt=(d,u=0)=>{if(u>500){const c=Rc.race.course,K=Logic.CUT[c],l=((d%LAP)+LAP)%LAP,o=d-l+K.r,p=Logic.posT(K,Logic.cutS(d,c),u-Logic.CX),v=Logic.nearT(K.R,p[0],p[1],l-K.r);return mapAt(o+v[0],v[1])}const{P,n}=mapPts,q=cl((d+MPRE)/MSTEP,0,n-.001),i=(q|0)*3,f=q-(q|0),g=k=>P[i+k]+(P[i+k+3]-P[i+k])*f,h=g(2);return[g(0)-Math.sin(h)*u,g(1)+Math.cos(h)*u,h]};
-function raceStart(m){const on=Rc||Rp;if(on&&on.startAt===m.startAt){on.race.sync(m.inputs);return}
- const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=race.wy=m.watch?(m.machines.find(x=>!x.bot)||m.machines[0]).seat:G0.you;Rc=null;const me0=Rp={race,startAt:m.startAt,you,watch:!!m.watch};   // 絵を読み込む間に届いた操作も、ここで受け取る
+setInterval(()=>{if(!Net.room&&G0.room&&!document.hidden)Net.tick()},4000);
+function raceStart(m){const on=Rc||Rp;if(on&&on.wait&&on.race.seed===m.seed>>>0&&on.race.course===m.course&&on.watch===!!m.watch){on.race.sync(m.inputs);on.startAt=m.startAt;on.wait=m.wait;return}
+ if(on&&on.startAt===m.startAt){on.race.sync(m.inputs);return}
+ const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=race.wy=m.watch?(m.machines.find(x=>!x.bot)||m.machines[0]).seat:G0.you;Rc=null;if(!Net.room)Net.tick(6,220);const me0=Rp={race,startAt:m.startAt,wait:m.wait|0,you,watch:!!m.watch};   // 絵を読み込む間に届いた操作も、ここで受け取る
  mapPts=mapRoad(race.course,race.total);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
  order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you&&!m.watch?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
  const go=async()=>{try{await Promise.all([R3.load(),R3.needCourse(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);
-  Fx.reset();Rc={race,startAt:m.startAt,you,watch:!!m.watch,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1);if(!m.watch&&(S.follow===false||race.inputs.some(q=>q.seat===you&&q.kind==='mode'&&q.val)))give('mode',S.follow===false?2:0)};
+  Fx.reset();Rc={race,startAt:me0.startAt,wait:me0.wait,wf:0,okAt:0,you,watch:!!m.watch,view,order:order.map(x=>view[x.seat]),shown:false,slow:0,lag:0,gauge:1,rank:0,parts:[],pop:[],skids:[],lastT:performance.now(),bannerAt:0,hud:{},cam:null,shake:0,st:0,want:0,steerAt:0,steerTick:0,smash:{},fps:[],q:Rq};drawHud();show('race',1);if(!m.watch&&(S.follow===false||race.inputs.some(q=>q.seat===you&&q.kind==='mode'&&q.val)))give('mode',S.follow===false?2:0)};
  if(cur==='draft'&&m.startAt-Net.now()>3700){for(const k of['dCards','dFoot','dTitle','dFly'])$('#'+k).innerHTML='';D.machine=view[you].parts;D.sel=null;drawPanel();drawSlots();R3.load().catch(()=>{});
   Room.bump=1.6;setTimeout(()=>{if(!G0.room)return;$('#flash').animate([{opacity:0},{opacity:.6},{opacity:0}],300).onfinish=()=>{if(G0.room)go()}},420)}else{closeModal();go()}}
 // 描く細かさ(1 で画面いっぱいの細かさ)。重い端末では、滑らかに動く所まで自動で下げ、次に開いたときのためにおぼえる
@@ -1221,7 +1231,7 @@ const TIPS=[['steer','画面を左右になぞってハンドル'],['drift','カ
 // 走っているときの表示は assets/hud.js
 const arc=(x,y,r,a,b)=>{const p=q=>`${(x+r*Math.cos(q*Math.PI/180)).toFixed(2)} ${(y+r*Math.sin(q*Math.PI/180)).toFixed(2)}`;return`M${p(a)} A${r} ${r} 0 0 1 ${p(b)}`};
 const setT=(id,v)=>{if(Rc.hud[id]!==v){Rc.hud[id]=v;$('#'+id).textContent=v}},setA=(id,k,v)=>{if(Rc.hud[id+k]!==v){Rc.hud[id+k]=v;$('#'+id).setAttribute(k,v)}},setS=(id,k,v)=>{if(Rc.hud[id+k]!==v){Rc.hud[id+k]=v;$('#'+id).style[k]=v}};
-const tickRaw=()=>Rc?(Net.now()-Rc.startAt)/1000*Logic.TPS-Rc.lag:0,tickView=()=>!Rc||Rc.tv===undefined?tickRaw():Rc.tv;
+const tickRaw=()=>Rc?Rc.wait?-170:(Net.now()-Rc.startAt)/1000*Logic.TPS-Rc.lag:0,tickView=()=>!Rc||Rc.tv===undefined?tickRaw():Rc.tv;
 // 画面に出す時刻。処理が一瞬つかえたり、サーバーとの時計合わせが変わったりしても、とばさずに、少しだけ速く(遅く)進めて追いつく。
 // とばすと、その分だけ車が前や横へ飛んで見える
 function flow(dt){const raw=tickRaw(),s=Math.min(dt,.2)*Logic.TPS;if(Rc.tv===undefined||Math.abs(raw-Rc.tv)>24){Rc.tv=raw;return}const e=raw-Rc.tv-s;Rc.tv+=s+cl(e*Math.min(1,dt*7),-.4*s,.45*s)}
@@ -1269,13 +1279,15 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  flow(dt);sendSteer(pn);const tv=tickView(),t=Math.max(0,tv);if(t>0&&!(Rc.result&&r.done()))r.runTo(Math.floor(t)+1);const f=t>0?t-Math.floor(t):1,CL=Rc.cl=r.cars.map(c=>parked(c,t)),me=CL.find(c=>c.seat===Rc.you),pos={};
  for(const c of CL){const v=Rc.view[c.seat];let d=t>0?c.pd+(c.dist-c.pd)*f:0,u=t>0?c.px+(c.x-c.px)*f:c.x;
   // 相手の操作が遅れて届いても、車が飛ばないようにならす
-  if(c.seat!==Rc.you&&v.d!==null&&t>0){const g=v.d+c.v*dt;d=Math.abs(d-g)>25?d:g+(d-g)*Math.min(1,dt*11);if(Math.abs(u-v.u)<500)u=ease(v.u,u,14,dt)}
+  if(c.seat!==Rc.you&&v.d!==null&&t>0){const g=v.d+c.v*dt;const e=d-g,q=Math.max(4,c.v*.7)*dt;d=Math.abs(e)>70?d:g+cl(e*Math.min(1,dt*7),-q,q);if(Math.abs(u-v.u)<500)u=ease(v.u,u,14,dt)}
   if(c.seat===Rc.you){r.fu-=cl(r.fu*6,-3.5,3.5)*dt;r.fd*=Math.exp(-6*dt);u+=r.fu;d+=r.fd;const w=Logic.wall(d,r.course);if(!c.cut)u=cl(u,-w,w)}
   if(c.stop){d=c.dist;u=c.x;v.u=u}
   // 最後の守り: どんな理由で位置がずれても、画面の車は、計算の横の速さより 4m/s までしか速く横へ動かない
   if(v.d!==null&&t>0){const m=(Math.abs(c.lx)+4)*dt;if(Math.abs(u-v.u)<500)u=v.u+cl(u-v.u,-m,m);else v.trail=[]}v.d=d;v.u=u;pos[c.seat]=d}
  const order=r.order(),myD=pos[Rc.you],rank=order.findIndex(c=>c.seat===Rc.you)+1;
  watch(me,tv,pn);drawRace(pos,me,dt,tv,f);Rc.last=[pos,me,tv,f];
+ // 絵が出たら、サーバーに知らせる。全員がそろうとカウントが始まる
+ if(Rc.wait&&!Rc.watch){if(++Rc.wf>4&&pn-Rc.okAt>1000){if(!Rc.okAt)Rc.ok0=pn;Rc.okAt=pn;Net.send({type:'loaded'})}if(Rc.ok0&&!Rc.said&&pn-Rc.ok0>1500){Rc.said=1;toast('みんなの準備を待っています')}}
  if(rank!==Rc.rank){if(Rc.rank&&tv>30){$('#hRankG').animate([{transform:'none'},{transform:'scale(1.45)'},{transform:'none'}],{duration:340,easing:BACK});if(rank<Rc.rank&&me.fin===null){pop(rank===1?'トップ!':'追いぬいた',rank+'位',rank===1?YE:WH);Snd.play('pass')}}Rc.rank=rank;setT('hRank',rank)}HUD.tick(me,rank,dt);
  setT('hLap',`${Math.min(r.laps,Math.floor(myD/LAP)+1)}/${r.laps}`);setT('hTime',ftime(me.fin!==null?me.fin:t/Logic.TPS,1));
  if(!Rc.gapAt||pn-Rc.gapAt>160){Rc.gapAt=pn;setT('hV',Math.round(me.v*6.1));const o=order[rank-2]||order[1];if(o&&tv>60&&me.fin===null){const g=(o.dist-me.dist)/Math.max(12,g0(o,me));setT('hGapN',Rc.view[o.seat].label.slice(0,6));setT('hGapT',(g>0?'+':'-')+Math.abs(g).toFixed(1)+'秒');setS('hGap','opacity',1)}else setS('hGap','opacity',0);}

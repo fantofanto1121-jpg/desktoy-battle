@@ -80,5 +80,7 @@ const HUD=(()=>{
  function charge(c,g,me){const L=me.dc>1.75?3:me.dc>1.05?2:me.dc>.5?1:0,y=g[1]+38,w=[[0,.5],[.5,1.05],[1.05,1.75]],col=[WH,WH,YE,HOT][L];
   for(let i=0;i<3;i++){const x=g[0]-73+i*50,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-1,y-1,48,7);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,46,5);if(p>0){c.fillStyle=me.dr?col:WH;c.fillRect(x,y,46*p,5)}}
   text(c,me.dr?['ドリフト','ドリフト','いいぞ','最高'][L]:'風よけ',g[0],y+19,14,me.dr?col:WH,3)}
- return{draw,map:mapDraw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
+ // スタート前。車を見せている間、コースの名前だけを左下に出す
+ function intro(c,tv){if(tv>-91||Rc.watch)return;const n=Rc.iv0??(Rc.iv0=tv),a=Math.min(cl((tv-n)/9,0,1),cl((-91-tv)/7,0,1)),e=1-(1-cl((tv-n)/14,0,1))**3,C=Logic.COURSES[Rc.race.course],x=LX+22-(1-e)*26,y=VH-64;c.save();c.globalAlpha=a;c.textAlign='left';c.lineJoin='round';c.fillStyle=YE;c.fillRect(x,y-32,4,56*e);const t=(s,z,yy,f)=>{c.font=F(z,s);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;c.strokeText(s,x+16,yy);c.fillStyle=f;c.fillText(s,x+16,yy)};t(C.name,34,y,WH);t(C.hint+(Rc.race.laps>1?'  ・  '+Rc.race.laps+'周':''),14,y+22,'#E4E7EA');c.restore()}
+ return{draw,intro,map:mapDraw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
 const drawHud=HUD.draw,tipBox=HUD.tip;

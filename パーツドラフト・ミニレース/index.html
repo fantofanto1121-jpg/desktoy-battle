@@ -91,6 +91,7 @@ text{white-space:pre}
 @keyframes wob{0%,70%,100%{transform:rotate(0)}76%,88%{transform:rotate(-4deg)}82%,94%{transform:rotate(4deg)}}
 .sheen{animation:sheen 5200ms ease-in-out infinite}
 @keyframes sheen{0%,62%{transform:translateX(-140px)}86%,100%{transform:translateX(420px)}}
+#hud{transition:opacity .35s}#hud.pre{opacity:0!important}
 #modal{position:absolute;inset:0;display:none;z-index:20}
 #modal.on{display:block}
 #mbg{position:absolute;inset:0;background:#000;opacity:.5}
@@ -1358,6 +1359,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  lapLine(me);
  tips(me,tv,pn);Snd.drive(me,tv);
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;if(G0.last==='ta')Snd.play('goal');else{Snd.play(rank===1?'win':rank<4?'goal':'fin');if(rank===1)Snd.play('cheer',{t:.3})}vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
+ {const iv=tv<-91&&!Rc.watch;if(Rc.iv!==iv){Rc.iv=iv;$('#hud').classList.toggle('pre',iv)}}
  if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}
  // 重いときは細かさを下げる
  if(dt<.1)Rc.fps.push(dt);if(Rc.fps.length>=45){const a=Rc.fps.reduce((a,x)=>a+x,0)/45;Rc.fps=[];tune(a*1000,19.5)}}
@@ -1459,7 +1461,7 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
   // ドリフトのたまり具合
   const m=cars.find(k=>k.c===me),q=R3.at(m.d,m.u,m.h+.1),g=R3.proj(q);if(g&&(me.dr||me.slip>.15))HUD.charge(c,g,me)}
  // 文字
- HUD.pops(c,dt);HUD.count(c,tv)}
+ HUD.pops(c,dt);HUD.count(c,tv);HUD.intro(c,tv)}
 /* ---------- 結果と報酬 ---------- */
 function finish(rank){if(Rc.watch){if(G0.last==='ta')taSeen();else CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const rp0=P.rp,notes=afterRace(rank);if(G0.last==='rank')Rc.rp=[rp0,P.rp];if(G0.last==='match'){const o=Rc.race.order(),a=o[0].fin,b=o[1]&&o[1].fin;cpuAdapt(rank,a!=null&&b!=null?b-a:0)}if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
 // ランクマッチのあと: 紋章、いまの段、ポイントの増えかた、つぎの段まで

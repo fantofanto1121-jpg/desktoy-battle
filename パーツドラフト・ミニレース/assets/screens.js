@@ -188,7 +188,9 @@ function buyModal(kind,i){const L0={car:CARS,flame:FLAMES,ring:RINGS,pack:PACKS}
 
 /* ---------- ランキング ---------- */
 let rTab=0,board=null,rC=0;
-const cTabs=y0=>Logic.COURSES.map((k,i)=>{const x=16+90.7*(i%4),y=y0+38*(i>>2),on=i===rC;return`<g class="round" data-act="rC:${i}">`+R(x,y,86,32,11,on?'#33373C':DK,st(on?OR:WH,on?2:1,on?1:.14))+T(x+43,y+21,k.name,12,on?WH:NL,'middle',{e:sq(k.name,12,78)})+'</g>'}).join('');
+// いま見ているコース。写真の帯を押すと一覧が開き、左右の印で1つずつ動く
+const cTabs=y=>{const N=Logic.COURSES.length,a=(d,x)=>`<g class="btn" data-act="rC:${(rC+d+N)%N}"><g class="face">`+R(x,y,48,66,14,'#33373C',st(WH,1,.2))+L(`M${x+24-6*d} ${y+22}L${x+24+6*d} ${y+33}L${x+24-6*d} ${y+44}`,WH,4.5)+'</g></g>';
+ return a(-1,16)+a(1,326)+`<g class="round" data-act="rCs"><clipPath id="rcS">${R(72,y,246,66,14,WH)}</clipPath><g clip-path="url(#rcS)">${img('course'+rC,72,y-28.5,246,123)}${R(72,y,246,66,0,DK,'opacity=".42"')}</g>`+R(72,y,246,66,14,'none',st(OR,2))+T(195,y+32,Logic.COURSES[rC].name,19,WH,'middle',{D:1,e:sq(Logic.COURSES[rC].name,19,226)})+T(195,y+52,`${rC+1} / ${N}　押すと一覧`,11.5,WH,'middle',{w:800})+'</g>'};
 function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ランク'],rTab,'rTab')+(rTab===2?'':T(370+EX,82,'試走の1周タイム',12,NL,'end',{w:800}));let b='',y=8;
  if(rTab===0){const l=board||[];if(!l.length&&loadBoard.w){b=empty(60,'読み込んでいます','みんなのタイムを取りに行っています。');y=320}
   else if(!l.length){b=empty(60,board?'このコースの記録は、まだありません':'サーバーにつながっていません',board?'試走を完走すると、あなたのいちばん速いタイムがここに載ります。':'つながると、みんなのタイムが見られます。')+btn(board?'rankTa:'+rC:'reBoard',60,240,270,54,board?'このコースの試走へ':'もう一度つなぐ',board?'teal':'navy',18);y=320}
@@ -196,7 +198,7 @@ function drawRank(){const head=bigSeg(102,['みんな','自己ベスト','ラン
    b+=R(16,236,358,54,16,DK,`fill-opacity=".6" ${st(WH,1,.14)}`);for(const[x,,,i]of pod){const r=l[i];b+=T(x,257,r?r.name:'-',12.5,r&&r.me?ORL:WH,'middle',{e:r?sq(r.name,12.5,100):''})+T(x,278,r?ftime(r.t):'',13,YE,'middle',{D:1})}y=304;
    l.slice(3).forEach((r,i)=>{b+=rowOf(y,i+4,r.avatar,r.name,ftime(r.t),r.me);y+=50});if(!l.some(r=>r.me)){if(loadBoard.mine){b+=rowOf(y,loadBoard.mine.rank,0,'あなた',ftime(loadBoard.mine.t),true);y+=50}else{b+=T(195,y+16,'試走を完走すると、あなたも載ります',11,NL,'middle',{w:800});y+=28}}b+=T(195,y+14,'1人につき、コースごとに いちばん速い記録だけが載ります',10.5,NL,'middle',{w:800})+btn('rankTa:'+rC,95,y+28,200,46,'このコースの試走へ','navy',15);y+=84}}
  if(rTab===1){Logic.COURSES.forEach((k,i)=>{const r=taRec(i),q=P.best.find(x=>x.c===i),m=taMed(i),body=r.t&&r.p?Room.LOOKS.findIndex(l=>l.body===r.p.body[0]):-1;b+=`<g class="round" data-act="rankTa:${i}"><clipPath id="rk${i}">${R(16,y,92,58,0,WH)}</clipPath>`+R(16,y,358,58,0,DK,'fill-opacity=".8"')+`<g clip-path="url(#rk${i})">${img('course'+i,4,y,116,58)}</g>`+T(118,y+24,k.name,14,WH,'start',{e:sq(k.name,14,88)})+[0,1,2,3].map(j=>C(123+13*j,y+41,4,j<m?MEDC[j][0]:'#3A3F45')).join('')+(body>=0?carArt(body,210,y+10,.2):'')+T(362,y+27,r.t?ftime(r.t):'まだ走っていません',r.t?18:11.5,r.t?YE:NL,'end',r.t?{D:1}:{})+T(362,y+46,q?'3周のレース '+ftime(q.t):'',10.5,NL,'end',{w:800})+'</g>';y+=64});b+=T(195,y+12,'押すと、そのコースの試走へ進みます',11,NL,'middle',{w:800});y+=24}
- if(!rTab){b=cTabs(6)+G(0,118,1,b);y+=118}
+ if(!rTab){b=cTabs(6)+G(0,78,1,b);y+=78}
  if(rTab===2){const r=rankOf(P.rp),i=RANKS.indexOf(r),n=RANKS[i+1];b+=''+`<g class="emb">${at('ランクエンブレム/'+r.n,117,12,1.3)}</g>`+T(195,208,rankName(P.rp),21,WH,'middle',{D:1})+T(195,226,fmt(P.rp)+' ポイント',12,YE,'middle')+R(44,234,302,14,7,DK)+R(44,234,Math.max(14,302*(n?(P.rp-r.p)/(n.p-r.p):1)),14,7,'url(#bo)')+T(195,266,n?`${n.n}まで あと ${fmt(n.p-P.rp)}`:'いちばん上のランクです',12,NL,'middle',{w:800});
   b+=panel(16,282,358,66,18)+T(32,306,r.n+'ランクでの、ランクマッチの増減',12.5)+rpOf(P.rp).map((v,k)=>T(32+84*k,332,`${k+1}位 `,12,NL,'start',{w:800})+T(60+84*k,332,(v>0?'+':'')+v,13,v>0?PL:'#FF8E84')).join('');y=364;
   for(let k=3;k>=0;k--){const q=RANKS[k],on=k===i;b+=R(16,y,358,66,16,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2:1,on?1:.14)}`)+`<g opacity="${k<=i?1:.45}">${at('ランクエンブレム/'+q.n,28,y+5,.43)}</g>`+T(94,y+29,q.n,15)+T(94,y+49,fmt(q.p)+' ポイントから',11,NL,'start',{w:800})+(q.gem?prize(356-prizeW(q),y+39,q):T(356,y+39,'はじまり',12,NL,'end'));y+=74}}
@@ -378,7 +380,7 @@ function actMore(k,v){if(actDepth(k,v))return;switch(k){
  case'box':if(P.box!==today()){P.box=today();P.coins+=300;P.gems+=5;save();drawShop();gotModal('無料ボックス','300 コイン と 5 ジェム','SR',boxArt(140,328,1.1,true),'また明日、開けてください')}break;
  case'buy':{const[a,i]=v.split(':');buyModal(a,+i);break}case'buyGo':buyModal.go();break;case'use':{const[a,i]=v.split(':');P[a]=+i;save();sendProfile();drawShop();break}
  case'shop':closeModal();if(cur!=='shop')go('shop',1);$('#shop .scroll').scrollTo({top:(v==='gem'?drawShop.gem-10:v==='coin'?drawShop.gem-200:0)*(1+EX/242),behavior:'smooth'});break;
- case'rC':rC=+v;board=rTab?board:[];loadBoard();drawRank();break;case'rTab':rTab=+v;if(!rTab)loadBoard();drawRank();break;case'reBoard':loadBoard();break;
+ case'rCs':courseModal('rank');break;case'rC':if($('#modal').classList.contains('on'))closeModal();rC=+v;board=rTab?board:[];loadBoard();drawRank();break;case'rTab':rTab=+v;if(!rTab)loadBoard();drawRank();break;case'reBoard':loadBoard();break;
  case'cup':cupK=-1;go('ladder');break;case'cupK':cupK=+v;drawCup();break;case'cupGo':Cup.go(v);break;case'cupNo':toast('前のカップで優勝すると開きます');break;case'cupNext':Cup.next();break;case'rankTa':P.taC=+v;save();go('ta');break;case'rank':start('rank');break;
  case'gp':go('gp');break;case'gpGo':start('gp');break;case'gpNext':goHome('gp');gpEnd();break;
  case'mails':go('mail');break;case'mail':mailModal(v);break;case'mailGet':mailGet(P.mails.filter(m=>m.id==v));break;case'mailAll':mailGet(P.mails);break;

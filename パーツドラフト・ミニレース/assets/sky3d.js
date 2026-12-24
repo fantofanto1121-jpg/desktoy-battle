@@ -37,7 +37,7 @@ function noise(){if(vol)return;const N=64,d=new Uint8Array(N*N*N*4),p=[4,8,16].m
   e[o++]=c(.5+.80*(l+.5*m+.25*n+.12*s));e[o++]=c(.5+.85*(m+.5*n+.3*s+.15*t));e[o++]=c(.5+.8*(s*.8+t*.8));e[o++]=c(f(b[0],16)*.65+f(b[1],32)*.45)}
  flat={M,d:e}}
 /* ---------- 雲の計算 ---------- */
-const FS=`in vec2 q;out vec4 o;precision highp sampler3D;uniform sampler3D tV;uniform vec4 uB,uS;uniform vec2 uO;uniform vec3 uLit,uShd,uUnd,uHor,uSunD;uniform float uNt;
+const FS=`in vec2 q;out vec4 o;precision highp sampler3D;uniform sampler3D tV;uniform vec4 uB,uS;uniform vec2 uO;uniform vec3 uLit,uShd,uUnd,uHor,uSunD;uniform float uNt,uAu;
 float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float dens(vec3 p,float h,float lo){vec3 a=p*uS.x*vec3(uS.y,1.,1.);a.xz+=uO;float cv=texture(tV,vec3(a.x*.31,.37,a.z*.31)).b*.75+texture(tV,vec3(a.x*.11,.81,a.z*.11)).b*.45-.10+.17*smoothstep(6.,16.,length(p.xz));float top=mix(.30,1.,smoothstep(.42,.80,cv));float pr=smoothstep(0.,.07,h)*(1.-smoothstep(top*.45,top,h));if(pr<=0.)return 0.;
  float b=texture(tV,a).r;float d=b*pr*(.55+.9*cv)-(1.-uB.z);if(d<=0.)return 0.;if(lo<.5){float g=texture(tV,a*3.3+vec3(.2,.5,.1)).g;d-=(1.-g)*.30;float g2=texture(tV,a*9.7).g;d-=(1.-g2)*.11;}return max(0.,d)*uB.w;}
@@ -50,13 +50,17 @@ void main(){float az=q.x*6.2831853,v=1.-q.y,el=1.5708*pow(v,1.4);vec3 r=vec3(sin
  float al=1.-tr;vec3 c=col/max(al,.001);float D=dw>0.?dep/dw:t0;float hz=exp(-max(0.,D-3.)/uS.w);c=mix(uHor,c,.25+.75*hz);al*=smoothstep(0.,.55,hz+.12);
  // 高い所のうすい雲
  {float ht=9.;float tc=sqrt(R*R*s*s+2.*R*ht+ht*ht)-R*s;vec2 p=(r*tc).xz*.030;vec2 wq=vec2(texture(tV,vec3(p*.6,.2)).b,texture(tV,vec3(p.yx*.6,.7)).b)-.5;p+=wq*.55;vec2 m=vec2(p.x*.9+p.y*.35,p.y*3.1-p.x*1.1);float n=texture(tV,vec3(m*.7,.15)).a*.55+texture(tV,vec3(m*1.9,.55)).a*.30+texture(tV,vec3(m*5.3,.85)).a*.15;float cv=texture(tV,vec3(p*.35,.9)).b;float a=smoothstep(.44,.86,n)*smoothstep(.36,.66,cv)*uS.z*exp(-tc/70.);a*=1.-.5*uNt;vec3 cc=mix(uLit,uHor,.22)*(.96+.25*pow(max(0.,mu),6.));float b=a*(1.-al);c=(c*al+cc*b)/max(.001,al+b);al+=b;}
- al*=smoothstep(.0,.03,el);c+=(h2(gl_FragCoord.yx+3.)-.5)/200.;o=vec4(clamp(c,0.,1.)*al,al);}`;
+ al*=smoothstep(.0,.03,el);c+=(h2(gl_FragCoord.yx+3.)-.5)/200.;vec3 au=vec3(0.);
+ // オーロラ。波うつ幕を3まい重ねる
+ if(uAu>0.){for(int i=0;i<3;i++){float f=float(i),b=.17+.15*f+.075*sin(az*(2.+f)+f*2.1)+.035*sin(az*(5.+f)+f*4.)+.018*sin(az*11.+f),h=el-b,w=texture(tV,vec3(q.x*4.+.02*sin(az*7.),f*.37,.3)).b,ry=texture(tV,vec3(q.x*(26.+f*9.),f*.31,.6)).b*.6+texture(tV,vec3(q.x*61.,f*.2,.1)).b*.4;
+  float k=smoothstep(-.018,.02,h)*exp(-max(0.,h)*(4.6-f*.7))*smoothstep(.34,.62,w+.14*sin(az*(1.+f)+f*2.4))*(.35+1.1*smoothstep(.32,.68,ry));au+=mix(vec3(.10,.86,.48),mix(vec3(.16,.42,.80),vec3(.62,.24,.72),smoothstep(.18,.5,h)),smoothstep(.05,.26,h))*k*(.85-.16*f);}au*=uAu*(1.-al);}
+ o=vec4(clamp(c,0.,1.)*al+au,al);}`;
 const VS=`in vec2 p;out vec2 q;void main(){q=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
 function p2(gl){noise();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,flat.M,flat.M,0,gl.RGBA,gl.UNSIGNED_BYTE,flat.d);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);return t}
 function p3(gl){noise();const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_3D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage3D(gl.TEXTURE_3D,0,gl.RGBA8,vol.N,vol.N,vol.N,0,gl.RGBA,gl.UNSIGNED_BYTE,vol.d);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_3D,k,gl.LINEAR);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R])gl.texParameteri(gl.TEXTURE_3D,k,gl.REPEAT);gl.bindTexture(gl.TEXTURE_3D,null);return t}
 // コース i の雲を1枚の絵にする。横は1周、縦は地平線(下)から真上まで
 function bake(gl,P,tri,tv,i,L){const a=A[i],w=Math.min(matchMedia('(pointer:coarse)').matches?4096:6144,gl.getParameter(gl.MAX_TEXTURE_SIZE)),h=w>>3,t=gl.createTexture(),f=gl.createFramebuffer();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,5,gl.RGBA8,w,h);
- gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,w,h);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);const u=P.u;gl.useProgram(P.p);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindTexture(gl.TEXTURE_3D,tv);gl.uniform1i(u.tV,0);gl.uniform4fv(u.uB,a.b);gl.uniform4fv(u.uS,a.s);gl.uniform2fv(u.uO,a.o||[i*.37,i*.61+.2]);gl.uniform3fv(u.uLit,a.lit);gl.uniform3fv(u.uShd,a.shd);gl.uniform3fv(u.uUnd,a.und||[0,0,0]);gl.uniform3fv(u.uHor,L.hor);gl.uniform3fv(u.uSunD,L.dir);gl.uniform1f(u.uNt,L.night||0);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);gl.viewport(0,0,w,h);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);const u=P.u;gl.useProgram(P.p);gl.bindTexture(gl.TEXTURE_2D,null);gl.bindTexture(gl.TEXTURE_3D,tv);gl.uniform1i(u.tV,0);gl.uniform4fv(u.uB,a.b);gl.uniform4fv(u.uS,a.s);gl.uniform2fv(u.uO,a.o||[i*.37,i*.61+.2]);gl.uniform3fv(u.uLit,a.lit);gl.uniform3fv(u.uShd,a.shd);gl.uniform3fv(u.uUnd,a.und||[0,0,0]);gl.uniform3fv(u.uHor,L.hor);gl.uniform3fv(u.uSunD,L.dir);gl.uniform1f(u.uAu,a.au||0);gl.uniform1f(u.uNt,L.night||0);
  // 一度に全部だと重い端末が止まるので、帯に分けて描く
  gl.bindVertexArray(tri);gl.enable(gl.SCISSOR_TEST);for(let y=0;y<h;y+=64){gl.scissor(0,y,w,64);gl.drawArrays(gl.TRIANGLES,0,3);gl.flush()}gl.disable(gl.SCISSOR_TEST);gl.bindVertexArray(null);gl.bindTexture(gl.TEXTURE_3D,null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);
  gl.bindTexture(gl.TEXTURE_2D,t);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
@@ -79,7 +83,7 @@ const V=[
  {g:['#16401A','#4A9438','#9CD060'],f:['#F0602A','#E83A7A','#F6C02A','#F0602A'],k:['leaf','leaf','poppy','leaf']},
  {g:['#2E5038','#6A9468','#A8C890'],f:['#8A6AE0','#8A6AE0','#B89AF0','#FFF2B0'],k:['rape','rape','daisy','daisy']}];
 const rg=s=>()=>{s=s*16807%2147483647;return s/2147483647};
-return i=>{const v=V[i],c=document.createElement('canvas');c.width=1024;c.height=512;if(!v)return c;const x=c.getContext('2d'),r=rg(91+i*17);x.lineCap='round';
+Sky.V=V;return i=>{const v=V[i],c=document.createElement('canvas');c.width=1024;c.height=512;if(!v)return c;const x=c.getContext('2d'),r=rg(91+i*17);x.lineCap='round';
  for(let k=0;k<8;k++){const X=(k&3)*256,Y=(k>>2)*256;x.save();x.beginPath();x.rect(X+3,Y+3,250,253);x.clip();x.translate(X+128,Y+256);const fl=k>3,kind=fl?v.k[k-4]:'',n=fl?34:78,H=fl?135:226;
   // 葉。奥の暗い葉から、手前の明るい葉へ重ねる
   for(let j=0;j<n;j++){const q=j/n,b=(r()-.5)*(fl?96:120),le=(r()-.5)*2,h=H*(.42+.58*r())*(1-Math.abs(b)/170),tx=b+le*70*(h/H),w=(fl?5:6.5)*(.6+.6*r()),g=x.createLinearGradient(0,0,0,-h);g.addColorStop(0,v.g[0]);g.addColorStop(.62,q<.45?v.g[0]:v.g[1]);g.addColorStop(1,q<.6?v.g[1]:v.g[2]);x.fillStyle=g;x.beginPath();x.moveTo(b-w/2,4);x.quadraticCurveTo(b+le*8-w*.5,-h*.6,tx,-h);x.quadraticCurveTo(b+le*8+w*.6,-h*.55,b+w/2,4);x.fill()}

@@ -77,7 +77,7 @@ const AMB={
  city(){const a=fil(noise(7),'lp',260,.6);mix(a,fil(noise(7),'bp',800,.5),.18);for(let k=0;k<2;k++)ring(a,1.5+k*3.1,[[392,.16,.10],[494,.16,.09]]);return rms(loopy(a,.7),.08)},
  lava(){const a=fil(noise(7),'lp',130,.8);env(a,t=>.6+.4*Math.sin(t*1.7)*Math.sin(t*.6));for(let k=0;k<26;k++){const t=RN()*6.6;ring(a,t,[[70+RN()*70,.05,.30],[180+RN()*160,.02,.12]])}mix(a,fil(noise(7),'bp',2300,.6),.03);return rms(loopy(a,.7),.09)},
  jungle(){const a=fil(noise(7),'bp',5200,3);env(a,t=>.10*(.6+.4*Math.sin(t*TAU*13)));for(let k=0;k<9;k++){const t=RN()*6.2,f=900+RN()*2400;for(let i=0;i<3;i++)chirp(a,t+i*.16,f,f*1.35,.12,.08+RN()*.08)}return rms(loopy(a,.6),.05)}};
-const AM=['birds','sea','wind','wind','birds','field','birds','sea','city','lava','jungle','night'];
+const AM=['birds','sea','wind','wind','birds','field','birds','sea','city','lava','jungle','night','sea','field','birds','sea','wind','field','birds','night','wind','wind','birds','birds','field','jungle','wind','birds','city','city','wind','birds'];
 const loopB=k=>buf['~'+k]||(buf['~'+k]=toB((LOOP[k]||AMB[k])()));
 /* ---------- 一度だけの音 ---------- */
 const METAL=[[318,.10,1],[517,.08,.8],[866,.07,.7],[1290,.05,.6],[2210,.035,.4],[3470,.025,.3]];
@@ -203,14 +203,14 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
  set(e.roar.g.gain,bo&&!fin?od?.38:.23:0,bo?.03:.12);set(e.roar.s.playbackRate,od?.86:1.05,.05);
  /* まわり。観客席の前では歓声が通りすぎる */
  set(e.am.g.gain,.9*(1-.65*vf),.2);let cr=0;for(const[a,b]of World.stands||[]){const x=L<a?a-L:L>b?L-b:0;cr=Math.max(cr,Math.exp(-x/26))}set(e.crowd.g.gain,(tv<0?.45:.5*cr)+(fin?.35:0),.12);
- const inn=c.cut?World.roof(c.dist)<50:World.inTun(c.dist);e.in=(e.in||0)+((inn?1:0)-(e.in||0))*Math.min(1,dt*8);set(revG.gain,[.05,.03,.16,.05,.04,.03,.05,.07,.12,.08,.07,.04][CI]*(R3.lv<1?0:1)+.55*e.in,.05);
+ const inn=c.cut?World.roof(c.dist)<50:World.inTun(c.dist);e.in=(e.in||0)+((inn?1:0)-(e.in||0))*Math.min(1,dt*8);set(revG.gain,([.05,.03,.16,.05,.04,.03,.05,.07,.12,.08,.07,.04][CI]??.05)*(R3.lv<1?0:1)+.55*e.in,.05);
  /* ほかの車。近いほど大きく、すれちがうと音の高さが変わる */
  const me=Rc.view[Rc.you],my=Rc.last?Rc.last[0]:null;for(const o of e.riv){const V=Rc.view[o.q.seat],Q=Rc.cl&&Rc.cl.find(x=>x.seat===o.q.seat)||o.q,dd=(V.d??Q.dist)-(me.d??c.dist),du=Math.abs(V.u-me.u)>500?14:V.u-me.u,r=Math.hypot(dd,du),g=r<90?.42/(1+(r/7)**1.5)*Math.min(1,(90-r)/30):0,cs=(c.v-Q.v)*Math.sign(dd),k=Q.v/62;set(o.l.g.gain,g,.06);if(g>.002){let j=1;while(j<7&&Q.v>TOP[j]*.96)j++;set(o.l.s.playbackRate,cl((Q.v/TOP[j])*1.85,.35,2)*cl(1+cs/170,.85,1.18),.05);set(o.f.frequency,dd<0?1100:2600,.08);if(o.p.pan)set(o.p.pan,cl(du/Math.max(5,r)*1.1,-1,1),.05)}
   if(o.dd!==undefined&&o.dd*dd<0&&Math.abs(c.v-o.q.v)>5&&Math.abs(du)<8)this.play('near',{g:cl(Math.abs(c.v-o.q.v)/30,.2,.7),pan:Math.sign(du)});o.dd=dd}
  // 一般の車とすれちがう風
  for(const q of Rc.carts||[]){const dd=q[1]-(me.d??c.dist),k=q[0],p=(e.cp=e.cp||{})[k];if(p>0&&dd<=0&&Math.abs(q[2]-me.u)<9)this.play('near',{g:cl(1.05-Math.abs(q[2]-me.u)/11,.2,.9)*Math.min(1,v/45),pan:Math.sign(q[2]-me.u)*.9,r:.9+v/300});e.cp[k]=dd}},
 bgm(n){if(cur===n)return;cur=n;if(this.el){this.el.pause();this.el=null}const f=FILES[n==='race'?'bgmRace':'bgmHome'];if(n&&f){this.el=new Audio(f);this.el.loop=true;this.el.volume=S.bgm;this.el.play().catch(()=>{});return}if(!X)return;
- if(song){const s=song;song=null;s.g.gain.setTargetAtTime(0,X.currentTime,.18);setTimeout(()=>{try{s.s.stop()}catch(e){}s.g.disconnect()},1200)}if(!n)return;const k=n==='race'?RACE[typeof Rc!=='undefined'&&Rc?Rc.race.course:0]:'home';
+ if(song){const s=song;song=null;s.g.gain.setTargetAtTime(0,X.currentTime,.18);setTimeout(()=>{try{s.s.stop()}catch(e){}s.g.disconnect()},1200)}if(!n)return;const k=n==='race'?RACE[typeof Rc!=='undefined'&&Rc?Rc.race.course%12:0]:'home';
  // 曲を持ちすぎないように、使っていないレースの曲は手ばなす
  for(const q in songs)if(q!==k&&q!=='home')delete songs[q];
  need(k).then(b=>{if(!b||cur!==n||song)return;const s=X.createBufferSource(),g=X.createGain();s.buffer=b;s.loop=true;g.gain.value=0;g.gain.setTargetAtTime(1,X.currentTime,n==='race'?.05:.4);s.connect(g).connect(mus);s.start();song={s,g}})},

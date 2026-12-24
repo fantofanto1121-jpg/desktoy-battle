@@ -1159,7 +1159,7 @@ function draftState(old){const r=G0.room;
   Object.assign(D,{machine:{},hand:[],sel:null,prev:null,shownT:null,lastSec:null,pkey:'',key:'',soft:'',busy:false,sent:false});show('draft',1)}
  const key=r.round+r.step;if(D.key!==key){D.key=key;drawHead()}drawPlayers(old&&old.phase==='draft'?old:null)}
 function drawHead(){const r=G0.room;
- $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,80,'',22,WH,'middle',{D:1,id:'dSec'})}</g>`+T(340,94,'秒',9,NL,'middle',{w:800}));
+ $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,81.5,'',26,WH,'middle',{D:1,id:'dSec'})}</g>`);
  const Q=90+EX*.5,x0=195-1.5*Q;let s=R(x0,128,3*Q,4,2,DK)+R(x0,128,Q*(r.round-1),4,2,TE);
  SLOTN.forEach((n,i)=>{const x=x0+Q*i,k=i+1;if(k<r.round)s+=R(x-13,117,26,26,0,'#E9EBED')+icon('チェック',x-10,120,.32,INK,INK);
   else if(k===r.round)s+=R(x-17,113,34,34,0,OR)+T(x,137.5,k,20,INK,'middle',{D:1});else s+=R(x-13,117,26,26,0,'#17191C',st('#565B62',1.2))+T(x,136,k,15,NL,'middle',{D:1});

@@ -751,17 +751,20 @@ class Room{
  humans(){return this.seats.filter(s=>!s.playerId.startsWith('bot_'))}
  send(s,m,now){if(!s.playerId.startsWith('bot_')&&s.online)this.sendTo(s.playerId,{...m,now})}
  all(m,now){for(const s of this.seats)this.send(s,m,now);for(const e of this.eyes)this.sendTo(e,{...m,watch:1,now})}
- state(now){if(this.cup){this.cupTell(now);return}for(const s of this.seats)this.send(s,{type:'roomState',you:s.seat,room:{kind:this.kind,course:this.course,pickC:this.pickC,lv:this.lv,code:this.code,key:this.key,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
+ // to: その席だけに送る(端末からの「今の様子を教えて」への返事。sy の印を付ける)
+ state(now,to){if(this.cup){this.cupTell(now);return}for(const s of to?[to]:this.seats)this.send(s,{type:'roomState',...(to?{sy:1}:{}),you:s.seat,room:{kind:this.kind,course:this.course,pickC:this.pickC,lv:this.lv,code:this.code,key:this.key,mode:this.mode,maxPlayers:this.maxPlayers,phase:this.phase,round:this.round,step:this.step,deadline:this.deadline,
    seats:this.seats.map(({seat,name,avatar,color,status,ready,online,back})=>({seat,name,avatar,color,status,ready,online,back}))}},now)}
- join(p,now){if(this.phase!=='lobby'||this.seats.length>=this.maxPlayers)return false;this.joinAt=now;this.addSeat(p);this.state(now);return true}
+ // 同じ人が別の画面から入ってきたとき、席を新しい画面に渡す
+ move(a,b){const s=this.of(a);if(!s||s.left||this.of(b))return false;for(const r of[this,...(this.cup?this.cup.heats:[])])if(r){for(const x of r.seats)if(x.playerId===a)x.playerId=b;r.eyes=r.eyes.filter(e=>e!==a)}if(this.cup)for(const e of this.cup.ent)if(e.pid===a)e.pid=b;return true}
+ join(p,now){if(this.of(p.playerId)||this.phase!=='lobby'||this.seats.length>=this.maxPlayers)return false;this.joinAt=now;this.addSeat(p);this.state(now);return true}
  leave(pid,now){const s=this.of(pid);if(!s)return;const h=this.heatOf(pid);if(h)h.leave(pid,now);this.unwatch(pid);if(this.phase==='lobby'){this.seats.splice(this.seats.indexOf(s),1);this.renum()}else{s.online=false;s.left=true;this.toBot(s,now)}
   if(!this.humans().some(h=>!h.left))this.closed=true;else this.state(now)}
  toBot(s,now){if(s.bot)return;s.bot=true;s.botAt=now+800;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'bot'},now)}
  // ルームで待つ間に、LINE などへ切りかえて通信が切れても、席は残す(時間の決まりは hold)
- offline(pid,now){const s=this.of(pid);if(!s)return;if(this.cup){const h=this.heatOf(pid);if(h&&h.phase!=='result')h.offline(pid,now);this.unwatch(pid);s.online=false;s.offAt=now;this.state(now);return}if(this.phase==='lobby'&&this.mode==='private'){s.online=false;s.offAt=now;s.ready=false;this.state(now);return}if(this.phase==='lobby'||this.phase==='result')return this.leave(pid,now);s.online=false;s.offAt=now;this.state(now)}
+ offline(pid,now){const s=this.of(pid);if(!s)return;if(this.cup){const h=this.heatOf(pid);if(h&&h.phase!=='result')h.offline(pid,now);this.unwatch(pid);s.online=false;s.offAt=now;this.state(now);return}if(this.phase==='lobby'&&this.mode==='private'){if(s.online)s.rd=s.ready;s.online=false;s.offAt=now;s.ready=false;this.state(now);return}if(this.phase==='lobby'||this.phase==='result')return this.leave(pid,now);s.online=false;s.offAt=now;this.state(now)}
  // 作った人は、1人なら10分、だれかが待っていれば3分。ほかの人は1分
  hold(s,now){return s.seat>1?now-s.offAt>6e4:this.seats.some(x=>x.online)?now-Math.max(s.offAt,this.joinAt||0)>18e4:now-s.offAt>6e5}
- rejoin(pid,now){const s=this.of(pid);if(!s||s.left)return false;s.online=true;if(this.cup){s.bot=false;this.state(now);const h=this.heatOf(pid);if(h&&h.phase!=='result')h.rejoin(pid,now);return true}if(s.bot){s.bot=false;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'human'},now)}
+ rejoin(pid,now){const s=this.of(pid);if(!s||s.left)return false;if(this.phase==='lobby'&&!s.online&&!this.next)s.ready=!!s.rd;s.rd=false;s.online=true;if(this.cup){s.bot=false;this.state(now);const h=this.heatOf(pid);if(h&&h.phase!=='result')h.rejoin(pid,now);return true}if(s.bot){s.bot=false;if(this.phase==='race')this.input({seat:s.seat,tick:this.tickNow(now)+1,kind:'human'},now)}
   this.state(now);if(this.phase==='draft')this.send(s,{type:this.step==='pick'?'deal':'pass',hand:s.hand,machine:s.machine},now);
   if(this.phase==='race')this.send(s,this.startMsg(),now);return true}
  tickNow(now){return Math.max(0,Math.floor((now-this.startAt)/1000*TPS))}
@@ -795,7 +798,7 @@ class Room{
    if(m.type!=='again'&&m.type!=='leave'){const h=this.heatOf(pid);if(h)h.on(pid,m,now);return}}
   switch(m.type){
    case'again':this.back(s,now);break;
-   case'ready':if(this.phase==='lobby'&&this.mode==='private'&&!this.next){s.ready=!s.ready;this.state(now)}break;
+   case'ready':if(this.phase==='lobby'&&this.mode==='private'&&!this.next){s.ready=typeof m.on==='boolean'?m.on:!s.ready;this.state(now)}break;
    case'setKind':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&(m.kind?1:0)!==this.kind&&(m.kind||this.seats.length<=4)){this.kind=m.kind?1:0;this.maxPlayers=m.kind?16:4;this.state(now)}break;
    case'setMax':if(this.phase==='lobby'&&!this.kind&&!this.next&&s.seat===1&&m.maxPlayers>=Math.max(2,this.seats.length)&&m.maxPlayers<=4){this.maxPlayers=m.maxPlayers|0;this.state(now)}break;
    case'setLv':if(this.phase==='lobby'&&this.mode==='private'&&!this.next&&s.seat===1&&LEVELS[m.lv]){this.lv=+m.lv;this.state(now)}break;
@@ -1023,17 +1026,26 @@ function editModal(){let av=P.picOn&&P.pic?5:P.avatar,nm=P.name;const draw=a=>{m
 /* ---------- 通信(サーバーがあれば WebSocket、なければ端末内のボット対戦) ---------- */
 const G0={room:null,you:1,last:null};   // 今いる部屋
 const Net={ws:null,room:null,off:0,seen:false,
+ renew(){this.pid='p_'+[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');try{sessionStorage.setItem('mr_pid',this.pid)}catch{}},
  pid:(()=>{try{let p=sessionStorage.getItem('mr_pid');if(!p){p='p_'+[...crypto.getRandomValues(new Uint32Array(3))].map(x=>x.toString(36)).join('');sessionStorage.setItem('mr_pid',p)}return p}catch{return'p_local'}})(),
  now(){return Date.now()+(this.room?0:this.off)},
- connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);
-  return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
+ // つなぎかけのときは、同じ1本を待つ。2本つなぐと、サーバーが片方を切ってしまう
+ connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);if(this.cn)return this.cn.then(k=>k||this.connect(ms));
+  const p=this.cn=this.open(ms);p.then(()=>this.cn=null);return p},
+ open(ms){return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
    w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;this.tk=[];setTimeout(()=>this.tick(6,160),0);w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
-   w.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='t'){this.clock(m);return}if(m.now&&!this.tk.length){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
+   w.onmessage=e=>{if(this.ws!==w)return;this.at=performance.now();const m=JSON.parse(e.data);if(m.type==='t'){this.clock(m);return}if(m.now&&!this.tk.length){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
    w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(!this.room&&(G0.room&&G0.room.phase!=='result'||CR.live()))this.retry(0)}})},
  // サーバーとの時計合わせ。行って帰る時間がいちばん短かった回を使う(回線が混んだときの返事で、時計がずれないように)
  tk:[],tick(n=1,ms=0){if(!this.ws||this.ws.readyState!==1)return;this.ws.send(JSON.stringify({type:'t',c:Date.now()}));if(n>1)setTimeout(()=>this.tick(n-1,ms),ms)},
  clock(m){const n=Date.now(),r=n-m.c;if(!(r>=0&&r<4000))return;this.tk.push([r,m.now+r/2-n]);if(this.tk.length>14)this.tk.shift();this.off=this.tk.reduce((a,b)=>b[0]<=a[0]?b:a)[1]},
- retry(n){if(!G0.room&&!CR.live())return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(document.hidden){this.retry(Math.max(1,n));return}if((G0.room||CR.live())&&!(await this.connect()))this.retry(n+1)},2000)},
+ retry(n){if(!G0.room&&!CR.live())return;if(n===0)toast('再接続しています');if(n>14){toast('接続が切れました');goHome();return}setTimeout(async()=>{if(document.hidden){this.retry(Math.max(1,n));return}if((G0.room||CR.live())&&!(await this.connect()))this.retry(n+1)},n?2000:200)},
+ // 電源を切ったあとなどは、つながって見えても届かないことがある。返事を待ち、来なければつなぎなおす
+ at:0,pb:0,probe(ms=5000){const w=this.ws;if(!w||this.pb||this.room)return;const t=this.pb=performance.now();this.tick();setTimeout(()=>setTimeout(()=>{this.pb=0;if(this.ws!==w||this.at>=t||document.hidden)return;w.onclose=null;this.ws=null;try{w.close()}catch{}if(G0.room&&G0.room.phase!=='result'||CR.live())this.retry(0)},300),ms)},
+ // ルームにいる間は、ときどき今の様子をもらって、画面とサーバーのずれを直す
+ look(){if(this.room||document.hidden||!this.ws||!(G0.room||CR.live()))return;if(performance.now()-this.at>4000)this.probe();if(G0.room&&G0.room.phase==='lobby'&&!(this.lk=((this.lk||0)+1)%3))this.raw({type:'sync'})},
+ // ルームを出る。出たあとに届いた、前のルームの知らせは使わない
+ left:null,leave(){const c=!this.room&&G0.room?G0.room.code:undefined;if(c)this.left=c;G0.want=null;this.send({type:'leave',code:c})},
  local(o){this.stop();const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
   r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(Date.now());if(r.closed)clearInterval(this.iv)},33)},
  stop(){clearInterval(this.iv);this.room=null},
@@ -1048,7 +1060,7 @@ const Inv={now:null,iv:0,wait:false,
  // 読み込み、会員登録が終わるまで待つ
  free(){let f=false;try{f=localStorage.getItem('mr_first')==='1'}catch{}return!document.getElementById('load')&&!document.getElementById('mem')&&!(f&&!Acct.me&&(!Acct.ready||Acct.on))},
  go(){if(!this.now)return;if(!this.free()){this.iv=setTimeout(()=>this.go(),200);return}this.join()},
- async join(n=0){clearTimeout(this.iv);const o=this.now;if(!o)return;G0.last='join';if(await Net.connect(4000)){if(this.now===o)Net.send({type:'joinRoom',code:o.code,key:o.key,cars:myBodies()})}else if(n<4)this.iv=setTimeout(()=>this.join(n+1),1500);else this.fail('net')},
+ async join(n=0){clearTimeout(this.iv);const o=this.now;if(!o)return;G0.last='join';if(await Net.connect(4000)){if(this.now===o){Net.stop();if(Net.left===o.code)Net.left=null;Net.send({type:'joinRoom',code:o.code,key:o.key,cars:myBodies()})}}else if(n<4)this.iv=setTimeout(()=>this.join(n+1),1500);else this.fail('net')},
  fail(k){const W={gone:['この招待は終わっています','部屋がとじられたか、時間がたちました。新しいリンクを送ってもらってください。'],full:['ルームは満員です','席があくと入れます。人数をふやしてもらうか、少し待ってから押してください。'],busy:['いま、レース中です','終わってルームにもどると、自動で入ります。このまま待ってください。'],net:['つながりませんでした','通信を確かめて、もう一度押してください。']}[k],one=k==='gone';if(one)this.end();clearTimeout(this.iv);this.wait=!one;
   modal(286,240,T(195,332,W[0],19,WH,'middle',{D:1})+para(195,366,W[1],13,290,NL,21,'middle')+(one?btn('invX',44,446,302,52,'ホームへ','primary'):btn('invX',44,446,145,52,'やめる','navy')+btn('invGo',201,446,145,52,'もう一度','primary'))+closeX(286,'invX'));
   if(k==='busy')this.iv=setTimeout(()=>this.join(),4000)},
@@ -1060,32 +1072,38 @@ const Inv={now:null,iv:0,wait:false,
  copy(){if(this.can())copy(this.url(),'招待リンクをコピーしました')}};
 Inv.init();
 const lineBtn=(x,y,w,h,s,fs)=>`<g class="btn" data-act="invLine"><g class="face">`+`<path d="M${x} ${y}h${w}v${h-13}l-13 13H${x}z" fill="#06C755"/>`+T(x+w/2,y+h/2+fs*.36,s,fs,WH,'middle',{D:1})+'</g></g>';
-async function start(mode,o={}){if(Inv.now)Inv.end();G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}if(mode==='cup'){Cup.race();return}const net=await Net.connect();
+setInterval(()=>Net.look(),3000);
+async function start(mode,o={}){if(Inv.now)Inv.end();G0.want=null;G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}if(mode==='cup'){Cup.race();return}const net=await Net.connect(mode==='create'||mode==='join'?6000:3000);if(net)Net.stop();if(mode==='match'||mode==='rank'||Net.left===o.code)Net.left=null;
  if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,lv:S.cpu,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4,lv:S.cpu})}
  if(mode==='match'){if(net)Net.send({type:'quickMatch',cars:myBodies()});else Net.local({mode:'match',botJoin:650})}
  if(mode==='rank'){const k=RANKS.indexOf(rankOf(P.rp));if(net)Net.send({type:'quickMatch',rank:k,cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:k})}
  if(mode==='join'){if(net)Net.send({type:'joinRoom',code:o.code,cars:myBodies()});else toast('サーバーにつながっていないため、ルームに入れません')}}
-function onMsg(m){switch(m.type){
- case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&G0.room.phase==='lobby')){goHome();toast('ルームはとじられました')}break;
+function onMsg(m){if(!Net.room){if((m.type==='roomState'?m.room.code:m.type==='cup'?m.code:0)===Net.left&&Net.left){Net.raw({type:'leave',code:Net.left});return}if(/^(deal|pass|raceStart|result)$/.test(m.type)&&!G0.room&&!CR.live())return}switch(m.type){
+ // 同じ人が、別の画面でルームに入った。dup は、同じタブを複製したとき
+ case'moved':if(m.dup)Net.renew();if(G0.room||CR.live()){goHome();Net.left=null;toast('別の画面でルームに入ったので、こちらは出ました')}break;
+ case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&/^(lobby|draft)$/.test(G0.room.phase))){goHome();toast('ルームはとじられました')}break;
  case'cup':CR.msg(m);break;
- case'roomState':{const old=G0.room;if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.ready(m.room.course).catch(()=>{});if(m.room.phase==='draft')for(const n of TRAF[m.room.course])R3.needCar(n).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
+ case'roomState':{const old=G0.room;if(m.sy&&old&&G0.you===m.you&&JSON.stringify(old)===JSON.stringify(m.room))break;
+  // 準備完了を押したのに届いていなければ、もう一度送る
+  {const w=G0.want,s=m.room.seats.find(s=>s.seat===m.you);if(w){if(m.room.phase!=='lobby'||!s||s.ready===w.on||w.n>=3)G0.want=null;else{w.n++;s.ready=w.on;Net.send({type:'ready',on:w.on})}}}
+  if(m.room.phase==='lobby')CR.off();if(Inv.now&&m.room.code===Inv.now.code)Inv.end();G0.room=m.room;askSeats(m.room);R3.ready(m.room.course).catch(()=>{});if(m.room.phase==='draft')for(const n of TRAF[m.room.course])R3.needCar(n).catch(()=>{});G0.you=m.you;if(m.room.phase==='lobby'&&Rc){if(!Rc.told){Rc.told=1;toast('みんながルームにもどっています')}}else if(m.room.phase==='result'&&Rc&&Rc.again)again();else if(m.room.phase==='lobby'){if(!invitePick.on)lobby();if(Fr.want&&!Net.room){const id=Fr.want;Fr.want=null;Net.raw({type:'frInvite',id})}}else if(m.room.phase==='draft'){if(CR.on)Rc=Rp=null;draftState(old)}break}
  case'deal':case'pass':draftHand(m);break;
  case'machine':D.machine=m.machine;if(cur==='draft'&&!D.busy){drawPanel();drawSlots()}break;
  case'raceStart':if(m.watch&&!CR.eye())break;raceStart(m);break;
  case'input':if(Rc||Rp){const i={seat:m.seat,tick:m.tick,kind:m.kind};if(m.val!==undefined)i.val=m.val;const q=Rc||Rp;if(!m.watch!==!q.watch)break;if(m.seat===q.you&&m.n&&!q.watch)q.race.confirm(i,m.n);else if(!q.race.has(i))q.race.addInput(i)}break;
  case'result':if(Rc&&!m.watch===!Rc.watch){Rc.result=m.ranks;if(Rc.shown)resultModal()}break;
- case'error':if(m.inv){if(Inv.now)Inv.fail(m.inv)}else toast(m.text);break}}
-function goHome(to='home'){Net.send({type:'leave'});Net.stop();G0.room=null;CR.off();Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
+ case'error':if(m.inv){if(Inv.now)Inv.fail(m.inv);else{G0.room=null;toast('ルームはとじられました')}}else toast(m.text);break}}
+function goHome(to='home'){Net.leave();Net.stop();G0.room=null;CR.off();Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
 // 同じルームのまま、もう一度
-function again(){invitePick.on=false;Rc=Rp=null;closeModal();drawHome();show('home',-1);Net.send({type:'again'})}
-function leaveRoom(){Net.send({type:'leave'});Net.stop();G0.room=null;CR.off();closeModal()}
+function again(){invitePick.on=false;Rc=Rp=null;closeModal();drawHome();show('home',-1);const r=G0.room;if(Net.room||!r){Net.send({type:'again'});return}Net.connect(5000).then(ok=>{if(G0.room!==r)return;if(ok)Net.raw({type:'again',code:r.code,key:r.key});else{G0.room=null;toast('つながりませんでした。もう一度ルームに入ってください')}})}
+function leaveRoom(){Net.leave();Net.stop();G0.room=null;CR.off();closeModal()}
 
 const lobbyT=()=>'コースは '+Logic.COURSES[G0.room.course].name+(G0.last==='cup'?'、まもなく始まります':G0.last==='rank'?'、'+rankOf(P.rp).n+'の人をさがしています':'、対戦相手をさがしています');
 function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r.mode==='match',li=Inv.can()&&r.seats.length<r.maxPlayers;let b='';
  const cup=r.kind===1;if(cup)b=CR.seats(r);else for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=match?312+50*i:330+46*i;b+=R(44,y,302,match?44:42,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
   if(s)b+=avatar(seatFace(s.seat,s.avatar),50,y+4,.3)+T(96,y+28,s.seat===G0.you?'あなた':s.name,14)+T(334,y+27,s.online===false?'席をはずしています':s.ready||match?'準備完了':s.back===false?'結果を見ています':'準備中',12,s.ready||match?TE:NL,'end');
   else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
- modal(match?206:190,match?326:446,(match?'':'<g transform="translate(0 -16)">')+T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))+(match?'':'</g>')
+ modal(match?206:190,match?326:446,(match?'':'<g transform="translate(0 -16)">')+T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':Net.room?'サーバーにつながっていません。CPUと走れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))+(match?'':'</g>')
   +(match?'':T(44,281,'あそびかた',13)+seg(346,260,['1レース','勝ち上がり戦'],cup?1:0,G0.you===1?'kind':'none')+(cup?T(44,317,'16人で走り、2位までが次へ進みます。空席はCPU',11.5,NL,'start',{w:800}):T(44,317,'人数',13)+seg(346,296,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none'))+T(44,539,'CPU',13)+seg(346,518,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
   +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(236,match?268:236,76,34,0,WH,'opacity="0"')+T(306,match?266:250,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(match?206:190,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
@@ -1426,7 +1444,7 @@ const tabPop=()=>$(`#${cur} .tabOn`)?.animate([{transform:'scale(.8)'},{transfor
 function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'tab':goTab(+v);break;default:actMore(k,v);break;
  case'create':start('create');break;case'match':start('match');break;case'join':joinModal();break;case'key':joinModal.key(v);break;case'joinGo':joinModal.go();break;
- case'ready':Net.send({type:'ready'});break;case'kind':Net.send({type:'setKind',kind:+v});break;case'crNext':CR.next();break;case'crBack':CR.show(-1);break;case'crWatch':CR.watch(+v);break;case'crQuit':modal(320,190,T(195,366,'勝ち上がり戦をやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;case'crEnd':CR.end();break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'cpu':S.cpu=+v;save();if(cur==='gp'&&!G0.room)drawGp();else Net.send({type:'setLv',lv:+v});break;case'course':courseModal();break;case'cmP':courseModal(courseModal.f,courseModal.p+ +v);break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
+ case'ready':{const r=G0.room,s=r&&r.seats.find(s=>s.seat===G0.you);if(!s||r.phase!=='lobby')break;const on=!s.ready;G0.want={on,n:0};s.ready=on;lobby();if(!Net.room&&!(Net.ws&&Net.ws.readyState===1))toast('つなぎなおしています。つながると伝わります');else Net.send({type:'ready',on});break}case'kind':Net.send({type:'setKind',kind:+v});break;case'crNext':CR.next();break;case'crBack':CR.show(-1);break;case'crWatch':CR.watch(+v);break;case'crQuit':modal(320,190,T(195,366,'勝ち上がり戦をやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;case'crEnd':CR.end();break;case'max':Net.send({type:'setMax',maxPlayers:+v+2});break;case'cpu':S.cpu=+v;save();if(cur==='gp'&&!G0.room)drawGp();else Net.send({type:'setLv',lv:+v});break;case'course':courseModal();break;case'cmP':courseModal(courseModal.f,courseModal.p+ +v);break;case'setC':invitePick.on=false;Net.send({type:'setCourse',course:+v});lobby();break;case'leave':leaveRoom();break;case'close':closeModal();break;
  case'edit':editModal();break;case'av':editModal.set(+v);break;case'editOk':editModal.ok();break;
  case'quit':modal(320,190,T(195,366,'ドラフトをやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;
  case'card':selectCard(v);break;case'decide':decide();break;case'keep':keep();break;
@@ -1445,7 +1463,7 @@ addEventListener('pointerdown',e=>{Snd.init();if(!e.target.closest)return;const 
  const b=near(e.clientX,e.clientY);if(!b||/^none/.test(b.dataset.act))return;b.classList.add('down');
  if(b.dataset.act==='boost'){boost();const up=u=>{if(u.pointerId!==e.pointerId)return;b.classList.remove('down');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up);return}press=b});
 addEventListener('pointermove',e=>{if(drag)slide(e);else if(press)press.classList.toggle('down',still(press,e))});
-addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');drag=null;save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');if(!still(b,e))return;const a=b.dataset.act;if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|rank$|cupGo|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
+addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');drag=null;save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');const a=b.dataset.act;if(!still(b,e)){const n=b.isConnected?null:near(e.clientX,e.clientY);if(!n||n.dataset.act!==a)return}if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|rank$|cupGo|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
 addEventListener('pointercancel',()=>{if(press)press.classList.remove('down');press=null;if(drag)drag.classList.remove('drag');drag=null});
 function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*(w+28)-14)/w));S[drag.dataset.slider]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y})`);Snd.vol()}
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&cur==='race'&&!e.repeat){Snd.init();boost()}});

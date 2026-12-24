@@ -263,7 +263,7 @@ function mailGet(ms){let c=0,g=0;for(const m of ms)if(!m.got&&(m.coin||m.gem)){m
 const CPU=[{id:'cpu2',name:'ミナ',face:2,cpu:1},{id:'cpu0',name:'ケン',face:0,cpu:1},{id:'cpu3',name:'ソラ',face:3,cpu:1}];
 const Fr={on:new Map(),timer:0,
  // 画面にもどったとき。眠っている間に切れた通信をつなぎ直し、その間に届いた物をすぐ受け取る
- wake(ms){this.next=0;if(ms>15000&&!G0.room&&Net.ws){const w=Net.ws;Net.ws=null;try{w.close()}catch{}}this.poll()},
+ wake(ms){this.next=0;if(ms>15000&&!G0.room&&!CR.live()&&Net.ws){const w=Net.ws;Net.ws=null;try{w.close()}catch{}}else if(G0.room||CR.live()){Net.probe(2500);if(!Net.room)Net.raw({type:'sync'})}this.poll()},
  hello(){Net.raw({type:'frHello',fid:P.id,uid:P.uid,name:P.name,face:P.avatar,pic:P.picOn?P.pic:'',list:P.friends.map(f=>f.id)});
   // 上位なのに走りがサーバーに残っていない記録があれば、送りなおす(返事は board で届く)
   if(!this.sync&&Object.values(P.ta).some(r=>r&&r.t)){this.sync=1;setTimeout(()=>Net.raw({type:'board',uid:P.uid,course:rC}),2500)}},

@@ -1105,6 +1105,14 @@ function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r
  const cup=r.kind===1;if(cup)b=CR.seats(r);else for(let i=0;i<r.maxPlayers;i++){const s=r.seats[i],y=match?312+50*i:330+46*i;b+=R(44,y,302,match?44:42,14,WH,`fill-opacity="${s&&s.seat===G0.you?.12:.06}" ${st(WH,1,.14)}`);
   if(s)b+=avatar(seatFace(s.seat,s.avatar),50,y+4,.3)+T(96,y+28,s.seat===G0.you?'あなた':s.name,14)+T(334,y+27,s.online===false?'席をはずしています':s.ready||match?'準備完了':s.back===false?'結果を見ています':'準備中',12,s.ready||match?TE:NL,'end');
   else b+=T(96,y+27,match?'さがしています':'空席(CPUが入ります)',12,NL,'start',{w:800})+(match||Net.room?'':`<g data-act="invite">${R(270,y,76,44,0,WH,'opacity="0"')}${T(334,y+27,'招待 ›',12,ORL,'end')}</g>`)}
+ // 横長の画面: 左に参加者、右にコースの写真と設定
+ if(LS){const C=Logic.COURSES[r.course],any=!match&&r.pickC<0,host=G0.you===1&&!match,ph=match?196:80,X=204,ttl=G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,sub=match?lobbyT():Inv.can()?'リンクか番号で入れます':Net.room?'サーバーにつながっていません。CPUと走れます':'番号をフレンドに伝えてください';
+  const photo=`<g${host?' class="round" data-act="course"':''}><clipPath id="lbP">${R(X,108,302,ph,0,WH)}</clipPath><g clip-path="url(#lbP)">${match?img('course'+r.course,X-49,106,400,200):img('course'+r.course,X-9,68,320,160)}${R(X,108+ph-46,302,46,0,DK,'opacity=".62"')}</g>`+R(X,108,3,ph,0,OR)+T(X+14,108+ph-26,any?'コースは おまかせ':C.name,15,WH,'start',{D:1})+T(X+14,108+ph-10,any?'いまの予定は '+C.name:C.hint||'',11,'#D3D6DA','start',{w:800})+(host?T(X+290,108+ph-17,'変える ›',13,ORL,'end'):'')+'</g>';
+  modal(60,330,T(-109,96,ttl,21,WH,'start',{D:1})+T(-109+tw(ttl,21)+14,95,sub,11.5,NL,'start',{w:800})+G(-153,match?-196:-212,1,b)+photo
+   +(match?'':T(X,220,'あそびかた',13)+G(160,0,1,seg(346,198,['1レース','勝ち上がり戦'],cup?1:0,host?'kind':'none'))+(cup?T(X,257,'16人で走り、2位までが次へ進みます。空席はCPU',12,NL,'start',{w:800}):T(X,257,'人数',13)+G(160,0,1,seg(346,235,['2人','3人','4人'],r.maxPlayers-2,host?'max':'none')))+T(X,294,'CPU',13)+G(160,0,1,seg(346,272,Logic.LEVELS.map(l=>l.n),r.lv??1,host?'cpu':'none')))
+   +(li?lineBtn(-109,322,145,52,'LINEで招待',18)+btn('invCopy',48,322,145,52,'リンクをコピー','navy',16):'')
+   +(match?btn('leave',X,322,302,52,'やめる','navy',18):btn('ready',X,322,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))
+   +(Rep.can()?`<g data-act="rep">`+R(390,70,76,34,0,WH,'opacity="0"')+T(462,95,'通報する',11,NL,'end',{w:800})+'</g>':'')+G(165,0,1,closeX(60,'leave')),true,660);return}
  modal(match?206:190,match?326:446,(match?'':'<g transform="translate(0 -16)">')+T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':Net.room?'サーバーにつながっていません。CPUと走れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))+(match?'':'</g>')
   +(match?'':T(44,281,'あそびかた',13)+seg(346,260,['1レース','勝ち上がり戦'],cup?1:0,G0.you===1?'kind':'none')+(cup?T(44,317,'16人で走り、2位までが次へ進みます。空席はCPU',11.5,NL,'start',{w:800}):T(44,317,'人数',13)+seg(346,296,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none'))+T(44,539,'CPU',13)+seg(346,518,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
   +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(236,match?268:236,76,34,0,WH,'opacity="0"')+T(306,match?266:250,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(match?206:190,'leave'))}
@@ -1157,7 +1165,7 @@ function drawStats(anim){const a=Logic.stats(D.machine),b=Logic.stats(withSel())
  if(anim)$$('#dStat .up').forEach(e=>{e.style.transformBox='fill-box';e.animate([{transform:'scaleX(0)'},{transform:'none'}],{duration:240,easing:OUT})});
  $('#dTl').textContent=D.sel?'決めると、予想が変わります':'ゴール予想タイム';const t=Logic.predict(D.machine,G0.room.course),f=D.shownT,set=v=>{D.shownT=v;const e=$('#dTime');if(e)e.textContent=ftime(v)};if(D.stopT){D.stopT();D.stopT=null}
  if(t==null||f==null||f===t)set(t);else D.stopT=tween(f,t,400,v=>set(Math.abs(v-t)<1e-9?t:v));
- const e=$('#dDiff'),x=t!=null&&D.prev!=null?t-D.prev:0;if(Math.abs(x)>=.05){e.textContent=(x<0?'-':'+')+Math.abs(x).toFixed(1);e.setAttribute('fill',x<0?PL:'#FF8E84')}else e.textContent=''}
+ const e=$('#dDiff'),x=!D.sel&&t!=null&&D.prev!=null?t-D.prev:0;if(Math.abs(x)>=.05){e.textContent=(x<0?'-':'+')+Math.abs(x).toFixed(1);e.setAttribute('fill',x<0?PL:'#FF8E84')}else e.textContent=''}
 function drawSlots(pop){const r=G0.room.round,m=D.machine;$('#dSlot').innerHTML=Lf(Logic.SLOTS.map((s,i)=>{const x=32+50*i,y=378;
   if(m[s])return`<g class="box" data-slot="${i}">`+R(x,y,44,44,12,DK,st(TE,2))+fit(partKey(m[s]),x+2,y+2,40)+'</g>';
   if(i===r-1)return`<g class="box" data-slot="${i}">`+R(x,y,44,44,12,DK,'fill-opacity=".85" '+st(OR,2))+T(x+22,y+31,'?',22,OR,'middle',{D:1})+'</g>';
@@ -1167,13 +1175,13 @@ const cardIn=(()=>{let d='';for(let i=0;i<10;i++)d+=`M${-40+26*i} 160 L${40+26*i
 // カードにはレアを出さない。長所と短所、くせだけを見せて、コースに合うかを考えてもらう
 const SHORT={top:'最高',accel:'加速',grip:'曲がり',stab:'安定'};
 function cardSvg(c){const p=Logic.BY[c.partId],e=Logic.effect(c),nm=p.name,q=Logic.QUIRK[c.q|0][0],qw=tw(q,10)+14,l=Logic.STATS.filter(k=>e[k]);
- const cell=(k,i,n)=>{const v=e[k],bad=!p.base&&v<0,x=n===1?29:7+49*(i%2),y=111+20*(i>>1)+(n<3?10:0);return R(x,y,47,17,6,'#0B0D0F','opacity=".55"')+T(x+4,y+12.2,SHORT[k],8.5,NL,'start',{w:800,e:sq(SHORT[k],8.5,20)})+T(x+43.5,y+12.8,(p.base||v<0?'':'+')+v,11,p.base?WH:bad?'#FF9B90':PL,'end')};
+ const cell=(k,i,n)=>{const v=e[k],bad=!p.base&&v<0,x=n===1?30:5.5+50*(i%2),y=104+24*(i>>1)+(n<3?12:0);return R(x,y,49,22,4,'#0B0D0F','opacity=".62"')+T(x+4,y+15,SHORT[k],10.5,'#D3D6DA','start',{w:800,e:sq(SHORT[k],10.5,23)})+T(x+46,y+16.4,(p.base||v<0?'':'+')+v,15,p.base?WH:bad?'#FF9B90':PL,'end')};
  return`<g class="card" data-act="card:${c.uid}"><g class="glow">`+R(-5,-5,120,170,21,'none',st('#111315',3))+'</g>'+R(2,6,106,156,18,'#000','opacity=".4" filter="url(#b4)"')+R(0,0,110,160,18,'url(#cfr)',st('#0B0D0F',1))+R(4,4,102,152,15,'url(#cfi)')
- +`<g clip-path="url(#cardC)"><path d="${cardIn}" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".04"/>`+E(55,50,52,34,WH,'opacity=".1" filter="url(#b10)"')+'</g>'+fit(partKey(c),15,15,80)
- +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,105,nm,12.5,WH,'middle',{e:sq(nm,12.5,96)})+l.map((k,i)=>cell(k,i,l.length)).join('')
+ +`<g clip-path="url(#cardC)"><path d="${cardIn}" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".04"/>`+E(55,50,52,34,WH,'opacity=".1" filter="url(#b10)"')+'</g>'+fit(partKey(c),18,12,74)
+ +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,98,nm,13.5,WH,'middle',{e:sq(nm,13.5,98)})+l.map((k,i)=>cell(k,i,l.length)).join('')
  +'<g class="glow">'+R(-3,-3,116,166,20,'none',st(OR,4))+R(25,152,60,22,0,OR)+T(55,167.5,'選択中',11.5,INK,'middle')+'</g></g>'}
 // 回しフェーズのカードは、仕様座標の「このままでOK」ボタン(y=634)に重ならないよう 0.84 倍で置く
-const cardPos=i=>G0.room.step==='pick'?[16+122*i+(i-1)*EX*.5,492,1]:[[74,206][i]+8.8+(i*2-1)*EX*.3,492,.84];
+const cardPos=i=>G0.room.step==='pick'?[16+122*i+(i-1)*EX*.5,492,1]:LS?[[77,199][i],492,1]:[[74,206][i]+8.8+(i*2-1)*EX*.3,492,.84];
 function draftHand(m){if(cur!=='draft')return;Object.assign(D,{hand:m.hand,machine:m.machine,sel:null,busy:false,sent:G0.room.seats.find(s=>s.seat===G0.you).status==='done',lastSec:null});const pick=G0.room.step==='pick',box=$('#dCards');
  if(pick)D.prev=Logic.predict(D.machine,G0.room.course);drawPanel();drawSlots();$('#dFly').innerHTML='';
  $('#dTitle').innerHTML=T(20-EX,476,pick?SLOTN[G0.room.round-1]+'を1つ選ぼう':'まわってきたパーツ',18,WH,'start',{D:1})+T(370+EX,476,`残り ${m.hand.length}枚`,12,NL,'end',{w:800});

@@ -107,24 +107,27 @@ if(!P.taP||!Logic.SLOTS.every(s=>P.taP[s]&&Logic.BY[P.taP[s][0]]))P.taP={body:['
 const mapArt=(i,x,y,s,w=5)=>G(x,y,s,L(MAPS[i],'#0B0D0F',w+3)+L(MAPS[i],WH,w*.5));
 const mudOf=i=>i===3?['雪だまり','#DCE8F5']:i===9?['溶岩','#F2703A']:['ぬかるみ','#8A6238'];
 const segBar=(i,x,y,w)=>{let p=x,s='';for(const g of Logic.COURSES[i].segments){const q=w*g.length/Logic.LAP;s+=R(p.toFixed(1),y,(q+.4).toFixed(1),10,0,{curve:'#E0705A',mud:mudOf(i)[1],jump:'#9AA3B8',boostPad:'#F2B93C'}[g.type]||'#6A7077');p+=q}return`<clipPath id="sb${i}${Math.round(x)}${Math.round(y)}">${R(x,y,w,10,5,WH)}</clipPath><g clip-path="url(#sb${i}${Math.round(x)}${Math.round(y)})">${s}</g>`};
-const segKey=(x,y,i)=>[['カーブ','#E0705A'],mudOf(i),['ジャンプ','#9AA3B8'],['加速床','#F2B93C']].map(([t,c],k)=>R(x+80*k,y-8,9,9,2.5,c)+T(x+13+80*k,y,t,10.5,NL,'start',{w:800})).join('');
 // 走り方が変わる前の記録(v が 5 でない物)は使わない。m は、ごほうびを受け取ったメダルの数
 const taRec=(c=P.taC)=>{const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:{m:r?r.m||0:0}},taMed=c=>{const r=taRec(c);return r.t?MEDT[c].filter(t=>r.t<=t).length:0};
 // 試走で走れるのも、持っている車だけ
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
-// 横向き: 選んだコースを、右に大きく見せる
-function taSide(c,r){const x=RX-226,y=56,w=220,h=Math.min(VH-72-10-52-y,250),p=h-66;return`<clipPath id="tsC">${R(x,y,w,h,0,WH)}</clipPath><g clip-path="url(#tsC)">${img('course'+c,x+w/2-Math.max(w/2,p),y,Math.max(w,2*p),Math.max(w/2,p))}${R(x,y+p-60,w,60,0,'url(#shB)')}${R(x,y+p,w,66,0,'#0E1012','fill-opacity=".94"')}</g>`
- +R(x,y,w,3,0,YE)+T(x+12,y+p-12,Logic.COURSES[c].name,20,WH,'start',{D:1})+T(x+12,y+p+20,'自己ベスト',11,NL,'start',{w:800})+T(x+w-12,y+p+22,r.t?ftime(r.t):'まだ走っていません',r.t?17:12,r.t?YE:NL,'end',r.t?{D:1}:{})+MEDN.map((n,i)=>C(x+20+i*51,y+p+45,6,i<taMed(c)?MEDC[i][0]:'#3A3F45')+T(x+30+i*51,y+p+49,ftime(MEDT[c][i],1),10.5,i<taMed(c)?WH:NL)).join('')}
-function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),m=Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])])),z=Logic.stats(m);let y=8,b='';
- R3.needCourse(c).catch(()=>{});
- Logic.COURSES.forEach((_,i)=>{const x=16+90.7*(i%4),yy=y+84*(i>>2),k=taMed(i);b+=courseCard(i,x,yy,84,76,i===c,'taC:'+i,'tc',mapArt(i,x+42-320*.30,yy+23-102*.30,.30,11)+[0,1,2,3].map(j=>C(x+24+12*j,yy+69.5,3,j<k?MEDC[j][0]:'#3A3F45')).join(''))});y+=10+84*Math.ceil(Logic.COURSES.length/4);
- b+=panel(16,y,358,182,20)+T(32,y+28,C0.name,18,WH,'start',{D:1})+T(358,y+27,C0.hint,11.5,NL,'end',{w:800})+segBar(c,32,y+40,326)+segKey(32,y+66,c);
- MEDN.forEach((n,i)=>{const x=72+82*i;b+=medal(x,y+100,.95,i,i<taMed(c))+T(x,y+136,ftime(MEDT[c][i]),12,i<taMed(c)?WH:NL,'middle')});b+=T(32,y+166,'自己ベスト',12,NL,'start',{w:800})+T(358,y+168,r.t?ftime(r.t):'まだ走っていません',r.t?19:13,r.t?YE:NL,'end',r.t?{D:1}:{});y+=198;
- b+=T(22,y+10,'走るマシン',14,WH,'start',{D:1})+T(370,y+10,'持っている車と、図鑑のパーツから選べます',11,NL,'end',{w:800});y+=22;
- Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=16+90.7*i;b+=`<g class="round" data-act="taS:${s}">`+R(x,y+3,84,108,16,'#000','opacity=".3"')+R(x,y,84,108,16,'url(#cfr)')+R(x+3.5,y+3.5,77,101,12.5,'url(#cfi)')+fit(partKey({partId:id}),x+10,y+5,64)+T(x+42,y+83,Logic.BY[id].name,10.5,WH,'middle',{e:sq(Logic.BY[id].name,10.5,72)})+T(x+42,y+98,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'middle')+'</g>'});y+=124;
- b+=panel(16,y,358,62,16)+Logic.STATS.map((k,i)=>{const x=32+84*i;return T(x,y+22,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+T(x+68,y+23,z[k],13,WH,'end',{D:1})+gbar(x,y+34,68,z[k]/10,9)}).join('');y+=76;
- if(!LS){b+=btn('topGo:'+c,16,y,358,50,'1位の走りと走る','navy',17);y+=62}
- page('ta','試走','tab:2',-1,104,y,b,T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),(LS?taSide(c,r):'')+footBtn('taGo',r.t?'自分の記録と走る':'1周走る')+(LS?btn('topGo:'+c,RX-226,VH-72-52,220,46,'1位の走りと走る','navy',16):''))}
+// 1つの画面に全部入れる(スクロールなし)。左に32コースと走るマシン、右に選んだコースの記録と走るボタン。
+// 画面の広さ(横 LX〜RX、縦 VH)から、列の数と札の大きさを決める
+function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),z=Logic.stats(Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))),N=Logic.COURSES.length;
+ R3.needCourse(c).catch(()=>{});let b='';
+ const X0=LX+2,W=RX-230-10-X0,Y0=52,YB=VH-12,cn=W<540?6:8,rn=Math.ceil(N/cn),g=5,sh=Math.min(78,58+(VH-400)*.2),gy=YB-28-g-sh-8,cw=(W-g*(cn-1))/cn,ch=(gy-Y0-g*(rn-1))/rn;
+ Logic.COURSES.forEach((k,i)=>{const x=X0+(cw+g)*(i%cn),y=Y0+(ch+g)*(i/cn|0),on=i===c,n=taMed(i),ih=Math.max(ch,cw/2),q=Math.min(11,cw*.14);b+=`<g class="round" data-act="taC:${i}"><clipPath id="tc${i}">${R(x,y,cw,ch,8,WH)}</clipPath><g clip-path="url(#tc${i})">${img('course'+i,x+cw/2-ih,y+(ch-ih)/2,ih*2,ih)}${R(x,y+ch-17,cw,17,0,'#0B0D0F','opacity=".72"')}${n?R(x+cw-35,y,35,11,0,'#0B0D0F','opacity=".72"'):''}</g>`+R(x,y,cw,ch,8,'none',st(on?OR:WH,on?3:1,on?1:.25))+T(x+cw/2,y+ch-5,k.name,q,on?YE:WH,'middle',{e:sq(k.name,q,cw-7)})+(n?[0,1,2,3].map(j=>C(x+cw-29+7.6*j,y+5.5,2.7,j<n?MEDC[j][0]:'#3A3F45')).join(''):'')+'</g>'});
+ // 走るマシン。押すと変えられる
+ const sw=(W-g*3)/4;Logic.SLOTS.forEach((s,i)=>{const[id,q]=P.taP[s],x=X0+(sw+g)*i,a=Math.min(sh-8,sw*.46),tx=x+a+9,m=sw-a-14;b+=`<g class="round" data-act="taS:${s}">`+R(x,gy+8,sw,sh,10,'url(#cfr)')+R(x+2.5,gy+10.5,sw-5,sh-5,8,'url(#cfi)')+fit(partKey({partId:id}),x+5,gy+8+(sh-a)/2,a)+T(tx,gy+8+sh/2-13,CAT[s],9.5,NL,'start',{w:800})+T(tx,gy+8+sh/2+3,Logic.BY[id].name,11.5,WH,'start',{e:sq(Logic.BY[id].name,11.5,m)})+T(tx,gy+8+sh/2+19,s==='body'?'変える':q+' ・ 変える',9.5,ORL,'start',{e:s==='body'?'':sq(q+' ・ 変える',9.5,m)})+'</g>'});
+ b+=R(X0,YB-28,W,28,8,DK,`fill-opacity=".8" ${st(WH,1,.14)}`)+Logic.STATS.map((k,i)=>{const x=X0+W/4*i+8,w=W/4-16;return T(x,YB-10,Logic.STAT_NAME[k],10,NL,'start',{w:800})+gbar(x+45,YB-18,w-45-22,z[k]/10,8)+T(x+w,YB-9,z[k],12.5,WH,'end',{D:1})}).join('');
+ // 右: 選んだコース
+ const x=RX-230,w=224,y=Y0,h=YB-102-y,p=h-122,o=y+p,iw=Math.max(w,p*2);
+ b+=`<clipPath id="tsC">${R(x,y,w,h,0,WH)}</clipPath><g clip-path="url(#tsC)">${img('course'+c,x+w/2-iw/2,y+(p-iw/2)/2,iw,iw/2)}${R(x,o-46,w,46,0,'url(#shB)')}${R(x,o,w,122,0,'#0E1012','fill-opacity=".94"')}</g>`+R(x,y,w,3,0,YE)+mapArt(c,x+w-40-320*.42,y+38-102*.42,.42,9)
+  +T(x+12,o-10,C0.name,19,WH,'start',{D:1})+T(x+12,o+16,C0.hint,10.5,NL,'start',{w:800,e:sq(C0.hint,10.5,w-24)})+segBar(c,x+12,o+24,w-24)+[['カーブ','#E0705A'],mudOf(c),['ジャンプ','#9AA3B8'],['加速床','#F2B93C']].map(([t,f],k)=>R(x+12+52*k,o+39,7,7,2,f)+T(x+21+52*k,o+46,t,9,NL,'start',{w:800})).join('')
+  +T(x+12,o+67,'自己ベスト',11,NL,'start',{w:800})+T(x+w-12,o+69,r.t?ftime(r.t):'まだ走っていません',r.t?17:12,r.t?YE:NL,'end',r.t?{D:1}:{})
+  +MEDN.map((n,i)=>medal(x+34+52*i,o+91,.62,i,i<taMed(c))+T(x+34+52*i,o+115,ftime(MEDT[c][i],1),11,i<taMed(c)?WH:NL,'middle')).join('')
+  +btn('topGo:'+c,x,YB-96,w,42,'1位の走りと走る','navy',15)+btn('taGo',x,YB-48,w,48,r.t?'自分の記録と走る':'1周走る','primary',17);
+ page('ta','試走','tab:2',-1,104,10,'',T(370+EX,80,`メダル ${MEDT.reduce((a,_,i)=>a+taMed(i),0)} / ${4*MEDT.length}`,12.5,YE,'end'),bgOf(c),b)}
 let taR=null;
 // 横いっぱいの窓。写真つきの大きい札を、1回で押す
 const TX=-121,TW=632;

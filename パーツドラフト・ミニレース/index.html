@@ -1407,7 +1407,7 @@ function over(cars,me,dt,tv,time,myD,intro,ft){const c=cx;c.setTransform(DPR,0,0
  // 文字
  HUD.pops(c,dt);HUD.count(c,tv)}
 /* ---------- 結果と報酬 ---------- */
-function finish(rank){if(Rc.watch){CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
+function finish(rank){if(Rc.watch){if(G0.last==='ta')taSeen();else CR.show(-1);return}if(G0.last==='ta'){taFinish();return}const rw=Logic.REWARD[rank-1],c0=P.coins,lv=P.level;P.coins+=rw.coin;P.exp+=rw.exp;while(P.exp>=Logic.need(P.level)){P.exp-=Logic.need(P.level);P.level++;P.gems+=10}const notes=afterRace(rank);if(P.level>lv)notes.unshift(`Lv.${P.level} にあがりました`);notes.splice(3);save();Object.assign(Rc,{rw,c0,notes,myRank:rank});resultModal()}
 function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>({seat:d.seat,t:d.time})):Rc.race.order().map(c=>({seat:c.seat,t:c.fin!==null&&tickView()/Logic.TPS>=c.fin?c.fin:null})),n=o.length;let b='';if(done)Rc.myRank=done.find(d=>d.seat===Rc.you).rank;
  o.forEach((c,i)=>{const v=Rc.view[c.seat],y=322+48*i;b+=R(44,y,302,42,14,c.seat===Rc.you?OR:WH,`fill-opacity="${c.seat===Rc.you?.2:.06}"`)+(c.seat===Rc.you?R(44,y,3,42,0,OR):'')+T(66,y+27,i+1,17,WH,'middle',{D:1})+avatar(seatFace(c.seat,v.avatar),86,y+5,.27)+T(128,y+27,v.label,14)+T(334,y+27,c.t==null?'走行中':ftime(c.t),13,c.t==null?NL:YE,'end')});
  const y0=336+48*n,y=y0+58,rv=Rc.rv?reveal(y0+2).replace(/class="pop"/g,''):reveal(y0+2);Rc.rv=1;

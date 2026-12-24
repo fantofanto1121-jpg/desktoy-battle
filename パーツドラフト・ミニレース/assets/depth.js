@@ -116,7 +116,7 @@ const taRec=(c=P.taC)=>{taFix(c);const r=P.ta[c];return r&&r.v===Logic.VER(c)?r:
 function taOwn(){if(!myBodies().includes(P.taP.body[0])){P.taP.body=['body_sprinter','N'];save()}}
 // コースの一覧だけを上下に送る。下の走るマシンと走る力、右の記録と走るボタンは、いつも見えている。
 // 画面の広さ(横 LX〜RX、縦 VH)から、札の大きさを決める
-function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),z=Logic.stats(Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))),N=Logic.COURSES.length;
+function drawTa(){taOwn();const c=P.taC;Top.pre(c);const C0=Logic.COURSES[c],r=taRec(),z=Logic.stats(Object.fromEntries(Logic.SLOTS.map(s=>[s,spec(P.taP[s])]))),N=Logic.COURSES.length;
  R3.needCourse(c).catch(()=>{});let b='';
  const X0=LX+2,W=RX-230-10-X0,Y0=52,YB=VH-12,cn=4,rn=Math.ceil(N/cn),g=7,sh=Math.min(78,58+(VH-400)*.2),gy=YB-28-g-sh-8,cw=(W-g*(cn-1))/cn,ch=cw*.60,LH=(ch+g)*rn-g+20;let l='';
  Logic.COURSES.forEach((k,i)=>{const x=(cw+g)*(i%cn),y=10+(ch+g)*(i/cn|0),on=i===c,n=taMed(i),ih=Math.max(ch,cw/2),q=Math.min(14,cw*.105);l+=`<g class="round" data-act="taC:${i}"><clipPath id="tc${i}">${R(x,y,cw,ch,8,WH)}</clipPath><g clip-path="url(#tc${i})">${img('course'+i,x+cw/2-ih,y+(ch-ih)/2,ih*2,ih)}${R(x,y+ch-22,cw,22,0,'#0B0D0F','opacity=".72"')}${n?R(x+cw-50,y,50,16,0,'#0B0D0F','opacity=".72"'):''}</g>`+R(x,y,cw,ch,8,'none',st(on?OR:WH,on?3:1,on?1:.25))+T(x+cw/2,y+ch-6.5,k.name,q,on?YE:WH,'middle',{e:sq(k.name,q,cw-7)})+(n?[0,1,2,3].map(j=>C(x+cw-41+11*j,y+8,3.8,j<n?MEDC[j][0]:'#3A3F45')).join(''):'')+'</g>'});
@@ -160,8 +160,19 @@ function holdFrame(pn){const h=Rc.hold;if(h.draw&&Rc.last){h.draw=0;const[p,me,t
 document.addEventListener('visibilitychange',()=>{if(document.hidden)taPause();else if(Rc&&Rc.hold)Rc.hold.draw=1});
 addEventListener('keydown',e=>{if(e.repeat||cur!=='race'||!Rc||e.code!=='Escape'&&e.code!=='KeyP')return;if(Rc.hold&&!Rc.hold.go)taResume();else taPause()});
 // 1位の走りと走る。走りはサーバーからもらう。一時停止から走りなおすときは、もう受け取った物を使う
+// 1位の走りは、一度とどいたら少しの間おぼえておく。コースを選んで止まったら、押す前に取り寄せておく
+const Top={m:{},w:{},
+ has(c){const o=this.m[c];return o&&Date.now()-o.at<(o.m.no?15e3:12e4)?o.m:null},
+ got(m){const c=m.course|0;this.m[c]={m,at:Date.now()};const y=this.w[c];if(y)y(m)},
+ q:Promise.resolve(),
+ get(c){const h=this.has(c);if(h)return Promise.resolve(h);if(this.w[c])return this.w[c].p;
+  let y;const p=new Promise(r=>y=r),end=m=>{if(this.w[c]===end){delete this.w[c];y(m)}};end.p=p;this.w[c]=end;
+  // サーバーは続けて届いた頼みを捨てるので、間をあけて1つずつ送る
+  this.q=this.q.then(async()=>{if(await Net.connect(9000)){Net.raw({type:'boardTop',course:c});setTimeout(()=>end(null),6000);await new Promise(r=>setTimeout(r,380))}else end(null)}).catch(()=>end(null));return p},
+ pre(c){if(this.pc===c&&this.has(c))return;clearTimeout(this.t);const ok=()=>cur==='ta'?P.taC===c:cur==='ranking'&&!rTab&&rC===c;
+  this.t=setTimeout(async()=>{if(!ok()||document.hidden)return;this.pc=c;R3.needCourse(c).catch(()=>{});for(const n of TRAF[c])R3.needCar(n).catch(()=>{});const m=await this.get(c);if(m&&m.p&&ok())R3.needCar(m.p[0][0]).catch(()=>{})},700)}};
 async function taTop(c,see){if(taTop.w)return;const from=cur,on=Rc,old=G0.top&&G0.top.course===c?G0.top:null;let m=on&&!on.shown?old:null;
- if(!m){taTop.w=1;toast('1位の走りを読み込んでいます');if(await Net.connect(9000))m=await new Promise(y=>{taTop.y=y;Net.raw({type:'boardTop',course:c});setTimeout(()=>y(null),6000)});taTop.w=0;taTop.y=null;if(cur!==from||Rc!==on)return;
+ if(!m){taTop.w=1;if(!Top.has(c))toast('1位の走りを読み込んでいます');m=await Top.get(c);taTop.w=0;if(cur!==from||Rc!==on)return;
   if(m&&m.no){toast(m.no===2?'このコースの記録は、まだありません':'1位の走りが、まだ届いていません。1位の人が次に遊ぶと走れます');return}m=m||old}
  if(!m||m.course!==c||!m.p){toast('サーバーにつながりません。少し待ってから、もう一度押してください');return}if(see)taSee(m,from);else{P.taC=c;taStart(m)}}
 // 1位の走りを、走らずに見る。記録、メダル、コインは動かない

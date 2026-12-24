@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,700;1,800&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet" media="print" id="gf" onload="this.media='all';this.ok=1" onerror="this.ok=1">
 <style>
 :root{--N0:#101214;--out:cubic-bezier(.2,.8,.2,1);--back:cubic-bezier(.34,1.56,.64,1)}
 *{box-sizing:border-box;margin:0;padding:0;touch-action:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
@@ -174,8 +174,8 @@ const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();l
   if(end&&p===1&&performance.now()-t0>900){gone=true;el.classList.add('out');setTimeout(()=>el.remove(),420);return}requestAnimationFrame(draw)};
  fitScreen();
  requestAnimationFrame(draw);
- return{to(v){goal=Math.max(goal,v)},ready(){goal=Math.max(goal,.85);   // 下に描いたホーム画面の文字がそろうまで待つ(最長6秒)
-  const fin=()=>{goal=1;end=true};setTimeout(fin,6000);requestAnimationFrame(()=>requestAnimationFrame(()=>document.fonts?document.fonts.ready.then(fin):fin()))},fail(){document.getElementById('ldMsg').textContent='読み込めませんでした。画面を開きなおしてください'}}})();
+ return{to(v){goal=Math.max(goal,v)},ready(){goal=Math.max(goal,.85);   // 下に描いたホーム画面の文字がそろうまで待つ(最長3秒半)
+  const fin=()=>{goal=1;end=true};setTimeout(fin,3500);const gf=document.getElementById('gf'),w=()=>!gf||gf.ok?requestAnimationFrame(()=>requestAnimationFrame(()=>document.fonts?document.fonts.ready.then(fin):fin())):end||setTimeout(w,60);w()},fail(){document.getElementById('ldMsg').textContent='読み込めませんでした。画面を開きなおしてください'}}})();
 </script>
 <script src="../common/save.js"></script>
 <script src="../common/account.js"></script>
@@ -1083,7 +1083,9 @@ setInterval(()=>Net.look(),3000);
 // ランダムマッチのCPUの強さ。勝ちが続けば上がり、4位が続けば下がる
 const cpuLv=()=>Math.max(0,Math.min(3,S.ad<0?P.stat.races<3?0:1:Math.floor(S.ad)));
 function cpuAdapt(rank,gap){const v=S.ad<0?cpuLv()+.5:S.ad;S.ad=Math.round(100*Math.max(0,Math.min(3.99,v+(rank===1?gap>2?.6:.34:rank===2?.1:rank===3?-.1:-.34))))/100}
-async function start(mode,o={}){if(Inv.now)Inv.end();G0.want=null;G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}if(mode==='cup'){Cup.race();return}if(o.first){Net.local({mode:'match',botJoin:350,lv:0,course:0});return}const net=await Net.connect(mode==='create'||mode==='join'?6000:3000);if(net)Net.stop();if(mode==='match'||mode==='rank'||Net.left===o.code)Net.left=null;
+// 立体の画面を描けない端末では、ドラフトのあとではなく、始める前に知らせる
+const no3=()=>R3.err==='この端末では、立体の画面を描けません'&&(modal(270,282,T(195,314,'レースの画面を描けません',18,WH,'middle',{D:1})+para(195,344,'このブラウザでは、立体の画面が使えないようです。ブラウザとOSを新しくするか、ブラウザの設定で「ハードウェア アクセラレーション」を入れてから、開きなおしてください。',13,290,'#D3D6DA',21,'middle')+btn('close',95,476,200,52,'とじる','primary',16)),true);
+async function start(mode,o={}){if(no3())return;if(Inv.now)Inv.end();G0.want=null;G0.last=mode;invitePick.on=false;if(mode==='gp'){Net.local({mode:'match',botJoin:350,lv:S.cpu,course:gpCourse(gpState().g.race)});return}if(mode==='cup'){Cup.race();return}if(o.first){Net.local({mode:'match',botJoin:350,lv:0,course:0});return}const net=await Net.connect(mode==='create'||mode==='join'?6000:3000);if(net)Net.stop();if(mode==='match'||mode==='rank'||Net.left===o.code)Net.left=null;
  if(mode==='create'){if(net)Net.send({type:'createRoom',maxPlayers:4,lv:S.cpu,cars:myBodies()});else Net.local({mode:'private',maxPlayers:4,lv:S.cpu})}
  if(mode==='match'){if(net)Net.send({type:'quickMatch',lv:cpuLv(),cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:cpuLv()})}
  if(mode==='rank'){const k=RANKS.indexOf(rankOf(P.rp));if(net)Net.send({type:'quickMatch',rank:k,cars:myBodies()});else Net.local({mode:'match',botJoin:650,lv:k})}
@@ -1564,7 +1566,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 R3.warm($('#gl'));
 drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
-{let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0})]).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
+{let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0})]).then(()=>{Room.open();no3()}).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
 // 残りの車は、ホームの立体が出てから、手のあいたときに1台ずつ読んでおく。持っている車が先
 {const t0=Date.now(),idle=()=>new Promise(y=>window.requestIdleCallback?requestIdleCallback(y,{timeout:1500}):setTimeout(y,120)),w=setInterval(async()=>{if(!(R3.ok&&R3.course>=0)&&Date.now()-t0<15e3)return;clearInterval(w);for(const k of[...myBodies(),...Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)]){while(cur==='race'&&Rc&&!Rc.shown)await new Promise(y=>setTimeout(y,1000));await idle();await R3.needCar(k).catch(()=>{})}},1200)}

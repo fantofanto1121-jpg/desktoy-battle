@@ -51,7 +51,8 @@ module.exports=Logic=>{
   const poolC=()=>m.c+m.wc+m.lc,poolG=()=>m.g+m.wg+m.lg,got=[],free={cars:new Set(),flames:new Set(),rings:new Set()};
   // ガチャ: 前の続きから同じ回数だけ引きなおし、当たった品と、かぶったときのコインを決める。
   // o は車が当たる形だったころの回数。まだ記録にない人からは、2027年1月末まで受け取り、そのあとは変えられない
-  {const og=o.ga,ng=n.ga;if(!ng)n.ga=og||null;else{const s=og?og.s:ng.s,k=ng.n-(og?og.n:0),cost=k>0?R.gaCost(k):0;const go=og&&og.o!==undefined?og.o:now<OLDEND?Math.max(og?og.n:0,Math.min(ng.n,ng.o)):og?og.n:0;let g={...(og||{s,n:0,p:0}),o:go};
+  {const og=o.ga,ng=n.ga;if(!ng)n.ga=og||null;else{const s=og?og.s:ng.s,k=ng.n-(og?og.n:0),cost=k>0?R.gaCost(k):0;const go=og&&og.o!==undefined?og.o:now<OLDEND?Math.max(og?og.n:0,Math.min(ng.n,ng.o)):og?og.n:0;// h は隠しカーが入る前に引いた回数。決め方は o と同じ
+   const gh=og&&og.h!==undefined?og.h:now<OLDEND?Math.max(og?og.n:0,Math.min(ng.n,ng.h??ng.n)):og?og.n:0;let g={...(og||{s,n:0,p:0}),o:go,h:gh};
    if(k<0||k>2000||cost>o.gems+inG+poolG())no('ガチャ');else{for(let i=0;i<k;i++){const x=R.gaRoll(g),f=free[x.k];g=x.g;if(o[x.k].includes(x.i)||f.has(x.i))inC+=R.GA.dup[R.RARS[x.q]];else f.add(x.i)}outG+=cost;for(const q in free)n[q]=[...new Set([...n[q],...free[q]])]}n.ga=g}}
   for(const[k,L]of[['cars',R.CARS],['flames',R.FLAMES],['rings',R.RINGS]])for(const i of n[k])if(!o[k].includes(i)){const c=L[i];if(c.un||free[k].has(i))continue;if(c.ga){no('ガチャの品');n[k]=n[k].filter(v=>v!==i);continue}outC+=c.coin||0;outG+=c.gem||0;got.push([k,i,c])}
   const left=()=>{const g=o.gems+inG+poolG()-outG,c=o.coins+inC+poolC()-outC;return[c+Math.max(0,g)*37.5,g]};

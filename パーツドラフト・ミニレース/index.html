@@ -209,14 +209,18 @@ const REAL=[
  ['supra','スープラ','トヨタ スープラ A80',[7,5,5,4],'SR'],
  ['gc8','インプレッサ','スバル インプレッサ 22B',[6,7,6,6],'SR'],
  ['gt40','GT40','フォード GT40',[7,7,5,5],'SSR'],
- ['t2000gt','2000GT','トヨタ 2000GT',[7,6,7,5],'SSR']];
+ ['t2000gt','2000GT','トヨタ 2000GT',[7,6,7,5],'SSR'],
+ // 隠しカー(最後の 1)。くじだけで出て、引いた人にしか見えない
+ ['mcf1','マクラーレンF1','マクラーレン F1',[8,6,6,4],'SSR',1],
+ ['m787b','787B','マツダ 787B',[7,7,6,4],'SSR',1],
+ ['veyron','ヴェイロン','ブガッティ ヴェイロン',[8,7,4,5],'SSR',1]];
 const PARTS=[
  {id:'body_wedge',slot:'body',r:'R',name:'ウェッジ',base:{top:7,accel:4,grip:4,stab:5}},
  {id:'body_sprinter',slot:'body',r:'N',name:'スプリンター',base:{top:5,accel:6,grip:6,stab:5}},
  {id:'body_box',slot:'body',r:'N',name:'ボックス',base:{top:5,accel:5,grip:5,stab:7}},
  {id:'body_arrow',slot:'body',r:'SR',name:'アロー',base:{top:7,accel:6,grip:4,stab:4}},
  {id:'body_comet',slot:'body',r:'SSR',name:'コメット',base:{top:7,accel:6,grip:5,stab:6}},
- ...REAL.map(([k,name,full,[top,accel,grip,stab],r])=>({id:'body_'+k,slot:'body',r,name,full,real:k,base:{top,accel,grip,stab}})),
+ ...REAL.map(([k,name,full,[top,accel,grip,stab],r,hid])=>({id:'body_'+k,slot:'body',r,name,full,real:k,base:{top,accel,grip,stab},...(hid?{hid}:{})})),
  {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[]},
  {id:'tire_offroad',slot:'tire',name:'オフロード',main:{stat:'grip',value:1},sub:[{stat:'stab',value:1}]},
  {id:'tire_slick',slot:'tire',name:'スリック',main:{stat:'top',value:1},sub:[{stat:'grip',value:1}]},
@@ -285,7 +289,7 @@ function effect(card){const p=BY[card.partId],e={top:0,accel:0,grip:0,stab:0},q=
  else{e[p.main.stat]+=p.main.value+RB[card.rarity];e[OPP[p.main.stat]]-=RM[card.rarity];for(const s of p.sub)e[s.stat]+=s.value}
  for(const k in q[1])e[k]+=q[1][k];return e}
 // 車の重さ(kg)。実車のおよその値。画面には出さない。重い車は、飛びにくく、出だしがにぶいが、当たり負けせず、下り坂で伸びる
-const KG={wedge:1200,sprinter:1000,box:1250,arrow:1050,comet:1150,ae86:940,r34:1560,fd3s:1260,nsx:1350,p911:1500,f40:1150,countach:1490,mustang:1600,mini:650,beetle:820,jimny:1040,bus:1100,s360:390,fiat500:500,carry:750,wagonr:830,prius:1360,roadster:960,s15:1240,ek9:1060,supra:1510,gc8:1270,gt40:1000,t2000gt:1120},
+const KG={wedge:1200,sprinter:1000,box:1250,arrow:1050,comet:1150,ae86:940,r34:1560,fd3s:1260,nsx:1350,p911:1500,f40:1150,countach:1490,mustang:1600,mini:650,beetle:820,jimny:1040,bus:1100,s360:390,fiat500:500,carry:750,wagonr:830,prius:1360,roadster:960,s15:1240,ek9:1060,supra:1510,gc8:1270,gt40:1000,t2000gt:1120,mcf1:1140,m787b:830,veyron:1890},
  KP={tire_offroad:35,tire_slick:-15,eng_hyper:40,eng_turbo:25,eng_v8:90,wing_high:10,wing_double:20};
 const weigh=m=>{let w=m.body?KG[m.body.partId.slice(5)]||1100:1100;for(const s of SLOTS)if(m[s]&&KP[m[s].partId])w+=KP[m[s].partId];return w};
 // 計算に使う重さ。1100kg を 0 として、-1(軽い)〜1(重い)
@@ -304,7 +308,7 @@ const garage=a=>PARTS.filter(p=>p.slot==='body'&&(BODY0.includes(p.id)||Array.is
 function ownHand(hand,cars,mine,seed){const r=rng(seed),used=[mine];for(const c of hand)if(cars.includes(c.partId))used.push(c.partId);
  return hand.map(c=>{if(cars.includes(c.partId))return c;const l=cars.filter(k=>!used.includes(k)),q=l.length?l:cars,partId=q[Math.floor(r()*q.length)];used.push(partId);return{...c,partId,rarity:BY[partId].r}})}
 // ボディのレア度は、その車のもの。車を決めていない席(ボット)には、レアな車ほど出にくくする
-function deal(seed,round,seat,cars){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]&&(round>1||!cars||cars.includes(p.id))),out=[];
+function deal(seed,round,seat,cars){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]&&(round>1||(cars?cars.includes(p.id):!p.hid))),out=[];
  for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);if(round===1&&!cars){let w=r()*100,q='N';for(const t of RO){w-=RW[t];if(w<0){q=t;break}}const l=pool.filter(p=>p.r===q);k=pool.indexOf(l[k%l.length])}while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}if(round===1)rarity=BY[partId].r;
   out.push({uid:`c_${round}${seat}${i}`,partId,rarity,q:Math.floor(r()*QUIRK.length)})}return out}
 function autoPick(hand){let b=hand[0];for(const c of hand)if(mainValue(c)>mainValue(b))b=c;return b}
@@ -1472,7 +1476,7 @@ addEventListener('pageshow',e=>{if(e.persisted)wake();else fitApp()});addEventLi
 addEventListener('orientationchange',()=>{for(const t of[350,900])setTimeout(settle,t)});document.addEventListener('focusout',()=>{for(const t of[150,600])setTimeout(settle,t)});
 setInterval(()=>{if(!document.hidden&&!typingNow()&&shifted())settle()},1000);
 for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp,2000);
-(function loop(){requestAnimationFrame(loop);try{if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}}catch(e){Crash.frame(e)}})();
+(function loop(){requestAnimationFrame(loop);try{if(cur==='draft')draftFrame();if(cur==='race'&&Rc)raceFrame();else if(typeof Movie!=='undefined'&&Movie.on)Movie.frame();else{Snd.drive(null);if(typeof Room!=='undefined')Room.frame();if(window.demos2)demoFrame(performance.now())}}catch(e){Crash.frame(e)}})();
 </script>
 <script src="assets/world3d.js"></script>
 <script src="assets/sky3d.js"></script>
@@ -1481,6 +1485,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/race3d.js"></script>
 <script src="assets/room3d.js"></script>
 <script src="assets/screens.js"></script>
+<script src="assets/movie.js"></script>
 <script src="assets/gacha.js"></script>
 <script src="assets/hud.js"></script>
 <script src="assets/face.js"></script>
@@ -1495,7 +1500,7 @@ drawHome();show('home');
 {let k=0;const go=()=>{if(!k++)Load.ready()};R3.load().then(()=>Promise.all([R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.needCourse(HC).catch(()=>{HC=0})])).then(()=>Room.open()).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
 // 残りの車は、ホームが出てから1台ずつ読んでおく。持っている車が先
-setTimeout(async()=>{for(const k of[...myBodies(),...Object.keys(R3.XCAR)])await R3.needCar(k).catch(()=>{})},2500);
+setTimeout(async()=>{for(const k of[...myBodies(),...Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)])await R3.needCar(k).catch(()=>{})},2500);
 R3.onLost=Crash.lost;
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();

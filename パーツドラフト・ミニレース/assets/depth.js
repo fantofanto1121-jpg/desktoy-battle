@@ -73,7 +73,7 @@ const ACH=[
  {id:'medal',ic:'ランキング',t:'試走でとったメダル',f:medalN,n:[4,10,16],ti:['挑戦者','タイムハンター','最速の証'],un:[2,'flame',7]},
  {id:'medal2',ic:'ランキング',t:'12のコースでとったメダル',f:medalN,n:[24,36,48],ti:['メダル集め','スピードマスター','全コース最速']},
  {id:'col',ic:'ガレージ',t:'図鑑にのせたパーツ',f:colN,n:[30,45,COLM],ti:['収集家','パーツ博士','図鑑の主'],un:[1,'ring',5]},
- {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.length,n:[6,14,CARS.length],ti:['車好き','目のこえた収集家','伝説のガレージ']},
+ {id:'cars',ic:'ガレージ',t:'ガレージに集めた車',f:()=>P.cars.filter(i=>!CARS[i].hid).length,n:[6,14,CARS.filter(c=>!c.hid).length],ti:['車好き','目のこえた収集家','伝説のガレージ']},
  {id:'mast',ic:'アカウント',t:'熟練度5以上のパーツ',f:()=>Logic.PARTS.filter(p=>mlv(p.id)>=5).length,n:[1,5,12],ti:['こだわり派','万能工具','整備の達人']},
  {id:'gp',ic:'ショップ',t:'週末グランプリの優勝',f:()=>P.cnt.gp,n:[1,5,20],ti:['週末の主役','カップの常連','グランプリ王']}];
 const ACR=[{coin:500},{coin:1500,gem:20},{coin:4000,gem:60}];
@@ -131,7 +131,7 @@ function drawTa(){taOwn();const c=P.taC,C0=Logic.COURSES[c],r=taRec(),z=Logic.st
 let taR=null;
 // 横いっぱいの窓。写真つきの大きい札を、1回で押す
 const TX=-121,TW=632;
-function taBody(){const ps=Logic.PARTS.filter(p=>p.slot==='body'),now=P.taP.body[0],my=myBodies(),W=120,H=136;if(taR===null)taR=RARS.indexOf(Logic.BY[now].r);let b=T(TX,104,'ボディをえらぶ',20,WH,'start',{D:1})+G(66,72,1,`<g transform="translate(-16 0)">${rarSeg(0,taR,'taR',q=>{const l=ps.filter(p=>p.r===q);return[l.filter(p=>my.includes(p.id)).length,l.length]})}</g>`);
+function taBody(){const my=myBodies(),ps=Logic.PARTS.filter(p=>p.slot==='body'&&(!p.hid||my.includes(p.id))),now=P.taP.body[0],W=120,H=136;if(taR===null)taR=RARS.indexOf(Logic.BY[now].r);let b=T(TX,104,'ボディをえらぶ',20,WH,'start',{D:1})+G(66,72,1,`<g transform="translate(-16 0)">${rarSeg(0,taR,'taR',q=>{const l=ps.filter(p=>p.r===q);return[l.filter(p=>my.includes(p.id)).length,l.length]})}</g>`);
  ps.filter(p=>p.r===RARS[taR]).forEach((p,i)=>{const x=TX+(W+8)*(i%5),y=130+(H+8)*(i/5|0),on=p.id===now,o=my.includes(p.id);b+=`<g class="round" data-act="${o?'taSet:'+p.id+':N':'taLock:'+p.id}">`+R(x,y,W,H,14,on?OR:WH,`fill-opacity="${on?.2:.06}" ${st(on?OR:WH,on?2.5:1,on?1:.14)}`)+`<g opacity="${o?1:.42}">`+fit(partKey({partId:p.id}),x+12,y-6,96)+T(x+W/2,y+90,p.name,12.5,WH,'middle',{e:sq(p.name,12.5,110)})+Logic.STATS.map((k,j)=>T(x+18+28*j,y+107,SHORT[k][0],9.5,NL,'middle',{w:800})+T(x+18+28*j,y+124,p.base[k],14,p.base[k]>=7?YE:WH,'middle',{D:1})).join('')+'</g>'+(o?'':icon('ロック',x+94,y+6,.34,YE,DK))+'</g>'});
  modal(60,364,b+G(170,0,1,closeX(60)),undefined,670)}
 function taModal(slot){if(slot==='body')return taBody();const ps=Logic.PARTS.filter(p=>p.slot===slot),now=P.taP[slot],W=204,n=Math.max(...ps.map(p=>owned(p.id).length)),H=86+52*n,h=70+H+18;let b=T(195,104,CAT[slot]+'をえらぶ',20,WH,'middle',{D:1});

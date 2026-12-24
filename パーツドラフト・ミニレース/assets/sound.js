@@ -5,7 +5,7 @@
    曲は OfflineAudioContext で一度だけ書き出す */
 const Snd=(()=>{
 const SR=32000,TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,buf={},A=(s)=>new Float32Array(Math.round(s*SR));
-let X=null,out,sfx,mus,rev,revG,en=null,cur=null,song=null,last=0;
+let X=null,out,sfx,mus,rev,revG,en=null,fy=null,cur=null,song=null,last=0;
 /* ---------- 計算の道具 ---------- */
 const RN=Logic.rng(77),rnd=()=>RN()*2-1;
 // 双2次フィルタ。k: lp hp bp pk。loop なら2周まわして、つなぎ目をなくす
@@ -39,8 +39,8 @@ const EN={
  k2:{f:[0,360],w:[1,.88],d:[.6,.65],t:2,b:[[210,7],[540,6],[1300,4]],n:.44,max:6600,dr:1.7},
  a4:{f:ev(4),w:[1,.84,.92,.80],d:[.7,.8],t:2.1,b:[[160,7],[470,6],[1250,6]],n:.52,max:5800,dr:1.6},
  hy:{f:ev(4),w:[1,.95,.98,.94],d:[1.6,1.65],t:2.2,b:[[120,4],[360,3]],n:.16,max:5600,dr:1.1,mo:1}};
-const CAR={wedge:'i6',sprinter:'i4',box:'b4',arrow:'f8',comet:'v12',ae86:'i4',r34:'i6',fd3s:'rot',nsx:'v6',p911:'f6',f40:'f8',countach:'v12',mustang:'v8',mini:'i4',beetle:'a4',jimny:'k3',bus:'a4',s360:'k2',fiat500:'k2',carry:'k3',wagonr:'k3',prius:'hy',roadster:'i4',s15:'i4',ek9:'i4',supra:'i6',gc8:'b4',gt40:'v8',t2000gt:'i6'};
-const TURBO={s15:1,r34:1,supra:1},NA={t2000gt:1,wedge:0};
+const CAR={wedge:'i6',sprinter:'i4',box:'b4',arrow:'f8',comet:'v12',ae86:'i4',r34:'i6',fd3s:'rot',nsx:'v6',p911:'f6',f40:'f8',countach:'v12',mustang:'v8',mini:'i4',beetle:'a4',jimny:'k3',bus:'a4',s360:'k2',fiat500:'k2',carry:'k3',wagonr:'k3',prius:'hy',roadster:'i4',s15:'i4',ek9:'i4',supra:'i6',gc8:'b4',gt40:'v8',t2000gt:'i6',mcf1:'v12',m787b:'rot',veyron:'v12'};
+const TURBO={s15:1,r34:1,supra:1,veyron:1},NA={t2000gt:1,wedge:0,mcf1:1,m787b:1};
 const PT=[1300,2500,4200,6600];
 function burn(y,rpm,on){const T=EN[y],cyc=120/rpm*SR,N=Math.max(4,Math.round(.62*SR/cyc)),L=Math.round(N*cyc),P=L/N,x=new Float32Array(L),z=new Float32Array(L),tau=T.t*(on?1:.72)*SR/1000*(1300/rpm)**.35,at=.00022*SR*(on?1:2.2),r=Logic.rng(rpm+T.f.length*7+(on?1:0));
  for(let k=0;k<N;k++)T.f.forEach((a,c)=>{const t0=(k+a/720)*P,g=T.w[c]*(1+(r()-.5)*(on?.10:.34))*(on?1:.55),M=Math.min(L,tau*7|0),s=Math.ceil(t0);for(let i=0;i<M;i++){const u=i+s-t0,e=(1-Math.exp(-u/at))*Math.exp(-u/tau),j=(s+i)%L,q=(r()*2-1);(c&1?z:x)[j]+=g*e*(1+q*T.n*(on?.9:.6))}});
@@ -209,6 +209,12 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
   if(o.dd!==undefined&&o.dd*dd<0&&Math.abs(c.v-o.q.v)>5&&Math.abs(du)<8)this.play('near',{g:cl(Math.abs(c.v-o.q.v)/30,.2,.7),pan:Math.sign(du)});o.dd=dd}
  // 一般の車とすれちがう風
  for(const q of Rc.carts||[]){const dd=q[1]-(me.d??c.dist),k=q[0],p=(e.cp=e.cp||{})[k];if(p>0&&dd<=0&&Math.abs(q[2]-me.u)<9)this.play('near',{g:cl(1.05-Math.abs(q[2]-me.u)/11,.2,.9)*Math.min(1,v/45),pan:Math.sign(q[2]-me.u)*.9,r:.9+v/300});e.cp[k]=dd}},
+/* 隠しカーのムービーの音。o: {id 車, r 回転(0〜1.2), g 大きさ, w 風, b 燃える音, p まわりの車}。null で止める */
+fly(o){if(!X)return;const t=X.currentTime;if(!o){if(fy){const e=fy;fy=null;e.m.gain.setTargetAtTime(0,t,.10);setTimeout(()=>{for(const s of e.src)try{s.stop()}catch(x){}e.m.disconnect()},700)}return}
+ if(!fy){const y=CAR[o.id]||'v12',T=EN[y],e=fy={T,src:[],m:X.createGain(),l:{},job:[]};e.m.connect(sfx);const lp=b=>{const s=X.createBufferSource(),g=X.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g).connect(e.m);s.start(t);e.src.push(s);return{s,g}};
+  e.job.push(()=>e.l.hi=lp(engB(y,3,true)),()=>e.l.lo=lp(engB(y,2,true)),()=>e.l.p=lp(engB('f6',2,true)),()=>e.l.w=lp(loopB('wind')),()=>e.l.b=lp(loopB('roar')))}
+ const e=fy,l=e.l;if(e.job.length)e.job.shift()();const R=o.r*e.T.max,a=PT[2]*e.T.max/8000,b=PT[3]*e.T.max/8000,k=cl((R-a)/(b-a),0,1),S=(q,g,r)=>{if(!q)return;q.g.gain.setTargetAtTime(g,t,.04);q.s.playbackRate.setTargetAtTime(r,t,.04)};
+ S(l.hi,.62*o.g*Math.sin(k*Math.PI/2),R/b);S(l.lo,.62*o.g*Math.cos(k*Math.PI/2),R/a);S(l.p,.30*o.p,1.02+.03*Math.sin(t*3));S(l.w,.30*o.w,1.1);S(l.b,.36*o.b,.95)},
 bgm(n){if(cur===n)return;cur=n;if(this.el){this.el.pause();this.el=null}const f=FILES[n==='race'?'bgmRace':'bgmHome'];if(n&&f){this.el=new Audio(f);this.el.loop=true;this.el.volume=S.bgm;this.el.play().catch(()=>{});return}if(!X)return;
  if(song){const s=song;song=null;s.g.gain.setTargetAtTime(0,X.currentTime,.18);setTimeout(()=>{try{s.s.stop()}catch(e){}s.g.disconnect()},1200)}if(!n)return;const k=n==='race'?RACE[typeof Rc!=='undefined'&&Rc?Rc.race.course%12:0]:'home';
  // 曲を持ちすぎないように、使っていないレースの曲は手ばなす

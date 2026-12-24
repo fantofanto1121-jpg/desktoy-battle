@@ -119,4 +119,7 @@ function draw(bill,quad,at,puff,dt,F,bst,myD,u0,ts){const LK=R3.LOOK[R3.course],
  // 口もとの光
  for(const f of fl){const g=.34*Math.min(1,f.k/9);bill(f.o[0]+f.b[0]*.1,f.o[1]+f.b[1]*.1,f.o[2]+f.b[2]*.1,f.R*9,f.R*9,'dot',f.c[1],-g,false,0)}
  const out={fl:fl.sort((a,b)=>b.z-a.z),heat};fl=[];heat=null;return out}
-return{car,dec,draw,reset,ST,get n(){return parts.length}}})();
+// 隠しカーの影がはがれる。黒いすすが、車体の形のまま浮いて、後ろへ流れて消える
+function husk(k){const J=R3.pose(k),LOW=R3.lv<1;for(let i=0;i<(LOW?22:44);i++){const s=R()<.5?-1:1,[d,u,h]=J.road(s*(.35+R()*.6),.25+R()*.75,(R()-.5)*4.2);smoke(d,u,h,-3-R()*7,s*(1+R()*3.2),.5+R()*2.2,[.035,.037,.042],.16,1.5,.8,.62)}
+ for(let i=0;i<(LOW?50:120);i++){const s=R()<.5?-1:1,[d,u,h]=J.road(s*(.3+R()*.65),.2+R()*.9,(R()-.5)*4.3);emit({k:2,d,u,h,vd:-2-R()*11,vu:s*(1+R()*5),vh:.8+R()*4.2,g:3.2,z:.012+R()*.034,l:.9,c:[.03,.032,.036],r:R()*6,rv:(R()-.5)*18})}}
+return{car,dec,draw,reset,husk,ST,get n(){return parts.length}}})();

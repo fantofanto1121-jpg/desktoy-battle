@@ -859,7 +859,7 @@ return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT
 /* ---------- 定数と保存データ ---------- */
 const NL='#A9ADB3',OR='#FFCC00',ORD='#C99E00',ORL='#FFCC00',YE='#FFCC00',TE='#C9CDD2',RE='#E0352B',WH='#FFFFFF',INK='#111315',PL='#6CC98F',DK='#0B0D0F';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true}};
+const DEF={id:'4827-1903',name:'ハヤト',avatar:1,pic:'',picOn:0,level:0,exp:0,coins:0,gems:0,rank:'bronze',settings:{bgm:.72,se:.5,vibration:true,boostButton:'right',camera:'follow',cpu:1,autoReady:false,notice:true,gfx:'auto',follow:true,best:true}};
 // 保存の形と印は common/save.js
 // 記録がひとつもなければ、はじめて開いた人。会員になるまで登録画面を出す(common/account.js の first)
 try{if(!['mr_player_k','mr_player_k2','mr_player'].some(k=>localStorage.getItem(k)!==null))localStorage.setItem('mr_first','1')}catch{}

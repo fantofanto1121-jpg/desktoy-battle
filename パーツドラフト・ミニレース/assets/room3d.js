@@ -4,7 +4,7 @@
 const Room=(()=>{
  // ショップの並びと同じ順。車の形と色
  const LOOKS=[['body_wedge','tire_normal','wing_low',1],['body_sprinter','tire_normal','wing_low',2],['body_box','tire_normal',null,3],['body_arrow','tire_slick','wing_high',4],['body_comet','tire_normal',null,0],...Logic.REAL.map(([k])=>['body_'+k,k==='jimny'?'tire_offroad':'tire_normal',null,0])].map(([body,tire,wing,color])=>({body,tire,wing,color}));
- const D0=20,YAW=Math.PI-.72;
+ const D0=25.5,YAW=Math.PI-.72;
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
  const spot=()=>{if(LS){   // 横向き: 高さ400 の座標

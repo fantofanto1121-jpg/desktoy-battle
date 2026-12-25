@@ -150,7 +150,7 @@ function cutStrip(){const K=Logic.CUT[ci],G=new Buf(28,40000),sd=K.sd,lo=LT<.5,A
  return G.end()}
 // 近道の水。川と池、船だまり、沢、田んぼ。底との差で、岸の浅い所がすける
 function creek(W){const K=Logic.CUT[ci],sd=K.sd,st=K.st;
- const pool=(b,s0,s1,ns,o0,o1,no,Yw,mx)=>{const i0=W.n;for(let j=0;j<=ns;j++)for(let i=0;i<=no;i++){const s=s0+(s1-s0)*j/ns,p=cutAt(b,s,sd*(o0+(o1-o0)*i/no)),y=Yw(s,b),[k,D,U]=rdN(p[0],p[2]),w=W.v()/4;W.f[w]=p[0];W.f[w+1]=y;W.f[w+2]=p[2];{const e=y-hAt(p[0],p[2],T0+k);W.f[w+3]=U*sd<13?-1:mx?Math.min(e,mx(s)):e}}
+ const pool=(b,s0,s1,ns,o0,o1,no,Yw,mx)=>{const i0=W.n;for(let j=0;j<=ns;j++)for(let i=0;i<=no;i++){const s=s0+(s1-s0)*j/ns,p=cutAt(b,s,sd*(o0+(o1-o0)*i/no)),y=Yw(s,b),[k,D,U]=rdN(p[0],p[2]),w=W.v()/4;W.f[w]=p[0];W.f[w+1]=y;W.f[w+2]=p[2];{const e=y-hAt(p[0],p[2],T0+k);W.f[w+3]=U*sd<13?-1:mx?Math.min(e,mx(s)):st==='ware'&&e>.3&&!(s>96&&Math.abs(o0+(o1-o0)*i/no)<5)?Math.max(e,4):e/* 船だまりは岸からすぐ深い */}}
   for(let j=0;j<ns;j++)for(let i=0;i<no;i++){const a=i0+j*(no+1)+i,q=[a,a+1,a+no+1,a+no+2];if(q.every(v=>W.f[v*4+3]<-.05))continue;W.t(q[0],q[1],q[2]);W.t(q[2],q[1],q[3])}W.cut()};
  const E=(b,s,h)=>cutAt(b,s,0,h)[1],hf=LT<.5?.5:1;if(XT[st]){if(XT[st].pool)lapOf(b=>{if(hasL(b))XT[st].pool({b,pool:(...a)=>pool(b,...a),E:(s,h)=>E(b,s,h),hf,K,wy:th.wy})});return}
  lapOf(b=>{if(!hasL(b))return;if(st==='bank')pool(b,98,162,40*hf,-54,60,60*hf,(s,b)=>E(b,130,-1.7));else if(st==='lava')pool(b,54,100,30*hf,-54,40,50*hf,(s,b)=>E(b,76,-1.7));
@@ -1054,7 +1054,7 @@ function bluff(r,o,S,W,Hf,col,back=9,rough=1){const st=LT<.7?3:1.5,m=Math.max(1,
 // 自然の石橋。切り口の丸い輪を、道の上にわたす
 function rockArch(r,o,d0,L,W,Hh,c0,c1){const n=LT<.7?14:22,E=10,G=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI,C=Math.cos(a),S=Math.max(0,Math.sin(a)),A=[];for(let e=0;e<=E;e++){const b=(e%E)/E*W2,z=n2(i*.6+Math.cos(b)*1.3,Math.sin(b)*1.5+3)*1.1,th=1.7+.9*Math.abs(C)+z*.5,k=(Math.cos(b)+1)*th+(e===E/2?0:0),dz=Math.sin(b)*(L/2+z*.8)*(1+.35*Math.abs(C)),x=Math.sign(C)*Math.pow(Math.abs(C),.7)*(W+k),y=i===0||i===n?-2.5:Math.pow(S,.75)*(Hh+k*.9),p=ca(o,d0+dz,x,y);A.push([p[0],p[1],p[2],z])}G.push(A)}
  sheet(G,1,(i,e)=>dk(mixc(c0,c1,.55+G[i][e][3]*.45+.25*Math.sin(G[i][e][1]*1.6)),.92),14,(i,e)=>Math.abs(e-E/2)<2?.72:1)}
-const wood=['#7A5C3E','#8C6C48','#6A4E34'],rock=(o,d,x,a,c,sq=1)=>{if(!okS(d,x>0?x-a:x+a))return;const p=gp(o,d,x,a*.25);sub(p[0],p[1],p[2],d*3.7,()=>lump(a,v=>dk(c,.74+(v-.7)*.8),{n:LT<.7?10:16,k:LT<.7?7:10,b:.24,s:2}))};
+const wood=['#7A5C3E','#8C6C48','#6A4E34'],rock=(o,d,x,a,c,sq=1)=>{if(!okS(d,x>0?x-a:x+a))return;const p=gp(o,d,x,a*.25);p[1]=Math.min(p[1],gp(o,d,x+a*.75)[1]+a*.32,gp(o,d,x-a*.75)[1]+a*.32);/* 斜面では谷側に合わせて沈める */sub(p[0],p[1],p[2],d*3.7,()=>lump(a,v=>dk(c,.74+(v-.7)*.8),{n:LT<.7?10:16,k:LT<.7?7:10,b:.24,s:2}))};
 // くいと横木、またはロープ
 function cutRail(r,o,x,st,h,c,rope){for(let d=o.d;d<o.d+o.l-.1;d+=st)for(const S of[-1,1]){if(!okS(d,S*x)||!okS(d+st,S*x)||d<CC.m-3||d+st>CC.e-1||d<CC.p+3&&d+st>CC.p-3||n2(Math.floor((d-CC.r)/16)*1.7+S*9,ci+.3)<.08)continue;const a=gp(o,d,S*x),b=gp(o,d+st,S*x);bar([a[0],a[1]-1.4,a[2]],[a[0],a[1]+h+.12,a[2]],.085,c,{n:6,mt:6});for(const k of[1,.52]){const q=[a[0],a[1]+h*k,a[2]],e=[b[0],b[1]+h*k,b[2]];if(rope){const m=[0,1,2].map(i=>(q[i]+e[i])/2-(i===1?.18:0));bar(q,m,.035,'#CDB88C',{n:4});bar(m,e,.035,'#CDB88C',{n:4})}else bar(q,e,.06,dk(c,1.08),{n:5,mt:6})}}}
 const planks=(o,W,c,a=0,b=1e9)=>{const st=LT<.7?1.6:.8;for(let d=o.d;d<o.d+o.l-.01;d+=st)if(d>=a&&d<b)bar(cp(o,d,-W,.045),cp(o,d,W,.045),.035,c,{n:3})};
@@ -1089,6 +1089,9 @@ const SIDE={
 K.cutside=(r,o)=>{const E=(d,f)=>{if(d>=o.d&&d<o.d+o.l)f(d)};SIDE[CC.st](r,o,E)};
 // 船だまり。コンクリートの岸と、つないである小さな船
 function dock(r,o){const sd=CC.sd,G=GAP.ware;for(const[d,k]of[[G[0]+.35,1],[G[1]+.4,-1]])for(let u=-43;u<26;u+=3){if(Math.abs(u+1.5)<6.2)continue;const p=ca(o,d,sd*(u+1.5),0);if(!okS(d,sd*(u+1.5)))continue;sub(p[0],p[1],p[2],p[3],()=>{box(0,-7,.55*k,3.02,7.12,2.0,dk('#A6A59E',.9+r()*.14),{mt:8});if(r()<.45)cyl(0,.1,.6*k,.16,.2,.42,'#2C3036',{n:8});if(r()<.5)cyl(.6,-1.5,1.62*k,.34,.34,.5,'#22242A',{n:9})})}
+ // 船を引き上げる坂。両わきに岸の壁を付け、坂との間に穴をあけない。飛び出す側は、道のはしをまっすぐな壁にする
+ for(const[x0,x1]of[[-7.1,-4.6],[4.6,5.7]]){const p=ca(o,103.6,sd*(x0+x1)/2,0);sub(p[0],p[1],p[2],p[3],()=>{box(0,-7,0,x1-x0,7.1,7.6,'#A09F97',{mt:8});cyl(0,.1,-3.2,.16,.2,.42,'#2C3036',{n:8});for(const y of[-.7,-1.5])cyl(0,y-.25,-3.86,.3,.3,.5,'#22242A',{n:9})})}
+ {const p=ca(o,79.4,0,0);sub(p[0],p[1],p[2],p[3],()=>{for(let i=-2;i<3;i++)box(i*2.24,-8,0,2.25,6.55+.0,2.2,dk('#A6A59E',.92+r()*.1),{mt:8})})}
  // 岸壁のふち。海がわは、まっすぐ切り立つ
  for(let d=52;d<CC.e-52;d+=3){if(d>G[0]-1&&d<G[1]-1)continue;const p=ca(o,d+1.5,sd*26.6,0);sub(p[0],p[1],p[2],p[3],()=>{box(0,-7,0,.9,7.14,3.02,dk('#A6A59E',.9+r()*.14),{mt:8});if(r()<.3)cyl(0,.1,0,.16,.2,.42,'#2C3036',{n:8});if(r()<.4)cyl(.55*sd,-1.5,.5,.34,.34,.5,'#22242A',{n:9})})}
  for(const[d,x,c]of[[92,12,'#2E5A7A'],[97,19,'#A8463A'],[91,-14,'#E8E4D8'],[98,-22,'#437A52'],[90,-31,'#33658A']]){const p=ca(o,d,sd*x,0).slice();p[1]=th.wy+.35;sub(p[0],p[1],p[2],p[3]+.15*(r()-.5),()=>{const F=[[0,3.9],[.85,2.3],[1.15,.4],[1.1,-2.4],[.9,-3.2]],n=F.length;for(const S of[-1,1])for(let i=0;i<n-1;i++){const a=F[i],b=F[i+1],q=[[S*a[0],1.15,a[1]],[S*b[0],1.0,b[1]],[S*a[0]*.6,-.3,a[1]*.9],[S*b[0]*.6,-.3,b[1]*.95]];if(S>0)face(q[1],q[0],q[3],q[2],c,1);else face(q[0],q[1],q[2],q[3],c,1);bar([S*a[0],1.17,a[1]],[S*b[0],1.02,b[1]],.07,'#F0ECE0',{n:5})}

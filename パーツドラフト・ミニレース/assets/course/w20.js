@@ -40,8 +40,15 @@ cut:{flat:1,cs:{c1:'#C8DCF0',f:['#B8D0E8','#F0F6FC'],rp:'#5A6A7A'},trees:['pine'
  h:({s,o,f,h,e0,nw,nz,n})=>{const w=1.6*n2(o/7,3)+.8*n2(o/2.6,9),v=f<5.6?0:w*sm((f-5.6)/4),g=(a,b)=>sm((s-a-v)/.9)*sm((b+v-s)/.9)*(1-sm((f-30-2*nz)/5)),q=Math.max(g(82,103.5),g(158,179.5)),d0=(1.2+1.6*nw)*sm((f-10)/14)*e0;return f<5.4?h:mixn(Math.max(h,0)*(1-sm((f-5.4)/7))+d0,-9.5-3*nw,q)},
  side(r,o,E){const C=k.CC;for(const[a,b]of[[82,103.5],[158,179.5]])for(const e of[a,b])E(e,d=>{for(const S of[-1,1])for(let i=0;i<3;i++){const x=S*(7+i*6+r()*3);if(okS(d,x))on(o,d+(e===a?-2.4:2.6),x,()=>K.iceb(r,{s:.32+r()*.45}),r()*6)}
    // 割れ目の青い氷のかべ
-   const n=44,m=7,G=[],w=e===a?1:-1,X=i=>-26+i*52/n,ed=Array.from({length:n+1},(_,i)=>{const x=X(i),y0=gp(o,e-w*3,x)[1];let d=e-w*2.4;while(Math.abs(d-e)<5.5&&gp(o,d,x)[1]>y0-2.2)d+=w*.3;return[d,y0]});
-   for(let j=-1;j<=m;j++){const t=Math.max(0,j)/m,mid=x=>1-sm((Math.abs(x)-5.2)/.9);G.push(ed.map(([d,y0],i)=>{const x=X(i),q=(.5+n2(x/2.1+e,t*2.6))*1.7+n2(x/.9,t*5+e)*.35,dd=j<0?-2.6-.5*n2(x/1.9,e):.75+t*1.6+Math.max(0,q)*Math.min(1,t*4),p=ca(o,d+w*dd,x),g=j<0?gp(o,d-w*(2.6+.5*n2(x/1.9,e)),x)[1]:j<1?Math.max(gp(o,d-w*2.6,x)[1],gp(o,d-w*1.2,x)[1]):0;return[p[0],j<0?g-.03-.3*mid(x):j===0?g+.07-.42*mid(x):y0-t*9.6+.35*n2(x/1.7,j*1.9),p[2]]}))}
-   sheet(G,e===a?-1:1,(j,i)=>mixc('#CFE8F8','#1C4C80',Math.min(1,Math.max(0,(j-1)/m*.9+.35*n2(i*.5,j*.8+e)))),16,(j)=>1-.5*Math.max(0,j-1)/m)});
+   const n=64,m=7,G=[],w=e===a?1:-1,X=i=>-36+i*72/n,ed=Array.from({length:n+1},(_,i)=>{const x=X(i),y0=gp(o,e-w*3,x)[1];let d=e-w*2.4;while(Math.abs(d-e)<5.5&&gp(o,d,x)[1]>y0-2.2)d+=w*.3;return[d,y0,Math.abs(d-e)>=5.5]});
+   // となりの列と急にずれないよう、前に出ている方へなめらかにつなぐ。落ちこみのない所は地面の下へ
+   const eD=ed.map(([d,,no])=>no?e-w*2.4:d),D2=eD.map((_,i)=>{let q=-1e9;for(let z=-6;z<=6;z++){const v=eD[Math.max(0,Math.min(n,i+z))];q=Math.max(q,v*w-Math.abs(z)*.42)}return q*w}),dn=ed.map((_,i)=>{let c=0;for(let z=-1;z<=1;z++)c+=ed[Math.max(0,Math.min(n,i+z))][2]?1:0;return c/3});
+   for(let j=-1;j<=m;j++){const t=Math.max(0,j)/m,mid=x=>1-sm((Math.abs(x)-5.2)/.9);G.push(ed.map(([d1,y0],i)=>{const d=j<0?eD[i]:D2[i],x=X(i),q=(.5+n2(x/2.1+e,t*2.6))*1.7+n2(x/.9,t*5+e)*.35,dd=j<0?-3.6-.7*n2(x/1.9,e):.75+t*1.6+Math.max(0,q)*Math.min(1,t*4),p=ca(o,d+w*dd,x),g=j<0?gp(o,d-w*(3.6+.7*n2(x/1.9,e)),x)[1]:j<1?Math.max(gp(o,eD[i]-w*2.6,x)[1],gp(o,eD[i]-w*1.2,x)[1]):0;return[p[0],j<0?g-.03-.3*mid(x)-1.2*dn[i]:j===0?g+.07-.42*mid(x)-1.2*dn[i]:y0-t*9.6+.35*n2(x/1.7,j*1.9)-1.2*dn[i],p[2]]}))}
+   sheet(G,e===a?-1:1,(j,i)=>mixc('#CFE8F8','#1C4C80',Math.min(1,Math.max(0,(j-1)/m*.9+.35*n2(i*.5,j*.8+e)))),16,(j)=>1-.5*Math.max(0,j-1)/m);
+   // ふちの後ろの、下りはじめる地面をおおう雪
+   const S_=[8.2,6.2,4.2,2.6,1.3,-.5].map((q,j)=>ed.map(([,y0],i)=>{const x=X(i),z=q+(j<3?1.1*n2(x/2.7,e+j):0),D_=j>4?D2[i]+w*.62:eD[i]-w*z,p=ca(o,D_,x);let g=gp(o,D_,x)[1];if(j)for(const c of[-1.4,0,1.4])g=Math.max(g,gp(o,D_-w*1.2,x+c)[1]);if(j>2)g=Math.max(g,gp(o,eD[i]-w*2.6,x)[1]-(j-3)*.10);const md=1-sm((Math.abs(x)-6.2)/1.6);return[p[0],g+(j?.12+.06*n2(x/1.3,j*3):-.12)-(j>3?1.5:.9)*md-1.2*dn[i],p[2]]}));
+   sheet(S_,e===a?-1:1,()=>dk('#E9F1FA',1),0,1)});
+   // 割れ目の底。くだけた氷
+   for(const[a,b]of[[82,103.5],[158,179.5]])E(a+10,()=>{const F=[],N=26,yf=Math.min(gp(o,(a+b)/2,0)[1],ca(o,(a+b)/2,0)[1]);for(let j=0;j<=14;j++){const d=mixn(a+.8,b-.8,j/14),R=[];for(let i=0;i<=N;i++){const x=-27+i*54/N,p=ca(o,d,x);R.push([p[0],yf+.55+1.1*Math.max(0,n2(x/2.3+a,d/2.1))+.5*n2(x/.9,d/.9)+(j===0||j===14?.9:0),p[2]])}F.push(R)}sheet(F,1,(j,i)=>mixc('#1E4E80','#8FC0E2',.35+.5*n2(i*.7,j*.6+a)),16,.55)});
   stones(r,o,'#D4E2F0',.16,8);step(o,16,d=>{if(d>56&&d<C.e-50&&!(d>76&&d<110||d>152&&d<186))for(const S of[-1,1])on(o,d,S*8.6,()=>K.iceb(r,{s:.35+r()*.4}),r()*6)});E(130,d=>on(o,d,14,()=>K.iglu()))}},
 }});

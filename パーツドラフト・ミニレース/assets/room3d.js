@@ -15,7 +15,7 @@ const Room=(()=>{
   if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232+OY:318,dist:LS?16+OY*.085:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
   return null};
  const R0={bump:0,LOOKS,
-  show(i){car=i;if(R3.ok)R3.needCar(LOOKS[i].body).catch(()=>{})},
+  show(i){car=i;if(R3.ok)R3.needCar(LOOKS[i].body).then(()=>{for(const j of[i+1,i-1])if(car===i&&LOOKS[j]&&!Logic.BY[LOOKS[j].body]?.hid)R3.needCar(LOOKS[j].body).catch(()=>{})}).catch(()=>{})},
   // 立体が使えないときに見せる、写真と絵
   back(i=P.car){return R3.ok?'':img('course'+HC,-800,-75,1990,995,'preserveAspectRatio="none"')+(cur==='draft'?'':stageArt(195,396,168,0,P.ring)+carArt(i,37,262,.99))},
   open(){if(R3.boot($('#gl'))){R3.useCourse(HC);if(DRAW[cur]||cur==='home')refresh();if(cur)caps(cur)}},

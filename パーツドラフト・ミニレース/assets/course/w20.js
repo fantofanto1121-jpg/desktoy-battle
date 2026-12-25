@@ -11,9 +11,16 @@ K.isbase=()=>{for(const x of[-6,-2,2,6])for(const z of[-1.6,1.6])bar([x,-1,z],[x
 // となかい
 K.tonak=r=>{const c=dk('#7A6654',.9+r()*.3);for(const x of[-.2,.2])for(const z of[-.5,.5])bar([x,0,z],[x*.9,.9,z],.055,dk(c,.7),{n:5});ball(0,1.15,0,.33,.36,.75,c,{n:12,k:7});ball(0,1.15,.55,.3,.34,.35,'#D8D0C4',{n:9,k:6});bar([0,1.25,.6],[0,1.65,.95],.15,'#D8D0C4',{n:7});ball(0,1.75,1.15,.11,.13,.27,c,{n:9,k:6});for(const s of[-1,1]){const P=[[s*.06,1.86,1.0],[s*.35,2.25,.8],[s*.45,2.65,.95]];for(let i=0;i<2;i++)bar(P[i],P[i+1],.03,'#C8B898',{n:4});bar(P[1],[s*.3,2.55,1.1],.022,'#C8B898',{n:4});bar(P[0],[s*.12,2.1,1.35],.022,'#C8B898',{n:4})}};
 // 氷をくみ上げた門。中に明かり
-K.icegate=(r,c)=>{const R=c.R,n=14,H_=8.4;for(let i=0;i<=n;i++){const a=i/n*Math.PI,x=Math.cos(a)*(R+1.1),y=Math.pow(Math.sin(a),.7)*H_,g=i%3===1;sub(x,y,0,0,()=>{const s=1.05+.25*Math.sin(i*4.1);box(0,-s,0,s*1.75,s*2,2.1+.3*Math.sin(i*2),g?'#8CD0F0':mixc(IC2,IC,.5+.4*Math.sin(i*3)),{mt:g?3:1})})}for(const s of[-1,1]){box(s*(R+1.6),-1,0,3.6,2.4,3.2,SN);box(s*(R+3.4),0,.5,1.4,3.6,1.6,IC,{mt:1})}};
+K.icegate=(r,c)=>{const R=c.R,n=17,H_=8.6,pt=(t,k)=>{const a=t*Math.PI,q=Math.max(0,Math.sin(a));return[Math.cos(a)*(R+.6+k*1.9),(t<=0||t>=1?-1.2:Math.pow(q,.62)*(H_-.4+k*1.7))]};
+ const Q=(a,b,e,f,o,col)=>{const u=[0,1,2].map(i=>a[i]-b[i]),v=[0,1,2].map(i=>e[i]-a[i]),N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(N[0]*o[0]+N[1]*o[1]+N[2]*o[2]<0)face(b,a,f,e,col,16);else face(a,b,e,f,col,16)};
+ // 切り出した氷を、すき間なく積んだアーチ。1つずつ、厚みと色を少し変える
+ for(let i=0;i<n;i++){const z=1.05+.16*Math.sin(i*4.7),o=1+.09*Math.sin(i*2.9),col=mixc(IC2,'#EAF6FF',.5+.4*Math.sin(i*3.3)),A=pt(i/n,0),B=pt((i+1)/n,0),C=pt(i/n,o),D=pt((i+1)/n,o),f=(p,s)=>[p[0],p[1],s*z],m=[(A[0]+B[0]+C[0]+D[0])/4,(A[1]+B[1]+C[1]+D[1])/4],w=(p,q)=>[(p[0]+q[0])/2-m[0],(p[1]+q[1])/2-m[1],0];
+  for(const s of[-1,1])Q(f(A,s),f(B,s),f(C,s),f(D,s),[0,0,s],col);Q(f(A,1),f(A,-1),f(B,1),f(B,-1),w(A,B),dk(col,.86));Q(f(C,1),f(C,-1),f(D,1),f(D,-1),w(C,D),mixc(col,SN,.6));Q(f(A,1),f(A,-1),f(C,1),f(C,-1),w(A,C),dk(col,.9));Q(f(B,1),f(B,-1),f(D,1),f(D,-1),w(B,D),dk(col,.9))}
+ // 上につもった雪と、あしもとの灯り
+ for(let i=4;i<n-3;i++){const p=pt((i+.0)/n,1.04);ball(p[0],p[1]-.05,0,1.05,.30,1.05,SN,{n:10,k:6})}
+ for(const s of[-1,1]){for(const[x,z,a]of[[2.0,1.2,.9],[.9,1.5,.6],[2.7,-.9,1.0]])ball(s*(R+x),-.1,z,a*1.5,a*.8,a*1.3,SN,{n:12,k:7});bar([s*(R+.5),4.4,1.2],[s*(R+.1),4.4,1.5],.04,'#3A3A40',{n:4});box(s*(R+.1),3.66,1.5,.34,.5,.34,GL,{mt:3});box(s*(R+.1),4.16,1.5,.44,.10,.44,'#3A3A40')}};
 NLT.hytte=[3,3.6];NLT.iglu=[1,3];NLT.isbase=[3.5,6];SHARE.hytte=6;SHARE.iceb=8;PRO.add('iceb');
-return{th:{el:[0],wy:-99,low:['pine','rock2'],tree:['pine','pine1','pine'],dn:[.12,.22,.28,.4],far:.5,
+return{th:{el:[0],wy:-99,low:['pine','rock1'],tree:['pine','pine1','pine'],dn:[.12,.22,.28,.4],far:.5,
  hill:(x,z,D,U,b)=>{const q=sm((D-13)/50),f=sm((D-70)/210);return b+q*(2+3.6*n2(x/60,z/60))+f*(14+38*rg(x/170,z/170))}},vg:[.10,0,.2,.6],xf:{stand:[[8,60]],stk:'stake'},pn:[478,1277],
 look:{cls:3,night:1,top:[.020,.045,.13],hor:[.13,.26,.38],cloud:[.12,.18,.30],sun:[.42,.54,.76],amb:[.33,.42,.60],side:[.78,.86,.98],kerb:[[.16,.42,.58],[.92,.95,.98]],rock:[.34,.52,.70],ice:1,dark:.30,dir:[-.44,.46,.70],w:[[.60,.80,.94],[.26,.50,.70]],air:[[.95,1,1],.06,.7,.25],dust:[.86,.92,1],mudc:[.50,.58,.68],tint:[.70,.80,.98],cm:[4,5.6,0,0],flag:['#2E6A94','#E6EEF8','#4FB89A','#E6EEF8']},
 sky:{b:[2.2,.5,.30,24],s:[.2,.6,.5,28],lit:[.36,.46,.66],shd:[.08,.12,.24],gw:[.36,.50,.70],gk:.4,cs:[.22,.58],cp:[14,.2],ms:[.30,-2,8],gs:[.95,.99,1.07],gh:[1,1.02,1],ex:1.3,st:1.08,bl:.62,au:1.0},vc:{g:['#8A9AAA','#C8D4E0','#F0F4FA'],f:['#FFFFFF'],k:['dot']},bird:null,

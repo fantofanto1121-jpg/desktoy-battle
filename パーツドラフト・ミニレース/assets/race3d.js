@@ -168,7 +168,7 @@ void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3
  if(uCm.x>.5){int m=int(uCm.x+.5);float W=uCm.y;vec3 K=uCm.z>.5?uGb:vec3(.47,.46,.44);
   if(m==1){vec2 b=vec2(vcs/3.1,d/4.6),f=abs(fract(b)-.5),ew=fwidth(b);float jn=max(smoothstep(.487-ew.x,.487+ew.x,f.x),smoothstep(.490-ew.y,.490+ew.y,f.y))*clamp(1.-max(ew.x,ew.y)*2.,0.,1.);z=(uCm.z>1.5?vec3(.37,.375,.385):vec3(.50,.49,.46))*(.66+.34*g1.r+.36*(t.g-.5)+.22*(t3.r-.5))*(.93+.12*h21(floor(b)))*(1.-.45*jn);z*=1.-.24*smoothstep(.5,.75,t2.g)-.12*r;}
   else if(m==2){vec2 b=vec2(vcs/.92+.5*mod(floor(d/.74),2.),d/.74),f=abs(fract(b)-.5),ew=fwidth(b);float qd=clamp(1.-max(ew.x,ew.y)*1.7,0.,1.),jn=max(smoothstep(.44-ew.x,.46+ew.x,f.x),smoothstep(.43-ew.y,.45+ew.y,f.y))*qd;z=mix(uRock,vec3(.50,.48,.44),.4)*mix(1.,.76+.44*h21(floor(b)),qd)*(1.-.52*jn)*(.80+.42*t.g);z=mix(z,c*.8,smoothstep(.55,.85,t2.g+jn*.25)*.45);}
-  else if(m==3){float pb=smoothstep(.42,.64,texture(tTar,q*.31).r);z=mix(dirtC()*.62,uRock*.9,pb)*(.66+.56*g1.r)*(1.-.22*r);}
+  else if(m==3){float pb=smoothstep(.30,.74,texture(tTar,q*.83).r),pc=smoothstep(.36,.70,t2.g*.6+g1.r*.4);z=mix(dirtC()*.66,uRock*.74,.18+.34*pb+.34*pc)*(.70+.34*g1.r+.34*(t3.g-.35))*(1.-.26*r);}
   else if(m==4){float cr=smoothstep(.030,.0,abs(t2.r+.4*t2.g-.72))*.9+smoothstep(.018,.0,abs(texture(tTar,q.yx*.11).g-.55))*.5;z=mix(vec3(.22,.42,.56),vec3(.50,.70,.82),smoothstep(.40,.60,g2x(w.xz)));z=mix(z,vec3(.86,.95,1.),cr*.8);z=mix(z,vec3(.84,.90,.97),smoothstep(.50,.64,g2x(w.zx*1.7+9.)+.12*(t.g-.5))*.85);}
   k=smoothstep(W+.8,W-.5,abs(vcs)+(g0.g-.5)*(m==1?.5:1.6)+(m==1?0.:(t2.g-.5)*1.2))*smoothstep(uC==8?12.8:9.4,uC==8?13.6:10.8,a);}
  else if(uC==8||uC==7){   // 路地と岸壁の、古いコンクリート
@@ -368,6 +368,21 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  if(m>16){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;n2=dot(k,vec3(texture(tN,w.zy*.83).a,texture(tN,w.xz*.83).a,texture(tN,w.xy*.83).a));n1=.5;dirt=0.;}
  if(m==14){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;n1=dot(k,vec3(texture(tN,w.zy*.037).g,texture(tN,w.xz*.037).g,texture(tN,w.xy*.037).g));n2=dot(k,vec3(texture(tN,w.zy*.29).a,texture(tN,w.xz*.29).a,texture(tN,w.xy*.29).a));dirt=0.;}
  float nr=1.-smoothstep(45.,150.,ds),foot=smoothstep(.78,.50,A);
+ // 明かりのついた店(23。25は看板とシャッターのない窓だけ)。ガラスのおくに、棚と品物、天井の明かり、床がある。閉まっている店はシャッター
+ if(m==23||m==25){vec2 sz=vec2(1./max(lu,.05),1./max(lw,.05)),f=fract(t),i=floor(t);float r=h21(i+floor(C.rg*90.)),r2=h21(i*1.7+floor(C.gb*90.)+4.),fd=clamp(1.2-max(e.x,e.y)*1.6,0.,1.),nt=mix(.62,1.,uNt);vec3 T=vec3(dot(V,gu),dot(V,gw),max(.12,dot(V,G))),wm=mix(vec3(1.,.80,.52),vec3(.92,.95,1.),step(.60,r2));
+  vec2 pp=(f-.5)*sz,dr=-T.xy,tt=(sign(dr)*sz*.5-pp)/(dr+sign(dr+1e-6)*1e-3);float tz=2.8/T.z,tm=min(tz,min(tt.x,tt.y));vec2 h=pp+dr*tm;float dep=clamp(tm*T.z/2.8,0.,1.);vec3 z;
+  if(tm==tz||tm==tt.x){vec2 q=vec2(tm==tz?h.x:tm*T.z,h.y+sz.y*.5);float sy=q.y/.62,ro=floor(sy),fy=fract(sy),ix=q.x*(3.4+2.*h21(vec2(ro,r*9.))),id=h21(vec2(floor(ix)+r*31.,ro)),it=step(fy,.30+.52*id)*step(.10,fract(ix))*step(.12,id);vec3 ic=mix(mix(vec3(.62,.20,.16),vec3(.80,.66,.34),step(.33,fract(id*7.))),mix(vec3(.22,.36,.46),vec3(.82,.80,.74),step(.5,fract(id*13.))),step(.55,fract(id*3.)));
+   z=mix(vec3(.50,.45,.38),ic,it*.85*step(sy,4.3));z*=mix(1.,.45,smoothstep(.07,.03,fy)*step(sy,4.6));z*=.55+.45*smoothstep(0.,sz.y*.8,q.y);}
+  else if(dr.y>0.){float la=smoothstep(.62,.50,abs(fract(h.x/1.5)-.5)*4.);z=mix(vec3(.62,.58,.52),vec3(1.9),la);}
+  else{vec2 q=vec2(h.x,tm*T.z)/.6;z=vec3(.36,.31,.26)*(.86+.14*mod(floor(q.x)+floor(q.y),2.));}
+  z*=wm*(1.-.40*dep)*1.05;vec3 av=wm*vec3(.46,.40,.34);z=mix(av*(.8+.4*r),z,fd);
+  float sh=m==25?0.:step(r,.26);if(sh>.5){z=mix(vec3(.34,.37,.40),C*.5+.14,.4)*(.72+.28*mix(.5,smoothstep(.0,.5,abs(fract(f.y*sz.y*7.)-.5)),fd))*(uAmb*1.5+uSun*.5+uNt*vec3(.16,.13,.09)*(1.-f.y*.5));z*=.9+.2*n1;nt=1.;}
+  else{vec3 R=reflect(-V,G);float F=.06+.94*pow(1.-max(0.,dot(G,V)),5.);z=z*nt*(1.-F)+env(R)*F*.8;float dw=step(.5,r2)*smoothstep(.02,.0,abs(abs(f.x-.5)*sz.x-.55)-.03)*step(f.y,.72);z*=1.-.75*dw*fd;}
+  // 上の看板の帯
+  float ty=m==25?0.:smoothstep(.795-e.y,.795+e.y,f.y);vec3 sg=mix(mix(vec3(.46,.12,.10),vec3(.10,.24,.36),step(.35,r)),mix(vec3(.12,.30,.20),vec3(.62,.50,.24),step(.8,r)),step(.6,r));z=mix(z,sg*(uAmb+uSun*.4+uNt*(.55+.35*sin(f.x*3.14))),ty*(1.-sh*.6));if(m==23)z*=1.-.5*smoothstep(.02,.0,abs(f.y-.795))*fd;
+  o=vec4(fog(z,w),1.);return;}
+ // すりガラスの明かり(24)。ますごとに、こさがちがう
+ if(m==24){vec2 i=floor(t),f=fract(t);float r=h21(i+floor(C.rg*50.+.37));vec3 z=C*mix(.62,(.34+.66*r)*(.80+.30*smoothstep(1.,.1,length(f-vec2(.5,.35)))),clamp(1.2-max(e.x,e.y),0.,1.))*(.86+.28*n1);if(C.b<.3){float q=smoothstep(.80,.0,length((f-vec2(.5,.10))*vec2(1.25,.95)));z=mix(vec3(.20,.05,.02),vec3(1.10,.60,.20),q*q)*(.80+.4*n2);}o=vec4(fog(z,w),1.);return;}
  if(m==4){vec2 sz=vec2(1./max(lu,.05),1./max(lw,.05)),f=fract(t),i=floor(t);float fd=QL<1?0.:clamp(1.15-max(e.x,e.y)*1.9,0.,1.),r=h21(i+floor(C.rg*40.)),r2=h21(i*1.7+9.);vec3 T=vec3(dot(V,gu),dot(V,gw),max(.12,dot(V,G)));
   vec2 lo=vec2(.15,.24),hi=vec2(.85,.82),el=e;vec2 k=smoothstep(lo-el,lo+el,f)*(1.-smoothstep(hi-el,hi+el,f));float hole=k.x*k.y;
   // くぼんだ窓。ガラスは壁より奥にある
@@ -399,12 +414,16 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
 #endif
  k*=1.-smoothstep(.60,.74,C.b);c=mix(c,vec3(.56,.33,.16)*(.85+.3*n2),k);c*=.88+.22*n2;gs=.04;pw=14.;}
  else if(m==19){float q=clamp(1.2-e.x*2.2,0.,1.)*smoothstep(.55,.95,t.y),y=fract(w.y*7.),x=fract(t.x+(y>.5?.5:0.)),gr=smoothstep(.10,.18,abs(x-.5)+.02)*smoothstep(.04,.10,abs(y-.5));c*=mix(1.,.42+.66*gr,q);c=mix(c*(.80+.36*n1),mix(c,vec3(.42,.36,.28),.5),.34*smoothstep(.45,.75,n2)*(.4+.6*foot));gs=.05;pw=16.;}
+ else if(m==22){float a_=atan(G.x,G.z)*2.546,f_=fract(a_)-.5,q=smoothstep(60.,14.,ds)*smoothstep(.96,.80,abs(G.y)),rb=1.-abs(f_)*2.;c*=mix(.86,.52+.62*smoothstep(.0,.85,rb),q)*(.88+.20*n2);vec3 sd_=normalize(vec3(G.z,0.,-G.x)+1e-4);n=normalize(n+sd_*f_*1.5*q);float sp_=smoothstep(.14,.05,abs(f_))*smoothstep(.22,.10,abs(fract(w.y*6.+floor(a_)*.37)-.5));c=mix(c,vec3(.78,.74,.60),sp_*.75*smoothstep(26.,7.,ds)*q);gs=.05;pw=18.;}
  else if(m==17){c*=.86+.26*n2;gs=.04;pw=14.;}
  else if(m==14&&uPw>.5){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;float wh=smoothstep(.62,.80,min(C.r,min(C.g,C.b)));c*=mix(wl3(w,k,.10),vec3(1.),wh*.75)*(.88+.24*n1);}
  else if(m==14){c*=.90+.20*n1;c*=1.+(n2-.6)*.34*nr;}
  c*=1.-.22*foot*smoothstep(.25,.6,n2+.25);
  float nl=max(0.,dot(n,uSunD))*smoothstep(-.02,.10,dot(G,uSunD));vec3 R=reflect(-V,n);float nv=max(0.,dot(n,V)),fr=pow(1.-nv,5.),rs=max(0.,dot(R,uSunD));
- if(m==10){float s=t.y-uTime*8.5,a=texture(tN,vec2(t.x*.09,s*.016)).g,b=texture(tN,vec2(t.x*.31+.4,s*.047+.2)).a,f=a*.62+b*.55;if(f<.80-ao*.62)discard;vec3 z=mix(vec3(.50,.66,.74),vec3(1.,1.02,1.04),smoothstep(.34,.74,f));o=vec4(fog(z*C*(uAmb*.95+uSun*.42),w),1.);return;}   // 落ちる水
+ if(m==10){float s=t.y-uTime*8.5,a=texture(tN,vec2(t.x*.09,s*.016)).g,b=texture(tN,vec2(t.x*.31+.4,s*.047+.2)).a,f=a*.62+b*.55;if(f<.80-ao*.62)discard;float g_=texture(tN,vec2(t.x*.95+.7,s*.085)).a,l_=texture(tN,vec2(t.x*.05,s*.034+.6)).r;vec3 z=mix(vec3(.43,.51,.55),vec3(.90,.92,.94),smoothstep(.40,.98,f*.72+g_*.34+(l_-.5)*.35));o=vec4(fog(z*C*(uAmb*.95+uSun*.42),w),1.);return;}   // 落ちる水
+ if(m==20||m==21){vec3 k=pow(abs(G),vec3(3.));k/=k.x+k.y+k.z;vec3 z=w+vec3(0.,uTime*.10,0.);   // 溶岩。黒くかたまった皮の間から、熱い所が見える。20は、はしが自然に消える帯
+  float a=dot(k,vec3(texture(tN,z.zy*.075).g,texture(tN,z.xz*.075).g,texture(tN,z.xy*.075).g)),b=dot(k,vec3(texture(tN,z.zy*.31).a,texture(tN,z.xz*.31).a,texture(tN,z.xy*.31).a)),e_=m==20?abs(t.x):.30,h=1.02-1.5*e_*e_*(.55+.45*t.y)-(m==20?1.3*smoothstep(.62,1.,t.y):0.)+(a-.5)*1.5+(b-.6)*1.1;if(m==20&&h<.06)discard;
+  vec3 z_=vec3(.050,.028,.026)*(uAmb+uSun*.4)*(1.+b);z_=mix(z_,vec3(.50,.045,.010),smoothstep(.16,.46,h));z_=mix(z_,vec3(1.05,.26,.035),smoothstep(.42,.86,h));z_=mix(z_,vec3(1.30,.74,.24),smoothstep(.88,1.42,h));o=vec4(fog(z_,w),1.);return;}
  if(m==3){o=vec4(fog(mix(C*(uAmb*.8+uSun*.6)+C*.18,C*1.12+vec3(.10),max(uNt,.35)),w),1.);return;}
  if(m==2){vec3 wn=normalize(G+(vec3(n1,n2,n3)-.5)*.030);R=reflect(-V,wn);vec3 g=mix(vec3(.045,.060,.075)*(.6+.8*smoothstep(.0,1.2,t.y)),env(R),.22+.78*pow(1.-max(0.,dot(G,V)),4.));g+=pow(max(0.,dot(R,uSunD)),260.)*uSun*1.6;g*=.97-.12*dirt;g=mix(g,vec3(1.,.74,.40),uNt*.85);o=vec4(fog(g,w),1.);return;}
  vec3 am=uAmb*(.84+.30*n.y)+uSide*.18*max(0.,.3-n.y);float oc=smoothstep(.1,.6,A);

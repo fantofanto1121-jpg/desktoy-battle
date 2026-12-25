@@ -248,7 +248,7 @@ const PARTS=[
 const BY={};for(const p of PARTS)BY[p.id]=p;
 const SLOTS=['body','tire','engine','wing'];
 const STATS=['top','accel','grip','stab'];
-const STAT_NAME={top:'最高速',accel:'加速',grip:'グリップ',stab:'安定'};
+const STAT_NAME={top:'最高速',accel:'加速',grip:'曲がり',stab:'安定'};
 const RB={N:0,R:1,SR:2,SSR:3},RW={N:50,R:32,SR:14,SSR:4},RO=['N','R','SR','SSR'];
 const WING_CD={wing_high:8,wing_double:6,wing_low:10};
 // コース。どれも1周1200mで、区間の並びだけが違う
@@ -995,7 +995,7 @@ function seg(right,y,opts,sel,act){const ws=opts.map(o=>Math.max(48,tw(o,13)+24)
 const chip=(x,y,s,id)=>{const w=tw(s,11)+16;return G(x,y,1,`<path d="M4 0H${w}L${w-4} 20H0Z" fill="url(#${id})"/>`+T(w/2,14.6,s,11.5,WH,'middle',{D:1}))};
 const ring=(cx,cy,r,p,c,w,bg,id)=>C(cx,cy,r,'none',st(bg,w))+`<circle id="${id}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${2*Math.PI*r*p} ${2*Math.PI*r}" transform="rotate(-90 ${cx} ${cy})"/>`;
 const TABS=['ガレージ','ショップ','ホーム','ランキング','設定'];
-function tabbar(sel){if(LS)return R(-800,-ST,800+LX+74,VH+ST,0,'url(#tbb)')+R(LX+73,-ST,1,VH+ST,0,WH,'opacity=".12"')+TABS.map((n,i)=>{const cx=LX+36,y=10+Math.min(92,(VH-20)/5)*i,on=i===sel;return`<g data-act="tab:${i}">`+R(cx-36,y,72,76,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(LX-EX*0-1,y,74,74,0,'url(#tbs)')+R(LX-1,y,3,74,0,OR):'')+icon(n,cx-16,y+10,.5,on?WH:'#9BA0A6',on?OR:'#565B62')+'</g>'+T(cx,y+62,n,12.5,on?WH:'#9BA0A6','middle')+'</g>'}).join('');
+function tabbar(sel){if(LS)return R(-800,-ST,800+LX+74,VH+ST,0,'url(#tbb)')+R(LX+73,-ST,1,VH+ST,0,WH,'opacity=".12"')+TABS.map((n,i)=>{const cx=LX+36,y=10+Math.min(92,(VH-20)/5)*i,on=i===sel;return`<g data-act="tab:${i}">`+R(cx-36,y,72,76,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(LX-EX*0-1,y,74,74,0,'url(#tbs)'):'')+icon(n,cx-16,y+10,.5,on?WH:'#9BA0A6',on?OR:'#565B62')+'</g>'+T(cx,y+62,n,12.5,on?WH:'#9BA0A6','middle')+'</g>'}).join('');
  let s=R(-800,758,1990,86,0,DK,sel===2||sel===0?'fill-opacity=".9"':'')+R(-800,758,1990,1,0,WH,'opacity=".14"');
  TABS.forEach((n,i)=>{const cx=39+78*i+(i-2)*EX*.46,on=i===sel;s+=`<g data-act="tab:${i}">`+R(cx-39,758,78,86,0,'#000','opacity="0"')+`<g class="${on?'tabOn ':''}box">`+(on?R(cx-27,766,54,34,17,OR):'')+icon(n,cx-15,768,.47,on?WH:'#B4B8BD',on?'#FFC629':'#4A4F56')+'</g>'+T(cx,819,n,11.5,on?WH:'#B4B8BD','middle',{w:on?900:800})+'</g>'});
  return s}
@@ -1049,7 +1049,7 @@ function drawHome(){const n=Logic.need(P.level),car=CARS[P.car],X0=16-EX,W0=358+
  +Rt(`<g class="arrow">`+L('M350 522 L357 529 L350 536',WH,3.2)+'</g>')+'</g></g>'
  +btn('rank',X0,566,174+EX,66,'ランクマッチ','primary',21,rankOf(P.rp).n+'の人と走る')+btn('match',200,566,174+EX,66,'ランダムマッチ','teal',20,'だれとでも、すぐに走る')+btn('cup',X0,648,(W0-16)/3,50,'勝ち上がり戦','navy',14.5)+btn('create',X0+(W0-16)/3+8,648,(W0-16)/3,50,'ルームを作る','navy',14.5)+btn('join',X0+((W0-16)/3+8)*2,648,(W0-16)/3,50,'ルームに入る','navy',14.5)
  +glass(X0,703,W0,28)+Lf(`<g id="hFr">${frRow()}</g>`)
- +Rt(`<g data-act="friends">`+R(290,706,100,44,0,'#000','opacity="0"')+T(374,720,'招待する ›',13,ORL,'end')+'</g>'))+tabbar(2))}
+ +Rt(`<g data-act="friends">`+R(290,706,100,44,0,'#000','opacity="0"')+T(364,720,'招待する ›',13,ORL,'end')+'</g>'))+tabbar(2))}
 function coinUp(from){tween(from,P.coins,600,v=>{const t=$('#hCoin text');if(t)t.textContent=fmt(v)});$('#hCoin .box')?.animate([{transform:'scale(1)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],600)}
 
 /* ---------- 設定 ---------- */
@@ -1213,7 +1213,7 @@ function drawPlayers(old){const g=$('#dPl'),list=meFirst(),k=JSON.stringify(list
  g.innerHTML=list.map((s,i)=>{const W=84+EX/2,x=16-EX+(90+EX/2)*i,me=i===0,done=s.status==='done',nm=me?'あなた':s.name;return`<g class="box" data-s="${s.seat}">`+glass(x,178,W,46)+(me?RR(x,178,W,46,4,'url(#sel)',st(OR,1.6)):'')+avatar(seatFace(s.seat,s.avatar),x+6,185,.27)+T(x+42,198,nm,11,WH,'start',{e:sq(nm,11,39+EX/2)})+T(x+42,214,done?'選択完了':'選択中',9.5,done?TE:me?OR:NL)+'</g>'}).join('');
  if(old)for(const s of list){const o=old.seats.find(x=>x.seat===s.seat);if(o&&o.status!=='done'&&s.status==='done')$(`[data-s="${s.seat}"]`,g).animate([{transform:'none'},{transform:'scale(1.05)'},{transform:'none'}],200)}}
 function drawPanel(){const m=withSel(),body=m.body;D.soft=body?body.partId:'';
- if(dT()){$('#dPanel').innerHTML=glass(0,0,214,88)+R(10,60,194,1,0,WH,'opacity=".15"')+T(10,78,'',10,NL,'start',{w:800,id:'dTl'})+T(204,81,ftime(D.shownT),19,WH,'end',{D:1,id:'dTime'})+T(140,79,'',11.5,PL,'end',{id:'dDiff'});drawStats();return}
+ if(dT()){$('#dPanel').innerHTML=glass(0,0,214,88)+R(10,60,194,1,0,WH,'opacity=".15"')+T(10,78,'',10,NL,'start',{w:800,id:'dTl'})+T(204,81,ftime(D.shownT),19,WH,'end',{D:1,id:'dTime'})+T(129,79,'',11.5,PL,'end',{id:'dDiff'});drawStats();return}
  $('#dPanel').innerHTML=Rt(glass(222,236,152,208),.5)+(LS?'':Lf(body?'':`<g>${R(52,296,132,36,18,DK,'fill-opacity=".7"')}${T(118,319,'ボディを選ぼう',13,WH,'middle')}</g>`,.5))+Rt(T(234,404,D.sel?'決めると、予想が変わります':'ゴール予想タイム',10,NL,'start',{w:800,id:'dTl'})+T(234,430,ftime(D.shownT),22,WH,'start',{D:1,id:'dTime'})+T(366,404,'',12,PL,'end',{id:'dDiff'}),.5);drawStats()}
 function drawStats(anim){const a=Logic.stats(D.machine),b=Logic.stats(withSel());
  if(dT())$('#dStat').innerHTML=Logic.STATS.map((k,i)=>{const x=10+100*(i%2),y=17+27*(i>>1),d=b[k]-a[k],lo=Math.min(a[k],b[k]),W=90;return T(x,y,Logic.STAT_NAME[k],10.5,NL,'start',{w:800})+R(x,y+4,W,6,3,DK)+(lo?R(x,y+4,W*lo/10,6,3,'url(#st)'):'')+(d>0?`<rect class="up" x="${x+W*a[k]/10}" y="${y+4}" width="${W*d/10}" height="6" rx="2" fill="${PL}"/>`:d<0?R(x+W*lo/10,y+4,-W*d/10,6,2,'#FF8E84'):'')+(b[k]?T(x+W-(d?22:0),y,b[k],12,WH,'end'):'')+(d?T(x+W,y,(d>0?'+':'')+d,12,d>0?PL:'#FF8E84','end'):'')}).join('');
@@ -1224,7 +1224,7 @@ function drawStats(anim){const a=Logic.stats(D.machine),b=Logic.stats(withSel())
  if(t==null||f==null||f===t)set(t);else D.stopT=tween(f,t,400,v=>set(Math.abs(v-t)<1e-9?t:v));
  const e=$('#dDiff'),x=!D.sel&&t!=null&&D.prev!=null?t-D.prev:0;if(Math.abs(x)>=.05){e.textContent=(x<0?'-':'+')+Math.abs(x).toFixed(1);e.setAttribute('fill',x<0?PL:'#FF8E84')}else e.textContent=''}
 function drawSlots(pop){const r=G0.room.round,m=D.machine;$('#dSlot').innerHTML=Lf(Logic.SLOTS.map((s,i)=>{const x=32+50*i,y=378;
-  if(m[s])return`<g class="box" data-slot="${i}">`+R(x,y,44,44,12,DK,st(TE,2))+fit(partKey(m[s]),x+2,y+2,40)+'</g>';
+  if(m[s])return`<g class="box" data-slot="${i}">`+R(x,y,44,44,12,'#565D66',st(TE,2))+fit(partKey(m[s]),x+2,y+2,40)+'</g>';
   if(i===r-1)return`<g class="box" data-slot="${i}">`+R(x,y,44,44,12,DK,'fill-opacity=".85" '+st(OR,2))+T(x+22,y+31,'?',22,OR,'middle',{D:1})+'</g>';
   return glass(x,y,44,44)+icon('ロック',x+10,y+10,.38,'#8B9097','#17191C')}).join(''),.5);
  if(pop)$(`[data-slot="${r-1}"]`)?.animate([{transform:'none'},{transform:'scale(1.15)'},{transform:'none'}],200)}

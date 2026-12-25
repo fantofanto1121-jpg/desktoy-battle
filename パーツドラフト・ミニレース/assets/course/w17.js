@@ -1,12 +1,13 @@
 /* 17 アカシア草原。金色の草と、かさの形のアカシア。ぞうやきりんのいる水場。近道は、水のひいた川ぞこの道 */
-World.add(17,k=>{const{sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,door,bud,lump,fine,put,plant,fly,gt,on,step,okS,stones,rock,brush,cp,PRO,SHARE,THATCH}=k,WD='#7A5A3A',TH_='#B0905A',MD='#A8714A';
+World.add(17,k=>{const{BEAST,blades,sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,door,bud,lump,fine,put,plant,fly,gt,on,step,okS,stones,rock,brush,cp,PRO,SHARE,THATCH}=k,WD='#7A5A3A',TH_='#B0905A',MD='#A8714A';
 const leg=(x,z,h,a,b,c)=>{bar([x,0,z],[x,h,z],a,c,{n:8});cyl(x,0,z,a*1.25,a*1.1,.16,dk(c,.6),{n:8})};
 // ぞう
-K.eleph=r=>{const c=dk('#8A8078',.92+r()*.14);for(const x of[-.62,.62])for(const z of[-1.0,1.0])leg(x,z,1.7,.31,.3,c);ball(0,2.35,-.1,1.08,1.12,1.85,c,{n:18,k:11});ball(0,2.75,2.0,.70,.80,.72,c,{n:14,k:9});for(const s of[-1,1]){ball(s*.98,2.7,1.65,.62,.86,.12,dk(c,.9),{n:14,k:7});bar([s*.36,2.3,2.45],[s*.42,1.75,3.15],.075,'#EDE4D0',{n:6});ball(s*.52,2.95,2.42,.06,.07,.06,'#1E1A18',{n:6,k:4})}const T=[[0,2.55,2.6],[0,1.9,2.95],[0,1.2,2.95],[0,.6,3.15]];for(let i=0;i<3;i++)bar(T[i],T[i+1],.25-.05*i,c,{n:9});bar([0,2.5,-1.9],[0,1.3,-2.05],.05,dk(c,.7),{n:4})};
+K.eleph=BEAST.eleph;
 // きりん
-K.giraf=r=>{const c='#D0A05A',s='#8A5A30';for(const x of[-.34,.34])for(const z of[-.7,.75])leg(x,z,2.2,.13,.1,c);ball(0,2.65,0,.52,.62,1.15,c,{n:14,k:8});const A=[0,2.9,.8],B=[0,5.3,1.75];bar(A,B,.23,c,{n:9});bar([0,3.1,.65],[0,5.4,1.6],.06,s,{n:4});ball(0,5.45,2.05,.17,.21,.42,c,{n:10,k:6});for(const q of[-.09,.09]){bar([q,5.6,1.8],[q,5.95,1.72],.035,s,{n:4});ball(q*3,5.55,1.75,.13,.06,.05,c,{n:6,k:4})}fine(()=>{for(let i=0;i<26;i++){const a=r()*6.283,y=(r()-.5)*1.5,e=Math.sqrt(1-y*y/1.4);ball(Math.cos(a)*.50*e,2.65+Math.sin(a)*.59*e,y,.10+r()*.05,.10+r()*.05,.14,s,{n:6,k:4})}for(let i=0;i<9;i++){const t=.1+i*.1;for(const q of[-1,1])ball(q*.2,A[1]+(B[1]-A[1])*t,A[2]+(B[2]-A[2])*t+(i&1?.1:-.05),.05,.10,.09,s,{n:5,k:4})}});bar([0,2.8,-1.1],[0,1.9,-1.2],.03,s,{n:4})};
+K.giraf=BEAST.giraf;
 // しまうま
-K.zebra=r=>{const c='#EDE8DC',s='#26221F';for(const x of[-.24,.24])for(const z of[-.55,.6])leg(x,z,.95,.085,.07,c);ball(0,1.25,0,.38,.42,.85,c,{n:14,k:8});bar([0,1.4,.65],[0,1.95,1.05],.18,c,{n:8});ball(0,2.0,1.28,.13,.16,.34,c,{n:9,k:6});ball(0,1.95,1.55,.10,.11,.12,s,{n:8,k:5});bar([0,1.65,.55],[0,2.2,1.0],.06,s,{n:4});fine(()=>{for(let i=0;i<8;i++){const z=-.66+i*.18,e=Math.sqrt(Math.max(.1,1-(z/.88)**2));for(let j=0;j<7;j++){const a=-.6+j*.62,b=a+.62;bar([Math.cos(a)*.385*e,1.25+Math.sin(a)*.425*e,z],[Math.cos(b)*.385*e,1.25+Math.sin(b)*.425*e,z+.03],.032,s,{n:3})}}});bar([0,1.4,-.82],[0,.8,-.95],.03,s,{n:4})};
+K.zebra=BEAST.zebra;
+SHARE.eleph=5;SHARE.giraf=5;SHARE.zebra=5;
 // 土のかべの丸い家。とがった草の屋根
 K.rond=r=>{const R=2.5+r()*.6,c=dk(MD,.92+r()*.2);cyl(0,-.6,0,R+.1,R,2.9,c,{n:20});for(let i=0;i<4;i++)cyl(0,2.1+i*.72,0,(R+.75)*(1-i*.24),(R+.75)*(1-(i+1)*.24)+.12,.80,dk(TH_,.86+.06*i+r()*.06),{n:20,mt:6});cyl(0,4.95,0,.25,.1,.5,dk(TH_,.8),{n:8});sub(0,0,0,0,()=>{box(0,-.2,R-.02,1.1,2.1,.12,'#3E2A1E');for(const x of[-.62,.62])box(x,-.2,R,.14,2.2,.18,WD,{mt:6})});fine(()=>{for(let i=0;i<18;i++){const a=i/18*6.283;if(Math.abs(Math.sin(a)-1)<.15)continue;const p=[Math.cos(a)*(R+.03),1.2,Math.sin(a)*(R+.03)];ball(p[0],p[1]+(i&1)*.24,p[2],.13,.13,.13,i&1?'#E8D8B8':'#6E3A24',{n:6,k:4})}})};
 // 木の上の見はり小屋、または宿
@@ -27,8 +28,8 @@ cut:{flat:0,trees:['acacia','bush1'],cw:[.10,17,14],cs:{c1:'#8E6A48',rp:WD},clr:
  // 川ぞこの坂にそって流れる、くるぶしほどの浅い水。両はしは底より下げて、岸に自然に消えるようにする
  pool:({pool,E,hf})=>pool(86,154,56*hf,-15,15,30,s=>E(s,Logic.lerpT(Logic.CUT[17].Y,s)-.14)+.28*sm((s-91)/12)*(1-sm((s-137)/12)),s=>.30),
  spr:({r,K,p})=>{for(let d=36;d<K.n-34;d+=1.7)for(const S of[-1,1])for(let j=0;j<3;j++)if(r()<.75)p(d+r(),S*(12.4+j*2.6+r()*2),r()<.86?'tuftg':'bush1',.9+r()*.6);for(let i=0;i<11;i++)p(50+i*18+r()*8,(i&1?-1:1)*(15+r()*5),'acacia',1+r()*.3)},
- side(r,o,E){stones(r,o,'#8E6E50',.30,6.8);step(o,4,d=>{for(const S of[-1,1]){if(r()<.35&&okS(d,S*10)&&d>60&&d<k.CC.e-60)on(o,d,S*(9.6+r()),()=>{for(let i=0;i<4;i++){const a=(r()-.5)*1.8,b=1+r()*1.2;bar([0,1.1,0],[a,.1,-S*b],.05+r()*.04,'#6E5038',{n:4});}})}});
+ side(r,o,E){stones(r,o,'#8E6E50',.30,6.8);step(o,4,d=>{for(const S of[-1,1]){if(r()<.35&&okS(d,S*10)&&d>60&&d<k.CC.e-60)on(o,d,S*(9.6+r()),()=>{blades(r,12,.9,'#A08C54',.3)})}});
   E(76,d=>on(o,d,7.6,()=>{bar([-2.2,.3,-.6],[2.0,.55,.9],.30,'#8E7A5E',{n:9,mt:6});bar([1.2,.5,.6],[1.8,1.5,1.6],.13,'#8E7A5E',{n:6,mt:6});bar([.2,.4,.2],[.1,1.2,-.9],.10,'#8E7A5E',{n:6,mt:6})}));E(172,d=>on(o,d,-7.8,()=>{bar([-1.8,.25,1],[1.6,.4,-1.4],.27,'#84705A',{n:9,mt:6});bar([-1,.3,.6],[-1.6,1.2,.1],.10,'#84705A',{n:6,mt:6})}));
   for(const[q,x,n]of[[104,-15,'eleph'],[112,-18,'eleph'],[128,16,'zebra'],[133,17.5,'zebra'],[138,-17,'giraf'],[196,18,'giraf'],[70,-17,'zebra']])E(q,d=>on(o,d,x,()=>K[n](r),x>0?-Math.PI/2:Math.PI/2));
-  step(o,1,d=>{if(d>90&&d<150&&r()<.5)for(const S of[-1,1])if(okS(d,S*9))on(o,d,S*(8.6+r()*1.8),()=>{for(let i=0;i<5;i++)bar([(r()-.5)*.6,-.2,(r()-.5)*.6],[(r()-.5)*1.1,.8+r()*.7,(r()-.5)*1.1],.018,'#8A8A44',{n:3})})})}},
+  step(o,1,d=>{if(d>90&&d<150&&r()<.5)for(const S of[-1,1])if(okS(d,S*9))on(o,d,S*(8.6+r()*1.8),()=>{blades(r,16,1.35,'#8E8C4C',.34)})})}},
 }});

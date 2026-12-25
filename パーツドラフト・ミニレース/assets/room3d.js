@@ -8,7 +8,7 @@ const Room=(()=>{
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
  const spot=()=>{if(LS){   // 横向き: 高さ400 の座標
-   if(cur==='home')return drawHome.tall?{x:drawHome.cc,y:VH*.43,dist:11.4+OY*.05,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring}:{x:drawHome.cc,y:232+OY,dist:11.6+OY*.085,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
+   if(cur==='home')return drawHome.tall?{x:drawHome.cc,y:VH*.37,dist:11.4+OY*.05,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring}:{x:drawHome.cc,y:232+OY,dist:11.6+OY*.085,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
    if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200+OY,dist:12.2+OY*.085,h:2.6,c:HC,cfg:LOOKS[car],ring:P.ring}}
   if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:LOOKS[P.car],ring:P.ring};
   if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:LOOKS[car],ring:P.ring};

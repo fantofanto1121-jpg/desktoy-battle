@@ -107,7 +107,7 @@ body #mem button.bad{background:linear-gradient(#F0645A,#D2332A 50%,#A8211A);box
 #modal.on{display:block}
 #mbg{position:absolute;inset:0;background:#000;opacity:.5}
 #toast{position:absolute;left:0;right:0;top:372px;z-index:30;text-align:center;pointer-events:none;opacity:0;transition:opacity 180ms}
-#toast span{display:inline-block;max-width:330px;padding:12px 22px;border-radius:0;background:#0B0D0F;border-left:3px solid #FFCC00;color:#fff;font:900 14px/1.5 'Noto Sans JP',sans-serif}
+#toast span{display:inline-block;max-width:330px;padding:12px 22px;border-radius:4px;background:linear-gradient(#23272C,#15181B);box-shadow:0 3px 0 rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.10),inset 0 1px 0 rgba(255,255,255,.16);color:#fff;font:900 14px/1.5 'Noto Sans JP',sans-serif}
 /* 申請と招待の通知 */
 #note{position:absolute;left:0;top:0;width:390px;height:0;z-index:28;visibility:hidden;transform:translateY(-110px);transition:transform 260ms var(--out),visibility 0s 260ms}
 #note.on{visibility:visible;transform:none;transition:transform 300ms var(--out)}
@@ -1149,7 +1149,7 @@ function onMsg(m){if(!Net.room){if((m.type==='roomState'?m.room.code:m.type==='c
  case'input':if(Rc||Rp){const i={seat:m.seat,tick:m.tick,kind:m.kind};if(m.val!==undefined)i.val=m.val;const q=Rc||Rp;if(!m.watch!==!q.watch)break;if(m.seat===q.you&&m.n&&!q.watch)q.race.confirm(i,m.n);else if(!q.race.has(i))q.race.addInput(i)}break;
  case'result':if(Rc&&!m.watch===!Rc.watch){Rc.result=m.ranks;if(Rc.shown)resultModal()}break;
  case'error':if(m.inv){if(Inv.now)Inv.fail(m.inv);else{G0.room=null;toast('ルームはとじられました')}}else toast(m.text);break}}
-function goHome(to='home'){Net.leave();Net.stop();G0.room=null;CR.off();Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
+function goHome(to='home'){if(GD&&!goHome.t){goHome.t=1;toast('動きをなめらかにするため、画質を少し下げています')}Net.leave();Net.stop();G0.room=null;CR.off();Rc=Rp=null;closeModal();if(DRAW[to])DRAW[to]();else drawHome();show(to,-1)}
 // 同じルームのまま、もう一度
 function again(){invitePick.on=false;Rc=Rp=null;closeModal();drawHome();show('home',-1);const r=G0.room;if(Net.room||!r){Net.send({type:'again'});return}Net.connect(5000).then(ok=>{if(G0.room!==r)return;if(ok)Net.raw({type:'again',code:r.code,key:r.key});else{G0.room=null;toast('つながりませんでした。もう一度ルームに入ってください')}})}
 function leaveRoom(){Net.leave();Net.stop();G0.room=null;CR.off();closeModal()}
@@ -1283,11 +1283,12 @@ const Crash=(()=>{const K='mr_run',L='mr_err';let n=0,t0=0;const rd=(k,d)=>{try{
   frame(e){const p=performance.now();if(p-t0>3000){t0=p;n=0}if(!n++){console.error(e);log('エラー',(e&&e.stack||e+'').split('\n').slice(0,2).join(' ').replace(/https?:\S*\//g,''))}if(n>40&&cur!=='home'){n=0;toast('表示に失敗したので、ホームにもどりました');goHome()}},
   // 描画が止まったまま直らないときは、1分に1回まで、画面を開きなおす
   lost(){log('描画','止まったまま戻らない');let q=0;try{q=+sessionStorage.getItem('mr_rl')||0}catch{}if(Date.now()-q<6e4){toast('画面を描けなくなりました。開きなおしてください');return}try{sessionStorage.setItem('mr_rl',Date.now())}catch{}save();location.reload()}}})();
-function gfxLv(){const g=S.gfx;return g==='low'?0:g==='mid'?1:g==='high'?2:AL}
+// GD は、画質を自分で選んでいても追いつかないときに、開いている間だけ下げる段の数
+let GD=0;function gfxLv(){const g=S.gfx;return Math.max(0,(g==='low'?0:g==='mid'?1:g==='high'?2:AL)-GD)}
 let DPR=2;const DOTC=[RE,OR,TE,YE];
 
 /* ---------- レース: はじまり ---------- */
-let Rc=null,Rp=null;const cv=$('#cv'),cx=cv.getContext('2d');function sizeCv(){const w=390+2*OX;DPR=Math.min(PX,gfxLv()<2?Math.sqrt([.7e6,1.2e6][gfxLv()]/(w*VH)):2800/w);cv.width=Math.round(w*DPR);cv.height=Math.round(VH*DPR);for(const e of[cv,$('#gl')]){e.style.left=-OX+'px';e.style.width=w+'px'}const g=$('#gl');g.style.top=-ST+'px';g.style.height=VH+ST+'px'}sizeCv();
+let Rc=null,Rp=null;const cv=$('#cv'),cx=cv.getContext('2d');function sizeCv(){const w=390+2*OX;DPR=Math.min(PX,gfxLv()<2?Math.sqrt([.7e6,1.2e6][gfxLv()]/(w*VH)):TOUCH?Math.min(2800/w,Math.sqrt(2.4e6/(w*VH))):2800/w);cv.width=Math.round(w*DPR);cv.height=Math.round(VH*DPR);for(const e of[cv,$('#gl')]){e.style.left=-OX+'px';e.style.width=w+'px'}const g=$('#gl');g.style.top=-ST+'px';g.style.height=VH+ST+'px'}sizeCv();
 const LAP=Logic.LAP;let mapPts=null;
 /* コースの地図。レースの計算と同じ曲がりから、2mごとに道の形をたどって作る(たて横の比は本物のまま)。
    道は輪ではなく、スタートの線からゴールの線まで先へのびる。向きは、わくに一番大きく入り、左から右へ進むように決める */
@@ -1319,7 +1320,7 @@ let Rq=1;try{const q=+localStorage.getItem('mr_q');if(q>=.6&&q<1)Rq=Math.min(1,q
 // 省電力などで、もともと1秒30コマまでの端末は、細かさを下げても速くならない。速いコマが一度も来ないことで見分ける
 let fastN=0,rafT=0;
 function tune(m,lim){const u=tune;if(fastN<20)lim=Math.max(lim,40);if(document.hidden||u.off===lim)return;if(u.l!==lim){u.l=lim;u.was=0}if(m<=lim){u.was=0;return}
- const low=()=>{u.was=0;if(S.gfx!=='auto'&&S.gfx||AL===0){u.off=lim;return}AL--;R3.level(AL);sizeCv();try{localStorage.setItem('mr_l',AL)}catch{}};
+ const low=()=>{u.was=0;if(S.gfx!=='auto'&&S.gfx&&gfxLv()>0&&m>lim*1.3){GD++;R3.level(gfxLv());sizeCv();return}if(S.gfx!=='auto'&&S.gfx||AL===0){u.off=lim;return}AL--;R3.level(AL);sizeCv();try{localStorage.setItem('mr_l',AL)}catch{}};
  if(!u.was){u.was=m;u.q0=Rq;u.n=0}else if(u.n>=2&&m>u.was*.93){Rq=u.q0;low();return}
  if(Rq<=.62){low();return}u.n++;Rq=Math.max(.6,Rq*Math.max(.75,Math.min(.9,Math.sqrt(lim*.8/m))));try{localStorage.setItem('mr_q',Rq.toFixed(2))}catch{}}
 
@@ -1549,7 +1550,7 @@ function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'toHome':{const c0=Rc&&Rc.shown?Rc.c0:null;goHome();if(c0!=null){$('#hCoin text').textContent=fmt(c0);setTimeout(()=>coinUp(c0),260)}break}
  case'again':if(!G0.room||G0.room.mode!=='private'){const pr=G0.last;goHome();setTimeout(()=>start(pr==='create'||pr==='rank'?pr:'match'),300)}else if(G0.room.phase==='race'){Rc.again=1;toast('みんながゴールしたら、ルームにもどります')}else again();break;
  case'tg':{S[v]=!S[v];save();const g=$(`[data-act="tg:${v}"]`);$('.tgOn',g).style.opacity=S[v]?1:0;$('.knob',g).style.transform=`translateX(${S[v]?30:0}px)`;break}
- case'seg':{const[key,i]=v.split(':'),row=ROWS.flatMap(r=>r[2]).find(r=>r[4]===key);S[key]=row[6][i];save();if(key==='gfx'){Rq=1;tune.off=0;tune.was=0;R3.level(gfxLv());sizeCv()}const g=$(`[data-act="seg:${key}:${i}"]`),sg=g.parentNode,hi=$('.segHi',sg),rc=$('rect',g);hi.style.transform=`translateX(${rc.getAttribute('x')-hi.getAttribute('x')}px)`;hi.setAttribute('width',rc.getAttribute('width'));$$('text',sg).forEach(t=>t.setAttribute('fill',t.parentNode===g?WH:NL));break}}}
+ case'seg':{const[key,i]=v.split(':'),row=ROWS.flatMap(r=>r[2]).find(r=>r[4]===key);S[key]=row[6][i];save();if(key==='gfx'){Rq=1;GD=0;tune.off=0;tune.was=0;R3.level(gfxLv());sizeCv()}const g=$(`[data-act="seg:${key}:${i}"]`),sg=g.parentNode,hi=$('.segHi',sg),rc=$('rect',g);hi.style.transform=`translateX(${rc.getAttribute('x')-hi.getAttribute('x')}px)`;hi.setAttribute('width',rc.getAttribute('width'));$$('text',sg).forEach(t=>t.setAttribute('fill',t.parentNode===g?WH:NL));break}}}
 let press=null,drag=null;
 const hitAt=(x,y)=>{const t=document.elementFromPoint(x,y);return t&&t.closest?t.closest('[data-act]'):null};
 // 指が少し外れても、いちばん近いボタンを押したことにする(画面の 14px まで)。レース中は、ハンドルとまちがえるので使わない

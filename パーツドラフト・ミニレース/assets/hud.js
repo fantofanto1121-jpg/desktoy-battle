@@ -47,7 +47,7 @@ const HUD=(()=>{
    +meter()+wheel()+button()+(!Rc.watch||G0.last==='ta'?`<g id="hPause" class="btn" data-act="pause">`+C(PX_(),40,34,'#000','opacity="0"')+`<g class="face">`+C(PX_(),40,23,'#101214','fill-opacity=".52" '+st(WH,1.6,.55))+R(PX_()-8.5,30,6,20,0,WH)+R(PX_()+2.5,30,6,20,0,WH)+'</g></g>'+N(195,212,'',104,WH,'middle',{id:'hCnt',sw:6}):'')+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)+map()}
  // 案内。画面の下のまん中に、黒い帯で出す
  function tip(s,z=15){const a=LX+215,b=Math.min(RX-165,PX_()-32),w0=b-a,m=w0-22,cut=[...s].flatMap((c,i)=>'、。'.includes(c)&&i<s.length-1?[[s.slice(0,i+1),s.slice(i+1)]]:[]).map(t=>[Math.max(tw(t[0],z),tw(t[1],z)),t]).sort((x,y)=>x[0]-y[0])[0],l=z>12&&tw(s,z)>m-10&&cut&&cut[0]>m?0:tw(s,z)<=m-10?[s]:cut&&cut[0]<=m?cut[1]:wrap(s,z,m-14),w=!l?0:Math.min(w0,Math.max(...l.map(t=>tw(t,z)))+30),h=l?13+21*l.length:0,x=(a+b)/2-w/2;if(!l)return tip(s,z-1);
-  $('#hTip').innerHTML=R(x,10,w,h,0,'#0B0D0F','fill-opacity=".72"')+R(x,10,3,h,0,YE)+l.map((t,i)=>T(x+w/2+1.5,31+21*i,t,z,WH,'middle')).join('')}
+  $('#hTip').innerHTML=R(x,10,w,h,4,'#0B0D0F','fill-opacity=".66"')+R(x+4,10.5,w-8,1,0,'#fff','fill-opacity=".16"')+l.map((t,i)=>T(x+w/2,31+21*i,t,z,WH,'middle')).join('')}
  // 1コマごと
  function tick(me,rank,dt){const v=me.v*6.1;Rc.needle=ease(Rc.needle||0,v,14,dt);const a=Rc.needle+(v>60?Math.sin(performance.now()*.05)*1.4:0);
   setA('huA','stroke-dasharray',(100*cl(a/VMAX,0,1)).toFixed(1)+' 200');const red=v>VRED;if(red!==Rc.huR){Rc.huR=red;setA('huA','stroke',red?RED:WH)}
@@ -71,7 +71,7 @@ const HUD=(()=>{
   c.save();c.globalAlpha=cl(a,0,1);c.translate(195,176);c.scale(k,k);text(c,go?'GO!':String(3-n),0,0,go?92:96,go?YE:WH,7);c.restore();
   if(s<0&&!Rc.dashed){const e=1-p;c.save();c.globalAlpha=.9*p;c.strokeStyle=n===2?YE:WH;c.lineWidth=3;c.beginPath();c.arc(bx(),by(),76+e*70,0,7);c.stroke();c.restore()}}
  // 名札。順位と名前だけの小さな札。左のはしの色が、地図の点の色
- function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.translate(x,y);c.scale(w,w);{const[p0,q0]=at(c,L0,-27),[p1,q1]=at(c,L0+W,-2),h=popR&&p1>popR[0]&&p0<popR[2]&&q1>popR[1]&&q0<popR[3];v.th=(v.th||0)+((h?1:0)-(v.th||0))*.25}c.globalAlpha=a*.94*(1-v.th);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-27,4,20);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
+ function tag(c,o,rank){const{v,w,a,x,y}=o,z=13.5,W=tagW(v)-12,L0=-W/2;c.save();c.translate(x,y);c.scale(w,w);{const[p0,q0]=at(c,L0,-27),[p1,q1]=at(c,L0+W,-2),h=popR&&p1>popR[0]&&p0<popR[2]&&q1>popR[1]&&q0<popR[3];v.th=(v.th||0)+((h?1:0)-(v.th||0))*.25}c.globalAlpha=a*.94*(1-v.th);c.fillStyle='rgba(11,13,15,.70)';c.fillRect(L0,-27,W,20);c.fillStyle=v.ghost?'#A9ADB3':DOTC[v.color];c.fillRect(L0,-9,W,2);c.beginPath();c.moveTo(-4,-7);c.lineTo(4,-7);c.lineTo(0,-2);c.closePath();c.fillStyle='rgba(11,13,15,.70)';c.fill();
   let tx=L0+10;c.textAlign='left';if(!v.ghost){c.font=`italic 800 18px 'Barlow Condensed',${JF}`;c.fillStyle=rank===1?YE:WH;c.fillText(rank,tx,-11);tx+=14}c.font=`700 ${z}px ${JF}`;c.fillStyle=WH;c.fillText(v.label,tx,-12);c.restore()}
  const tagW=v=>tw(v.label,13.5)+(v.ghost?30:44);
  // うしろの車。画面の下のはしに、近づいてくる側を矢じりで示す

@@ -218,7 +218,8 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
   tr=Math.max(.13,v/TOP[e.g])*(c.dr?1.035:1)+(fly?.10*Math.min(1,c.airT*3):0);if(e.g===1)tr=Math.max(tr,.42*(on?1:.4))}
  e.sh=Math.max(0,e.sh-dt);const cutg=e.sh>.04?0:1;e.ld+=((on&&cutg?1:0)-e.ld)*Math.min(1,dt*(cutg?14:34));const lim=tr>1.03?1.0+.03*Math.sin(t*95):tr,goal=Math.max(900,lim*T.max);e.rpm+=(goal-e.rpm)*Math.min(1,dt*(fly?7:e.g===1?10:17));const R=e.rpm;
  for(let i=0;i<4;i++){const a=e.o[i],lo=i?e.o[i-1].r:0,hi=i<3?e.o[i+1].r:1e9;let w=R<=a.r?(i?cl((R-lo)/(a.r-lo),0,1):1):(i<3?cl((hi-R)/(hi-a.r),0,1):1);w=Math.sin(w*Math.PI/2);const q=R/a.r;set(a.on.s.playbackRate,q,.018);set(a.off.s.playbackRate,q,.018);set(a.on.g.gain,w*Math.sqrt(e.ld),.02);set(a.off.g.gain,w*Math.sqrt(1-e.ld),.02)}
- const rf=R/T.max;set(e.lp.frequency,900+5200*rf*(.45+.55*e.ld)+(bo?1500:0)+(c.ab>0?1700*Math.min(1,c.ab):0),.05);set(e.eg.gain,(fin?.18:.46)*(.60+.40*rf)*(T.mo?.45:1)*(e.sh>.04?.6:1),.03);
+ const rf=R/T.max;set(e.lp.frequency,900+5200*rf*(.45+.55*e.ld)+(bo?1500:0)+(c.ab>0?1700*Math.min(1,c.ab):0),.05);if(fin&&!e.end){e.end=1;e.m.gain.setTargetAtTime(0,t,.75)}   // ゴールのあとは、2秒ほどで静かになる。結果の画面では鳴らさない
+ set(e.eg.gain,(fin?.18:.46)*(.60+.40*rf)*(T.mo?.45:1)*(e.sh>.04?.6:1),.03);
  if(e.tw){e.sp+=((e.ld>.6&&rf>.35?rf:0)-e.sp)*Math.min(1,dt*(e.ld>.6?2.6:9));set(e.tw.s.frequency,3200+5200*e.sp,.05);set(e.tw.g.gain,.014*e.sp**2,.05)}if(e.mw){set(e.mw.s.frequency,240+v*31,.05);set(e.mw.g.gain,.030*Math.min(1,v/25)*(.4+.6*e.ld),.06)}
  /* 路面 */
  const vf=Math.min(1.25,v/58),G=fly?0:1,sf=c.cut?'rough':Logic.surf(c.dist,CI),L=((c.dist%1200)+1200)%1200,nat=sf==='dirt'||sf==='sand'||sf==='rough'||c.off||c.mud,w={road:0,gravel:0,snow:0,stone:0,ice:0,sand:0};

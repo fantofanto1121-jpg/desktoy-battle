@@ -36,7 +36,7 @@ html,body{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;backgrou
 .wide #mbg,.wide #flash{left:-800px;right:-800px;top:-90px;bottom:-90px}
 .scr{position:absolute;inset:0;display:none}
 .scr.on{display:block}
-#hud.eye #hB,#hud.eye #hPad{display:none}
+#hud.eye #hB{pointer-events:none}#hud.eye #hPad{display:none}
 svg{display:block;font-variant-numeric:tabular-nums}
 .full{position:absolute;inset:0;width:390px;height:var(--H)}
 #sa{position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -1401,7 +1401,7 @@ function raceFrame(){const r=Rc.race,pn=performance.now(),dt=Math.min(.1,(pn-Rc.
  if(ptr.id!==null||Rc.knobS)(Rc.knobS=ease(Rc.knobS||0,Rc.knob||0,26,dt),setA('hKnob','transform',`translate(${(Rc.knobS*.57).toFixed(1)} 0)`));
  const sec=Math.ceil(-tv/Logic.TPS);if(tv>-91&&sec!==Rc.sec){Rc.sec=sec;if(sec>=1&&sec<=3)Snd.play('count');if(sec===0&&tv<30)Snd.play('go')}
  lapLine(me);
- tips(me,tv,pn);Snd.drive(me,tv);
+ tips(me,tv,pn);Snd.drive(Rc.shown?null:me,tv);
  if(me.fin!==null&&!Rc.slow&&t/Logic.TPS>=me.fin){Rc.slow=pn;if(G0.last==='ta')Snd.play('goal');else{Snd.play(rank===1?'win':rank<4?'goal':'fin');if(rank===1)Snd.play('cheer',{t:.3})}vib([40,60,40]);pop('ゴール!',G0.last==='ta'?ftime(me.fin):rank+'位',YE,1)}
  {const iv=tv<-91&&!Rc.watch;if(Rc.iv!==iv){Rc.iv=iv;$('#hud').classList.toggle('pre',iv)}}
  if(Rc.slow&&pn-Rc.slow>2300&&!Rc.shown){Rc.shown=true;$('#hud').style.opacity=0;ptr.id=null;finish(rank);if(!Rc)return}

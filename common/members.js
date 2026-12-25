@@ -48,9 +48,11 @@ module.exports=({game,guard})=>{
  async function report(o){if(!on)return false;try{const d=new Date(),j=new Date(+d+324e5).toISOString(),id=`${j.slice(0,10)}_${j.slice(11,16).replace(':','-')}_${String(o['相手の名前']).replace(/[\/\u0000-\u001f]/g,'-')}_${crypto.randomBytes(3).toString('hex')}`,fields={'日時':{timestampValue:d.toISOString()},'対応':str('まだ'),'ゲーム':str(game)};
   for(const k in o)fields[k]=str(o[k]);const r=await commit([{update:{name:`${root()}/reports/${id}`,fields},currentDocument:{exists:false}}]);return r.ok}catch{return false}}
 
+ // 版が上がったコースは、前の版の一覧を rankingold/ゲーム_番号_v版 に写してから書きかえる(同じ1回の保存で行うので、写せなければ書きかえない)
+ const oldB={};
  // ランキング。ranking/ゲーム_番号 …… 一覧(読める)と d(サーバーが使う中身)。版(v)がちがう記録は使わない
- async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(m&&m[1]===game&&+x.fields.v.integerValue===(typeof v==='function'?v(+m[2]):v))o[+m[2]]=JSON.parse(x.fields.d.stringValue)}return o}
- async function board(i,name,v,l){try{const r=await commit([{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);return r.ok}catch{return false}}
+ async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(!m||m[1]!==game)continue;const w=+x.fields.v.integerValue,n=typeof v==='function'?v(+m[2]):v;if(w===n){o[+m[2]]=JSON.parse(x.fields.d.stringValue);delete oldB[+m[2]]}else if(w<n)oldB[+m[2]]={v:w,fields:x.fields}}return o}
+ async function board(i,name,v,l){const q=oldB[i];try{const r=await commit([...(q?[{update:{name:`${root()}/rankingold/${game}_${i}_v${q.v}`,fields:q.fields}}]:[]),{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);if(r.ok&&q)delete oldB[i];return r.ok}catch{return false}}
 
  // 看板の画像。signs/ゲーム_番号。なければ元の絵
  async function signs(n){return Promise.all(Array.from({length:n},async(_,i)=>{const r=await api(`${root()}/signs/${game}_${i}`);if(r.status===404)return null;if(!r.ok)throw err(503,'down');return Buffer.from((await r.json()).fields.img.bytesValue,'base64')}))}

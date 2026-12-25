@@ -39,12 +39,12 @@ const HUD=(()=>{
  // ハンドル。指を置くと出て、左右になぞった分だけ、白いつまみが動く
  function wheel(){const x=left()?RX-272:LX+272,y=VH-42;return`<g id="hPad" style="opacity:0;transition:opacity 180ms" pointer-events="none">`+`<rect x="${x-96}" y="${y-28}" width="192" height="56" rx="28" fill="#101214" fill-opacity=".46" ${st(WH,1.6,.5)}/>`+L(`M${x-79} ${y}l10 -9M${x-79} ${y}l10 9M${x+79} ${y}l-10 -9M${x+79} ${y}l-10 9`,WH,3.2,'opacity=".85"')+`<g id="hKnob">${C(x,y,22,WH,'opacity=".95"')+C(x,y,14,'#D3D6DA')}</g></g>`}
  const PX_=()=>RX-MW-34;   // 一時停止のボタン。地図の左
- function draw(){const X=LX+14,n=Rc.order.length,ta=n===1||G0.last==='ta';Rc.hud={};Rc.full=undefined;Rc.huLow=undefined;Rc.needle=0;Rc.huR=0;
+ function draw(){const X=LX+14,n=Rc.order.length,ta=n===1||G0.last==='ta';Rc.hud={};Rc.full=undefined;Rc.huLow=undefined;Rc.huK='';Rc.needle=0;Rc.huR=0;
   $('#hud').style.opacity=Rc.shown?0:1;$('#hud').classList.toggle('eye',!!Rc.watch);$('#hud').innerHTML=svg(DEFS+R(-OX-2,-ST,390+2*OX+4,ST+118,0,'url(#huT)')
    +`<g class="box" id="hRankG">`+N(X-3,72,'1',88,WH,'start',{id:'hRank',sw:4})+'</g>'+N(X+44,72,'/'+n,34,DIM,'start')
    +N(X+90,38,'LAP',14,DIM,'start',{c:'N',sw:2})+N(X+116,39,'1/'+Rc.race.laps,24,WH,'start',{id:'hLap'})+N(X+90,71,'0:00.0',31,WH,'start',{id:'hTime'})
    +`<g id="hGap" style="opacity:0"><g id="huG" style="transform-box:fill-box;transform-origin:center">${L(`M${X+1} 96l6 -7l6 7`,YE,2.6)}</g>`+T(X+19,98,'',14,WH,'start',{id:'hGapN',s:1,sw:2.5})+N(X+176,99,'',21,WH,'end',{id:'hGapT'})+'</g>'
-   +meter()+wheel()+button()+(!Rc.watch||G0.last==='ta'?`<g id="hPause" class="btn" data-act="pause">`+C(PX_(),40,34,'#000','opacity="0"')+`<g class="face">`+C(PX_(),40,23,'#101214','fill-opacity=".52" '+st(WH,1.6,.55))+R(PX_()-8.5,30,6,20,0,WH)+R(PX_()+2.5,30,6,20,0,WH)+'</g></g>'+N(195,212,'',104,WH,'middle',{id:'hCnt',sw:6}):'')+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)+map()}
+   +meter()+`<g id="hAb" style="opacity:0;transition:opacity 160ms" pointer-events="none">`+R(mx()-62,my()-116,124,22,0,'#0B0D0F','fill-opacity=".58"')+R(mx()-62,my()-116,3,22,0,YE,'id="hAbL"')+T(mx()+2,my()-100.4,'',13,WH,'middle',{id:'hAbT'})+'</g>'+wheel()+button()+(!Rc.watch||G0.last==='ta'?`<g id="hPause" class="btn" data-act="pause">`+C(PX_(),40,34,'#000','opacity="0"')+`<g class="face">`+C(PX_(),40,23,'#101214','fill-opacity=".52" '+st(WH,1.6,.55))+R(PX_()-8.5,30,6,20,0,WH)+R(PX_()+2.5,30,6,20,0,WH)+'</g></g>'+N(195,212,'',104,WH,'middle',{id:'hCnt',sw:6}):'')+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)+map()}
  // 案内。画面の下のまん中に、黒い帯で出す
  function tip(s,z=15){const a=LX+215,b=Math.min(RX-165,PX_()-32),w0=b-a,m=w0-22,cut=[...s].flatMap((c,i)=>'、。'.includes(c)&&i<s.length-1?[[s.slice(0,i+1),s.slice(i+1)]]:[]).map(t=>[Math.max(tw(t[0],z),tw(t[1],z)),t]).sort((x,y)=>x[0]-y[0])[0],l=z>12&&tw(s,z)>m-10&&cut&&cut[0]>m?0:tw(s,z)<=m-10?[s]:cut&&cut[0]<=m?cut[1]:wrap(s,z,m-14),w=!l?0:Math.min(w0,Math.max(...l.map(t=>tw(t,z)))+30),h=l?13+21*l.length:0,x=(a+b)/2-w/2;if(!l)return tip(s,z-1);
   $('#hTip').innerHTML=R(x,10,w,h,0,'#0B0D0F','fill-opacity=".72"')+R(x,10,3,h,0,YE)+l.map((t,i)=>T(x+w/2+1.5,31+21*i,t,z,WH,'middle')).join('')}
@@ -52,6 +52,7 @@ const HUD=(()=>{
  function tick(me,rank,dt){const v=me.v*6.1;Rc.needle=ease(Rc.needle||0,v,14,dt);const a=Rc.needle+(v>60?Math.sin(performance.now()*.05)*1.4:0);
   setA('huA','stroke-dasharray',(100*cl(a/VMAX,0,1)).toFixed(1)+' 200');const red=v>VRED;if(red!==Rc.huR){Rc.huR=red;setA('huA','stroke',red?RED:WH)}
   setA('hRank','fill',rank===1?YE:WH);if($('#hPause'))setS('hPause','display',me.fin===null?'':'none');
+  {const a=me.ab>.3?1:me.ab<-.3?-1:0,k=a?a+abKey(me):'';if(k!==Rc.huK){Rc.huK=k;setS('hAb','opacity',a?1:0);if(a){const s=TN(abKey(me))+(a>0?' 得意':' 苦手');setT('hAbT',s);setA('hAbT','font-size',Math.min(13,13*112/tw(s,13)));setA('hAbT','fill',a>0?YE:'#FF9B90');setA('hAbL','fill',a>0?YE:'#FF9B90')}}}
   const low=me.gauge<1&&me.air<=0;if(low!==Rc.huLow){Rc.huLow=low;setA('huOff','opacity',low?.62:0);setA('huI','fill',low?'#C9CCD0':'#111315');setA('huZ','fill',low?'#33373C':Rc.full?HOT:YE);setA('hBt','fill',low?'#C9CCD0':'#111315')}}
  function full(on){for(let i=0;i<5;i++)$('#gf'+i).setAttribute('stroke',on?HOT:YE);$('#huBf').setAttribute('fill',on?HOT:YE);$('#huZ').setAttribute('fill',on?HOT:YE);$('#hBt').textContent=on?'MAX':'BOOST';$('#hBt').setAttribute('font-size',on?21:17)}
 
@@ -81,6 +82,6 @@ const HUD=(()=>{
   for(let i=0;i<3;i++){const x=g[0]-73+i*50,p=me.dr?cl((me.dc-w[i][0])/(w[i][1]-w[i][0]),0,1):cl(me.slip/.9*3-i,0,1);c.fillStyle='rgba(0,0,0,.45)';c.fillRect(x-1,y-1,48,7);c.fillStyle='rgba(255,255,255,.28)';c.fillRect(x,y,46,5);if(p>0){c.fillStyle=me.dr?col:WH;c.fillRect(x,y,46*p,5)}}
   text(c,me.dr?['ドリフト','ドリフト','いいぞ','最高'][L]:'風よけ',g[0],y+19,14,me.dr?col:WH,3)}
  // スタート前。車を見せている間、コースの名前だけを左下に出す
- function intro(c,tv){if(tv>-91||Rc.watch)return;const n=Rc.iv0??(Rc.iv0=tv),a=Math.min(cl((tv-n)/9,0,1),cl((-91-tv)/7,0,1)),e=1-(1-cl((tv-n)/14,0,1))**3,C=Logic.COURSES[Rc.race.course],x=LX+22-(1-e)*26,y=VH-64;c.save();c.globalAlpha=a;c.textAlign='left';c.lineJoin='round';c.fillStyle=YE;c.fillRect(x,y-32,4,56*e);const t=(s,z,yy,f)=>{c.font=F(z,s);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;c.strokeText(s,x+16,yy);c.fillStyle=f;c.fillText(s,x+16,yy)};t(C.name,34,y,WH);t(C.hint+(Rc.race.laps>1?'  ・  '+Rc.race.laps+'周':''),14,y+22,'#E4E7EA');c.restore()}
+ function intro(c,tv){if(tv>-91||Rc.watch)return;const n=Rc.iv0??(Rc.iv0=tv),a=Math.min(cl((tv-n)/9,0,1),cl((-91-tv)/7,0,1)),e=1-(1-cl((tv-n)/14,0,1))**3,C=Logic.COURSES[Rc.race.course],x=LX+22-(1-e)*26,y=VH-64;c.save();c.globalAlpha=a;c.textAlign='left';c.lineJoin='round';c.fillStyle=YE;c.fillRect(x,y-32,4,56*e);const t=(s,z,yy,f)=>{c.font=F(z,s);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;c.strokeText(s,x+16,yy);c.fillStyle=f;c.fillText(s,x+16,yy)};t(C.name,34,y,WH);t(terrOf(Rc.race.course)+(Rc.race.laps>1?'  ・  '+Rc.race.laps+'周':''),14,y+22,'#E4E7EA');c.restore()}
  return{draw,intro,map:mapDraw,tip,tick,full,pops,count,tag,tagW,rear,charge}})();
 const drawHud=HUD.draw,tipBox=HUD.tip;

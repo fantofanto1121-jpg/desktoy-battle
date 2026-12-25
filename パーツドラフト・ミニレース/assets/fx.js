@@ -46,13 +46,13 @@ const ST=[
  {c:[[1,.93,.70],[1,.50,.11],[.70,.12,.01],[1,.72,.36]],k:1.15,L:1.55,R:1.75,dia:.2,blue:9,up:.16,emb:1.1,sm:[.20,.19,.19],sa:[.30,2.6,.8,.22]},
  {c:[[1,.96,.82],[1,.72,.30],[.62,.32,.05],[1,.80,.48]],k:.85,L:1.15,R:1,dia:.3,blue:8,petal:[[1,.78,.30],[.96,.68,.20],[1,.86,.46]],pz:.054,pn:2.2,sh:1}];
 // 車1台ぶん。k は描く車、c は計算の車、v は見た目の覚え
-function car(k,dt,r,myD,LK,me,gr){const{c,v,d}=k,id=c.seat,ice=c.ice,nat=gr!=='road'&&gr!=='stone',V=c.v,now=r.tick,LOW=R3.lv<1;
+function car(k,dt,r,myD,LK,me,gr){const{c,v,d}=k,id=c.seat,ice=c.ice,nat=gr!=='road'&&gr!=='stone'&&gr!=='wet',wetR=gr==='wet',snowy=gr==='snow',grip=c.ab>.35,V=c.v,now=r.tick,LOW=R3.lv<1;
  const L=c.dr?(c.dc>1.75?3:c.dc>1.05?2:c.dc>.5?1:0):0,seen=d>myD-12&&d<myD+(me?99:80),boost=c.boost>0;
  v.fx=boost?Math.min(1,(v.fx||0)+dt/.07):Math.max(0,(v.fx||0)-dt/.16);v.pw=(v.pw||0)+((c.od>0?1:0)-(v.pw||0))*(1-Math.exp(-9*dt));v.fb=Math.max(0,(v.fb||0)-dt/.38);v.ld=Math.max(0,(v.ld||0)-dt);
  const ev=n=>{const t=c.e[n];if(t>0&&now-t>=0&&now-t<6&&Math.abs(t-(v.last[n]??-99))>6){v.last[n]=t;return true}return false};
  if(v.ghost||!seen){for(const n of['g0','g2'])cut(id+n);return}
  HB=k.bh||0;const J=R3.pose(k),near=d<myD+45;v.em=(v.em||0)+dt;const em=v.em>(LOW?.034:.020);if(em)v.em=0;
- const day=[.86,.86,.87],mixc=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q],dust=nat||c.off||c.cut?LK.dust:[.66,.64,.62];
+ const day=[.86,.86,.87],mixc=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q,a[2]+(b[2]-a[2])*q],dust=nat||c.off||c.cut?LK.dust:wetR?[.84,.88,.92]:[.66,.64,.62];
  /* 炎 */
  if(fl.length>40)fl=[];   // 描画が止まっている間に、たまらないように
  const S=ST[v.flame|0]||ST[0],[px,py,pz]=J.pipe,one=px<.12;
@@ -81,12 +81,14 @@ function car(k,dt,r,myD,LK,me,gr){const{c,v,d}=k,id=c.seat,ice=c.ice,nat=gr!=='r
    // ためた力の強さは、火花の量と明るさで見せる
    if(L&&near)for(let i=0;i<2+3*L;i++)spark(wd,wu,HB+.03,V*(.55+R()*.35),-c.dr*(.6+R()*(3+1.5*L)),.8+R()*(1.6+.9*L),.30+.07*L,.011+.003*L);
    if(c.wet&&V>8){for(let i=0;i<4;i++)chip(wd,wu,HB+.08,V*.55,s*(1+R()*4),1.6+R()*3,[.80,.88,.92],.018+R()*.03,.6);smoke(wd,wu,HB+.14,V*.5,s*(1+R()*2.4),1.2+R(),[.92,.95,.97],.3,2,.5,.42)}
-   else if(nat&&!c.off&&!c.mud&&V>16&&R()<(near?.9:.5)){smoke(wd-.4-bk,wu,HB+.12,V*.34,(R()-.5)*1.8,.35+R()*.6,LK.dust,.30,2.0,1.1,.14+.20*Math.min(1,V/55));if(near&&R()<.4)chip(wd,wu,HB+.05,V*.5,(R()-.5)*3,1+R()*2.4,LK.dust.map(v=>v*.55),.012+R()*.022,.5)}
+   // ぬれた道: タイヤがまき上げる水けむりと、しずく。車のうしろに、白い幕がのびる
+   else if(wetR&&!c.off&&V>12){const q=Math.min(1,V/55);smoke(wd-.5-bk,wu,HB+.14,V*(.50+R()*.12),s*(.2+R()*1.2),.8+R()*1.3*q,[.82,.86,.90],.22,2.5,.85,(me?.16:.12)+.20*q);if(near)for(let i=0;i<(LOW?1:3);i++)chip(wd,wu,HB+.06,V*.58,s*(.2+R()*2.6),1.1+R()*3.2*q,[.80,.86,.92],.007+R()*.013,.5)}
+   else if(nat&&!c.off&&!c.mud&&V>16&&R()<(near?.95:.5)){if(near&&!LOW&&(grip||c.dr))for(let i=0;i<3;i++)chip(wd,wu,HB+.05,V*.52,(R()-.5)*3.4,1.6+R()*3.6,LK.dust.map(v=>v*(snowy?.96:.5)),.012+R()*.030,.7);smoke(wd-.4-bk,wu,HB+.12,V*.34,(R()-.5)*1.8,.35+R()*.6,LK.dust,.30,2.0,1.1,.14+.20*Math.min(1,V/55));if(near&&R()<.4)chip(wd,wu,HB+.05,V*.5,(R()-.5)*3,1+R()*2.4,LK.dust.map(v=>v*(snowy?.95:.55)),.012+R()*.022,.5)}
    if((c.off||c.mud||c.cut)&&V>8)for(let i=0;i<2;i++){if(c.mud)chip(wd,wu,HB+.08,V*.5,(R()-.5)*5,1.6+R()*3.6,LK.mudc,.025+R()*.05,.7);else smoke(wd-bk,wu,HB+.14,V*.42,(R()-.5)*3,.7+R()*1.2,LK.dust,.34,2.2,.9,.42);if(!c.mud&&near&&R()<.6)chip(wd,wu,HB+.05,V*.5,(R()-.5)*4,1.4+R()*3,LK.dust.map(v=>v*.5),.015+R()*.03,.6)}}
   // 着地: 4つのタイヤから、ふまれた地面のほこりが出る。車といっしょには動かず、その場に残って広がる
   if(v.ld>0&&em&&c.air<=0)for(const z of[1.25,-1.30]){const[wd,wu]=wh(s,z),q=v.ld/.17;for(let i=0;i<(LOW?1:2);i++)smoke(wd-R()*V*.02,wu+s*.1,HB+.12,V*(.30+R()*.22),s*(1.2+R()*3.4),.35+R()*.8,dust,.26,2.5,1.0,(.30+.26*q)*(nat?1.25:.85))}
   // 技: つばさの先にできる、うすい水蒸気
-  if(c.air>0&&c.trick&&near){const[gd,gu,gh]=J.road(s*.86,1.0,-1.7);trail(id+'g'+n,gd,gu,gh,{c:[.95,.97,1],w:.035,l:.42,a:.34})}else cut(id+'g'+n)}
+  if(near&&!LOW&&(c.air>0&&c.trick||c.air<=0&&grip&&!nat&&V>40&&!c.cut)){const[gd,gu,gh]=J.road(s*.86,1.0,-1.7);trail(id+'g'+n,gd,gu,gh,{c:[.95,.97,1],w:.035,l:.42,a:.34})}else cut(id+'g'+n)}
  /* 一度だけのこと */
  const B=ev('od'),b1=ev('boost')||ev('dash');
  if(B||b1){v.fb=B?1:.75;if(c.air<=0)for(const s of[-1,1]){const[wd,wu]=wh(s,-1.30);for(let i=0;i<(B?9:6);i++)smoke(wd-R()*1.2,wu,HB+.14,V*(.25+R()*.3),(R()-.5)*2.6+s*.8,.4+R()*.7,nat?LK.dust:day,.26,2.4,.95,.46)}const[qd,qu,qh]=J.road(0,py,pz-.2);for(let i=0;i<(B?40:20);i++)spark(qd,qu+(R()-.5)*px*2,qh,V*.55+R()*12,(R()-.5)*(B?9:6),(R()-.25)*(B?5:3.4),B?.55:.42,B?.018:.014)}

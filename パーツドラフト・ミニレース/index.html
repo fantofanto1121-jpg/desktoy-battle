@@ -228,7 +228,7 @@ const PARTS=[
  {id:'body_arrow',slot:'body',r:'SR',name:'アロー',base:{top:7,accel:6,grip:4,stab:4}},
  {id:'body_comet',slot:'body',r:'SSR',name:'コメット',base:{top:7,accel:6,grip:5,stab:6}},
  ...REAL.map(([k,name,full,[top,accel,grip,stab],r,hid])=>({id:'body_'+k,slot:'body',r,name,full,real:k,base:{top,accel,grip,stab},...(hid?{hid}:{})})),
- {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[]},
+ {id:'tire_normal',slot:'tire',name:'ノーマル',main:{stat:'stab',value:1},sub:[{stat:'accel',value:1}]},
  {id:'tire_offroad',slot:'tire',name:'オフロード',main:{stat:'grip',value:1},sub:[{stat:'stab',value:1}]},
  {id:'tire_slick',slot:'tire',name:'スリック',main:{stat:'top',value:1},sub:[{stat:'grip',value:1}]},
  {id:'eng_hyper',slot:'engine',name:'ハイパーモーター',main:{stat:'accel',value:2},sub:[{stat:'top',value:1}]},
@@ -316,7 +316,7 @@ function ownHand(hand,cars,mine,seed){const r=rng(seed),used=[mine];for(const c 
  return hand.map(c=>{if(cars.includes(c.partId))return c;const l=cars.filter(k=>!used.includes(k)),q=l.length?l:cars,partId=q[Math.floor(r()*q.length)];used.push(partId);return{...c,partId,rarity:BY[partId].r}})}
 // ボディのレア度は、その車のもの。車を決めていない席(ボット)には、レアな車ほど出にくくする
 function deal(seed,round,seat,cars){const r=rng(mix(seed,round,seat)),pool=PARTS.filter(p=>p.slot===SLOTS[round-1]&&(round>1||(cars?cars.includes(p.id):!p.hid))),out=[];
- for(let i=0;i<3;i++){let k=Math.floor(r()*pool.length);if(round===1&&!cars){let w=r()*100,q='N';for(const t of RO){w-=RW[t];if(w<0){q=t;break}}const l=pool.filter(p=>p.r===q);k=pool.indexOf(l[k%l.length])}while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}if(round===1)rarity=BY[partId].r;
+ const tr0=round===2?Math.floor(r()*3):0;for(let i=0;i<3;i++){let k=round===2?(tr0+i)%pool.length:Math.floor(r()*pool.length);if(round===1&&!cars){let w=r()*100,q='N';for(const t of RO){w-=RW[t];if(w<0){q=t;break}}const l=pool.filter(p=>p.r===q);k=pool.indexOf(l[k%l.length])}while(round===1&&out.some(c=>c.partId===pool[k].id))k=(k+1)%pool.length;const partId=pool[k].id;let w=r()*100,rarity='N';for(const k of RO){w-=RW[k];if(w<0){rarity=k;break}}if(round===1)rarity=BY[partId].r;
   out.push({uid:`c_${round}${seat}${i}`,partId,rarity,q:Math.floor(r()*QUIRK.length)})}return out}
 function autoPick(hand){let b=hand[0];for(const c of hand)if(mainValue(c)>mainValue(b))b=c;return b}
 // ボットの選び方: コースを走らせてみて、いちばん速くなる1枚(今のままが速ければ null)
@@ -375,31 +375,33 @@ for(const[ci,C]of COURSES.entries()){const r=rng(900+ci*77),o=C.things={pads:[],
  for(const p of o.pads)p.x=r4(p.x*half(p.d+8,ci)/8);for(const p of o.ramps)p.x=r4(p.x*half(p.d,ci)/8);for(const p of o.mud)p.x=r4(p.x*half(p.d,ci)/8);for(const p of o.nuts)p.x=r4(p.x*half(p.d,ci)/8);
  o.nuts.sort((a,b)=>a.d-b.d)}
 /* 道の種類。[はじめ, おわり, 種類]。書いていない所は base。
-   road 舗装  dirt 土や砂利  sand 砂浜  snow ふみ固めた雪  stone 石だたみ  rough 近道の荒れ地 */
+   road 舗装  dirt 土や砂利  sand 砂浜  snow ふみ固めた雪  stone 石だたみ  wet 雨や水しぶきでぬれた舗装  rough 近道の荒れ地 */
 const SURF=[
- {z:[[652,838,'dirt']]},{z:[[372,566,'sand'],[852,1084,'sand']]},{base:'dirt',z:[]},{base:'snow',z:[]},{z:[]},{z:[[455,692,'dirt']]},{z:[]},{z:[]},{z:[]},{base:'dirt',z:[]},{base:'dirt',z:[[82,142,'stone'],[716,792,'stone']]},{z:[[1000,1166,'dirt']]},
+ {z:[[652,838,'dirt']]},{z:[[372,566,'sand'],[852,1084,'sand']]},{base:'dirt',z:[]},{base:'snow',z:[]},{z:[]},{z:[[455,692,'dirt']]},{z:[[470,650,'wet']]},{z:[[262,560,'wet']]},{z:[]},{base:'dirt',z:[]},{base:'dirt',z:[[82,142,'stone'],[716,792,'stone']]},{z:[[1000,1166,'dirt']]},
  {z:[[1030,1160,'stone']]},
  {z:[[318,560,'dirt']]},
  {z:[]},
- {z:[]},
+ {z:[[300,600,'wet'],[836,1000,'wet']]},
  {base:'dirt',z:[[1000,1150,'stone']]},
  {base:'dirt',z:[]},
- {z:[[40,190,'stone'],[996,1130,'stone']]},
- {z:[[196,300,'stone'],[984,1166,'stone']]},
+ {z:[[40,190,'stone'],[540,800,'wet'],[996,1130,'stone']]},
+ {z:[[196,300,'stone'],[430,640,'wet'],[984,1166,'stone']]},
  {base:'snow',z:[]},
  {z:[]},
- {z:[]},
+ {z:[[430,680,'wet']]},
  {z:[[60,330,'stone'],[808,1012,'stone']]},
  {z:[[444,626,'dirt']]},
- {z:[[750,948,'dirt']]},
+ {z:[[180,480,'wet'],[750,948,'dirt']]},
  {base:'dirt',z:[]},
  {z:[[818,1026,'dirt']]},
- {z:[]},
- {z:[]},
+ {base:'wet',z:[]},
+ {z:[[560,860,'wet']]},
  {base:'dirt',z:[]},
  {z:[[192,340,'stone'],[772,872,'stone']]}];
-// タイヤごとの、[曲がりやすさ, 最高速] の倍率
-const GRND={road:{n:[1,1],o:[.97,.985],s:[1,1]},stone:{n:[.97,.99],o:[.97,.99],s:[.95,.99]},dirt:{n:[.90,.985],o:[1,1.02],s:[.80,.955]},sand:{n:[.86,.95],o:[.97,1],s:[.76,.90]},snow:{n:[.84,.975],o:[.95,1],s:[.73,.945]},rough:{n:[.95,.97],o:[1,1.07],s:[.85,.90]}};
+// タイヤごとの、[曲がりやすさ, 最高速] の倍率。n ノーマル(細かいみぞ。ぬれた道、石だたみ、雪、氷) o オフロード(深いみぞ。土、砂) s スリック(みぞなし。かわいた舗装)
+const GRND={road:{n:[1,1],o:[.93,.968],s:[1.02,1.005]},wet:{n:[1.04,1.03],o:[.95,.98],s:[.66,.91]},stone:{n:[1.08,1.045],o:[.98,.99],s:[.78,.925]},dirt:{n:[.92,.975],o:[1.06,1.035],s:[.70,.90]},sand:{n:[.86,.94],o:[1.04,1.02],s:[.68,.86]},snow:{n:[1.0,1.02],o:[.92,.985],s:[.60,.89]},rough:{n:[.95,.97],o:[1,1.07],s:[.85,.90]}};
+// 氷の上の曲がりやすさ、水ぎわの最高速、地面ごとの横すべりの止まりやすさ(m/s^2)、ドリフトのたまりやすさ
+const ONICE={n:.84,o:.70,s:.56},INWET={n:.94,o:.89,s:.80},SLIDE={road:72,wet:50,stone:60,dirt:46,sand:44,snow:34,rough:72},DRIFT={road:1,wet:1.12,stone:1,dirt:1.22,sand:1.18,snow:1.3,rough:1};
 const SURFS=c=>[SURF[c].base||'road',...SURF[c].z.map(z=>z[2])];const surf=(d,course)=>{d=((d%LAP)+LAP)%LAP;const s=SURF[course|0];for(const z of s.z)if(d>=z[0]&&d<z[1])return z[2];return s.base||'road'};
 /* 近道。本道が池や森や丘をまわりこむ所を、まっすぐ突っきる。コースごとに、走り方のちがう道にする。
    [本道の曲がりはじめ, もどる所, 側(-1 左 / 1 右), 種類, { v 最高速の上限, f 速さの倍率, w 半分の幅,
@@ -499,7 +501,7 @@ const CUT=[
  for(let i=0;i<=80;i++){K.J.push(A[i])}
  return K});
 // 走りの版。コースの形や車の動きを変えたら上げる。試走の記録とランキングは、版が同じ物だけをくらべる
-const VER=c=>12;
+const VER=c=>13;
 const lapD=d=>((d%LAP)+LAP)%LAP;
 // 本道の道のりから、近道の道のりへ。入り口より前と、出口より先は、まっすぐのばす
 const cutS=(d,course)=>{const K=CUT[course|0],q=lapD(d)-K.r;return q<=0?q:q>=K.R.n?K.n+q-K.R.n:lerpT(K.S,q)};
@@ -573,6 +575,20 @@ const VEH={tractor:2.5,tug:2.7,ptrain:2.9},roll=(d,n,P=250,F=.42)=>({k:'roll',d,
  [{k:'rock',d:604,e:686},{k:'rock',d:980,e:1165}],
  [],
  [],[roll(240,'tractor',330,.6),roll(500,'tractor',330,.6)],[],[],[],[],[],[],[],[roll(420,'tug',300,.62),roll(1060,'tug',300,.62)],[],[],[roll(604,'tractor',330,.6)],[],[{k:'rock',d:486,e:556}],[],[],[roll(350,'tug',300,.62)],[{k:'rock',d:560,e:656}],[roll(300,'ptrain',360,.66)]];
+/* 地形と、車の特技。車ごとに [得意, 次に得意, 苦手]。その地形にいる間だけ、最高速、加速、曲がりやすさが変わる。
+   近道の中と、宙にいる間は、はたらかない。レア度の低い車ほど、特技が強い */
+const TERR={dirt:['土と砂','土けむりの道で速い'],snow:['ぬれた道と雪','すべる道でもふみとどまる'],stone:['石だたみ','でこぼこの石の上で速い'],up:['上り坂','坂をぐいぐい上る'],down:['下り坂','下りでどんどん伸びる'],line:['舗装の直線','まっすぐで伸びる'],fast:['ゆるいカーブ','大きなカーブを速く回る'],hair:['きついカーブ','急なカーブを小さく回る'],slim:['せまい道','せまい所をすりぬける'],wide:['広い道','広い所で一気に伸びる'],hop:['ジャンプのあと','着地してから3秒、速い']},TKEY=Object.keys(TERR);
+const TRAIT={wedge:['line','wide','dirt'],sprinter:['fast','hair','snow'],box:['hop','stone','hair'],arrow:['fast','line','stone'],comet:['wide','down','snow'],ae86:['down','hair','line'],r34:['fast','snow','slim'],fd3s:['hair','fast','up'],nsx:['fast','down','dirt'],p911:['up','snow','hair'],f40:['line','fast','snow'],countach:['wide','line','slim'],mustang:['line','up','hair'],mini:['hair','slim','wide'],beetle:['dirt','hop','wide'],jimny:['dirt','snow','line'],bus:['stone','dirt','hair'],s360:['slim','snow','up'],fiat500:['stone','hair','wide'],carry:['up','dirt','wide'],wagonr:['slim','up','fast'],prius:['down','wide','dirt'],roadster:['hair','down','line'],s15:['hair','wide','snow'],ek9:['fast','slim','up'],supra:['line','wide','hair'],gc8:['dirt','snow','slim'],gt40:['wide','fast','stone'],t2000gt:['fast','stone','snow'],mcf1:['line','wide','dirt'],m787b:['fast','wide','slim'],veyron:['line','up','hair']};
+const trait=id=>TRAIT[String(id||'').replace('body_','')]||null;
+// 特技の強さ。レア度と、その地形の出やすさで決める
+const TPOW={N:1.75,R:1.4,SR:1.05,SSR:.75},TGAIN={dirt:.8,snow:1.1,stone:2,up:1.4,down:1.5,line:.5,fast:.9,hair:1.4,slim:2.3,wide:1.15,hop:1.35};
+// 道のその場所が、どの地形か(hop は、走ってみないとわからないので入らない)
+const isT=(q,l,course,sl,k)=>{switch(q){case'dirt':{const s=surf(l,course);return s==='dirt'||s==='sand'}case'snow':{const s=surf(l,course);return s==='snow'||s==='wet'}case'stone':return surf(l,course)==='stone';case'up':return sl>.032;case'down':return sl<-.032;case'line':{const s=surf(l,course);return k<.002&&(s==='road'||s==='wet')};case'fast':return k>.003&&k<.0128;case'hair':return k>=.0128;case'slim':return half(l,course)<7.1;case'wide':return half(l,course)>9.3}return false};
+// コースごとの、地形の割合(0〜1)
+const TSHARE=COURSES.map((C,ci)=>{const o={};for(const q of TKEY)o[q]=0;for(let l=0;l<1200;l+=5){const sl=(elev(l+2,ci)-elev(l-2,ci))/4,k=Math.abs(curv(l,ci));for(const q of TKEY)if(isT(q,l,ci,sl,k))o[q]+=1/240}o.hop=Math.min(.5,C.things.ramps.length*.11+.05);for(const q of TKEY)o[q]=r4(o[q]);return o});
+// パーツとコースの相性。3 とても合う 2 合う 1 ふつう 0 合わない
+const fitN=(id,course)=>{const S=TSHARE[course|0];if(/^tire/.test(id)){let v=0,b=0;const t=id[5];for(let l=0;l<1200;l+=20){const g=GRND[surf(l,course)];v+=g[t][1]+g[t][0]*.3;b+=Math.max(g.n[1]+g.n[0]*.3,g.o[1]+g.o[0]*.3,g.s[1]+g.s[0]*.3)}const q=v/b+(t==='s'?.006:0);return q>.99?3:q>.965?2:q>.955?1:0}
+ const t=trait(id);if(!t)return 1;const v=(S[t[0]]*TGAIN[t[0]]+.55*S[t[1]]*TGAIN[t[1]])*TPOW[BY[id].r]-.75*S[t[2]]*Math.min(1,TGAIN[t[2]]);return v>.40?3:v>.22?2:v>.02?1:0};
 // 正弦のかわりに使う、なめらかな行き来(-1〜1)。端末で計算の結果がずれない
 const swg=t=>{t=((t%1)+1)%1;return t<.5?smooth(t*2)*2-1:1-smooth(t*2-1)*2};
 // 仕掛けの、今の場所と様子
@@ -590,7 +606,7 @@ const PUSH=.1;   // ぶつかった車が、1コマ(1/30秒)に横へ押しも�
 class Race{
  constructor(machines,course=0,laps=LAPS,seed=0){this.machines=machines;this.course=course;this.laps=laps;this.seed=seed>>>0;this.total=LAP*laps;this.inputs=[];this.things=COURSES[course].things;this.reset()}
  mark(t){if(t<=this.tick&&t<this.dirty)this.dirty=t}
- reset(){this.tick=0;this.dirty=1e9;this.snaps=[];this.gone={};const n=this.machines.filter(m=>!m.ghost).length;this.cars=this.machines.map((m,i)=>{const s=stats(m.parts);return{seat:m.seat,s,m:heavy(m.parts),wing:m.parts.wing&&m.parts.wing.partId,ghost:!!m.ghost,tr:m.parts.tire?m.parts.tire.partId[5]:'n',
+ reset(){this.tick=0;this.dirty=1e9;this.snaps=[];this.gone={};const n=this.machines.filter(m=>!m.ghost).length;this.cars=this.machines.map((m,i)=>{const s=stats(m.parts);return{seat:m.seat,s,m:heavy(m.parts),tq:m.parts.body?trait(m.parts.body.partId):null,tw:m.parts.body?TPOW[BY[m.parts.body.partId].r]:1,ab:0,tk:0,wing:m.parts.wing&&m.parts.wing.partId,ghost:!!m.ghost,tr:m.parts.tire?m.parts.tire.partId[5]:'n',
    bot:!!m.bot,policy:m.policy||'bot',skill:m.skill??.6,cl:m.lv??1,dist:0,pd:0,v:0,x:m.ghost?0:r4((i-(n-1)/2)*3.6),px:0,st:0,sm:0,tx:0,gauge:1,boost:0,mul:1,od:0,cd:0,down:false,seg:null,fin:null,
    fr:0,fz:0,hd:0,lx:0,y:elev(0,this.course),py:elev(0,this.course),vy:0,h:0,imp:0,rmp:0,cut:0,wc:false,wet:false,ice:false,back:0,air:0,airT:0,trick:0,tt:0,gl:-1,gk:'',dr:0,dc:0,de:0,slip:0,spin:0,off:false,mud:false,combo:0,ct:0,best:0,fires:0,pads:0,nuts:0,drifts:0,tricks:0,smash:0,near:0,hits:0,pad:-1,padTick:-999,pp:-1,lc:0,
    e:{boost:-999,perfect:-999,od:-999,pad:-999,drift:-999,near:-999,trick:-999,nice:-999,jump:-999,land:-999,hit:-999,smash:-999,slip:-999,nut:-999,bump:-999,dash:-999,combo:-999,gim:-999,gpass:-999},lv:0}})}
@@ -650,21 +666,25 @@ class Race{
    if(c.seg!==seg){c.down=false;if(seg.type==='curve'&&c.cd<=0&&c.wing){c.down=true;c.cd=WING_CD[c.wing]}c.seg=seg}
    // ハンドル
    c.sm=r4(c.sm+lim(c.st/100-c.sm,-DT*7,DT*7));const dl=((c.dist%LAP)+LAP)%LAP,sc=c.cut?cutS(dl,CI):0,ice=CI===3&&!fly&&c.od<=0&&(c.cut?sc>CUT[3].ice[0]&&sc<CUT[3].ice[1]:onIce(dl,c.x));c.ice=ice;
+   // 車の特技。ab は、得意なら正、苦手なら負。0.4秒くらいかけて切りかわる
+   if(c.tq){const ak=Math.abs(k),sl=(elev(dl+2,CI)-elev(dl-2,CI))/4,on=q=>q==='hop'?c.e.land>0&&t-c.e.land<90&&t-c.e.land>=0&&c.airT>.45:q==='snow'&&ice||isT(q,dl,CI,sl,ak),[g0,g1,g2]=c.tq,tk=c.cut||fly?0:on(g0)?1:on(g1)?2:on(g2)?3:0,w=c.cut||fly?0:on(g0)?TGAIN[g0]*c.tw:on(g1)?.6*TGAIN[g1]*c.tw:on(g2)?-.8*Math.min(1,TGAIN[g2]):0;if(tk)c.tk=tk;c.ab=r4(c.ab+lim(w-c.ab,-DT*3,DT*3))}
    // 先頭からおくれた量(0〜1)。おくれているほど、ブーストが早くたまり、風よけも長くとどく
    c.back=c.ghost?0:r4(lim((top-c.dist-15)/140,0,1));
-   const GR=GRND[c.cut?'rough':surf(dl,CI)][c.tr]||[1,1],grip=(9+.7*S.grip)*(ice?.70:1)*GR[0],mv=Math.min(1,c.v/18);
+   const SF=c.cut?'rough':surf(dl,CI),GR=GRND[SF][c.tr],IG=ice?ONICE[c.tr]:1,AB=c.ab,
+    // 近道の口の手前で、口の側へきっている間は、すべる地面や速い車でも、横への動きを前と同じだけ保つ
+    MO=!c.cut&&!fly&&dl>CUT[CI].r-70&&dl<CUT[CI].r+CUT[CI].J[CUT[CI].sj][0]&&c.sm*CUT[CI].sd>.2,grip=(9+.7*S.grip)*(MO?Math.max(1.12,IG*GR[0]*(1+.13*AB)):IG*GR[0]*(1+.13*AB)),mv=Math.min(1,c.v/18);
    // ドリフト: カーブの内側へ切りつづけると始まり、戻すとダッシュ
    if(!fly&&c.spin<=0){
     if(!c.dr&&!c.cut&&sharp&&c.sm*dir>.5&&c.v>22&&!c.off){c.dr=dir;c.dc=0;c.de=0}
-    if(c.dr){const keep=sharp&&dir===c.dr&&c.sm*c.dr>.28&&c.v>18&&!c.off;if(keep){c.de=0;c.dc=r4(c.dc+DT*(ice?1.5:1)*(.75+.35*Math.abs(c.sm)))}
+    if(c.dr){const keep=sharp&&dir===c.dr&&c.sm*c.dr>.28&&c.v>18&&!c.off;if(keep){c.de=0;c.dc=r4(c.dc+DT*(ice?1.5:DRIFT[SF])*(.75+.35*Math.abs(c.sm)))}
      else if((c.de=r4(c.de+DT))>.09||!sharp){const lv=c.dc>1.75?3:c.dc>1.05?2:c.dc>.5?1:0;if(lv&&!c.off){this.push(c,[0,1.18,1.26,1.36][lv],[0,.6,1,1.5][lv]);c.lv=lv;c.drifts++;this.style(c,'drift',.12*lv+.1)}c.dr=0;c.dc=0}}}
    else{c.dr=0;c.dc=0}
    let out=-(c.cut?cutK(dl,CI):k)*c.v*c.v*(.36-.022*S.grip)*(1+.04*c.m);out/=Math.sqrt(1+out*out/90);
    // 横の速さは、少しずつしか変わらない。ドリフトの始まりと終わり、着地、スピンのときに、急に横へ飛ばないように
-   const lat=(fly?c.sm*3:c.spin>0?c.sm*grip*.3+out*.5:c.dr?(c.sm*grip+out)*.72:c.sm*grip*mv+out),LA=(fly?16:ice?22:c.spin>0?34:72)*DT;c.lx=r4(c.lx+lim(lat-c.lx,-LA,LA));
+   const lat=(fly?c.sm*3:c.spin>0?c.sm*grip*.3+out*.5:c.dr?(c.sm*grip+out)*.72:c.sm*grip*mv+out),LA=(fly?16:ice?22:c.spin>0?34:MO?90:SLIDE[SF])*DT;c.lx=r4(c.lx+lim(lat-c.lx,-LA,LA));
    // 道に沿う補助なし: 車は、向いている方へまっすぐ進む。hd は、道の向きから見た車の向き(sin)。ハンドルで向きが変わり、道が曲がれば、その分だけ道からずれていく
    const F=c.fr&&!c.bot;if(F){if(!c.fz){c.fz=1;c.hd=r4(lim(c.lx/Math.max(12,c.v),-.7,.7))}
-    const kk=c.cut?cutK(dl,CI):k,EZ=c.fr>1&&!fly&&c.spin<=0,W=fly?.22:c.spin>0?.3:Math.min(((EZ?1.62:1.42)+.035*S.grip)*GR[0]*(ice?EZ?.86:.74:1)*(c.dr?1.2:1),c.v*.07),hc=Math.sqrt(1-c.hd*c.hd),
+    const kk=c.cut?cutK(dl,CI):k,EZ=c.fr>1&&!fly&&c.spin<=0,W=fly?.22:c.spin>0?.3:Math.min(((EZ?1.62:1.42)+.035*S.grip)*(EZ?.5+.5*GR[0]:GR[0])*(1+.10*AB)*(ice?EZ?.5+.5*IG:IG:1)*(c.dr?1.2:1),c.v*.07),hc=Math.sqrt(1-c.hd*c.hd),
      // かんたんな曲がり(mode 2)。カーブと同じ向きにきるか手をはなしている間は、曲がりの一部を車が受けもつ。逆へきったときと、近道の口の側のはしにいるときは、手つだわない。向きも、ハンドルをゆるめるほど早くまっすぐにもどる
      mo=!c.cut&&dl>CUT[CI].r-45&&dl<CUT[CI].r+75&&c.x*CUT[CI].sd>HF*.45,ks=kk<0?-1:1,A=EZ&&!mo?.55*(1-smooth((-c.sm*ks-.12)/.3)):0,
      w=(c.sm*(.45+.55*Math.abs(c.sm))*W*(EZ&&c.sm*c.hd<0?1.3:1)-(1-A)*kk*c.v*hc/(1-kk*(c.cut?c.x-CX:c.x)))*DT;
@@ -687,12 +707,13 @@ class Race{
    const on=c.boost>0,od=c.od>0;let cap=(33+1.5*S.top)*(on?c.mul:1);
    if(c.slip>0&&!on)cap*=1.06;
    // 坂と路面。上りは重く、下りは速い
-   const slope=lim((elev(c.dist+2,CI)-elev(c.dist-2,CI)+(c.cut&&!fly?cutY(c.dist+2,CI)-cutY(c.dist-2,CI):0))/4*(c.cut?cutG(c.dist,CI):1),-.25,.25);cap*=(1-slope*(.5+.1*c.m))*GR[1];c.wet=!fly&&(c.cut?!!CUT[CI].wet&&sc>CUT[CI].wet[0]&&sc<CUT[CI].wet[1]:c.x>shore(dl,t,CI));if(c.wet&&!od)cap*=c.cut?.94:.86;
+   const slope=lim((elev(c.dist+2,CI)-elev(c.dist-2,CI)+(c.cut&&!fly?cutY(c.dist+2,CI)-cutY(c.dist-2,CI):0))/4*(c.cut?cutG(c.dist,CI):1),-.25,.25);cap*=(1-slope*(.5+.1*c.m))*GR[1];c.wet=!fly&&(c.cut?!!CUT[CI].wet&&sc>CUT[CI].wet[0]&&sc<CUT[CI].wet[1]:c.x>shore(dl,t,CI));if(c.wet&&!od)cap*=c.cut?.94:INWET[c.tr];
    if(c.mud&&!od)cap*=.5+.035*S.stab;if(c.off&&!od)cap*=.5+.025*S.stab;
    if(sharp&&!c.cut)cap=Math.min(cap,(31+2.3*S.grip+(c.down?4:0)+(c.dr?5:0))*(on?1.14:1)*lim(.0115/Math.abs(k),.9,1.5)*(.55+.45*GR[0]));
+   cap*=1+.068*AB;
    if(c.cut)cap=Math.min(cap*CUT[CI].f,(CUT[CI].v||(on?66:57)));
    if(c.bot&&c.policy==='bot'){const l=LEVELS[c.cl];cap*=(.93+.06*c.skill)*l.pace*(lead>0?1-lim((c.dist-lead)/800,-l.chase,l.wait):1)}
-   const a=(6+1.3*S.accel)*(on?2.2:1)*(1-.07*c.m)*(c.cut?1.5:1);if(!fly)c.v=r4(c.v>cap?Math.max(cap,c.v-(c.mud||c.off?34:15*(1-.2*c.m))*DT):Math.min(c.v+Math.max(1,a-slope*9*(1+.3*c.m))*DT,cap));
+   const a=(6+1.3*S.accel)*(on?2.2:1)*(1-.07*c.m)*(c.cut?1.5:1)*(1+.30*AB);if(!fly)c.v=r4(c.v>cap?Math.max(cap,c.v-(c.mud||c.off?34:15*(1-.2*c.m))*DT):Math.min(c.v+Math.max(1,a-slope*9*(1+.3*c.m))*DT,cap));
    const fw=F?Math.sqrt(1-c.hd*c.hd):1;c.pd=c.dist;if(c.cut){const K=CUT[CI];c.dist=r4(c.dist-lapD(c.dist)+K.r+unS(K,cutS(c.dist,CI)+c.v*fw*DT/(1-cutK(c.dist,CI)*(c.x-CX))))}else c.dist=r4(c.dist+c.v*fw*DT/(1-k*c.x));
    if(c.fin===null&&c.dist>=this.total){c.fin=r4((t-1+(this.total-c.pd)/(c.dist-c.pd))*DT);c.bot=true}
    // ジャンプと技
@@ -861,7 +882,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.resAt=now;if(this.mode!=='private')this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,CPUN,LEVELS,level,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,TERR,TKEY,TRAIT,trait,TSHARE,fitN,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,CPUN,LEVELS,level,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -1163,7 +1184,7 @@ function draftState(old){const r=G0.room;
   Object.assign(D,{machine:{},hand:[],sel:null,prev:null,shownT:null,lastSec:null,pkey:'',key:'',soft:'',busy:false,sent:false});show('draft',1)}
  const key=r.round+r.step;if(D.key!==key){D.key=key;drawHead()}drawPlayers(old&&old.phase==='draft'?old:null)}
 function drawHead(){const r=G0.room;
- $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,81.5,'',26,WH,'middle',{D:1,id:'dSec'})}</g>`);
+ $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${terrOf(r.course)}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${terrOf(r.course)}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,81.5,'',26,WH,'middle',{D:1,id:'dSec'})}</g>`);
  const Q=90+EX*.5,x0=195-1.5*Q;let s=R(x0,128,3*Q,4,2,DK)+R(x0,128,Q*(r.round-1),4,2,TE);
  SLOTN.forEach((n,i)=>{const x=x0+Q*i,k=i+1;if(k<r.round)s+=R(x-13,117,26,26,0,'#E9EBED')+icon('チェック',x-10,120,.32,INK,INK);
   else if(k===r.round)s+=R(x-17,113,34,34,0,OR)+T(x,137.5,k,20,INK,'middle',{D:1});else s+=R(x-13,117,26,26,0,'#17191C',st('#565B62',1.2))+T(x,136,k,15,NL,'middle',{D:1});
@@ -1190,17 +1211,27 @@ function drawSlots(pop){const r=G0.room.round,m=D.machine;$('#dSlot').innerHTML=
  if(pop)$(`[data-slot="${r-1}"]`)?.animate([{transform:'none'},{transform:'scale(1.15)'},{transform:'none'}],200)}
 const cardIn=(()=>{let d='';for(let i=0;i<10;i++)d+=`M${-40+26*i} 160 L${40+26*i} 0`;return d})();
 // カードにはレアを出さない。長所と短所、くせだけを見せて、コースに合うかを考えてもらう
+/* 地形との相性。印は ◎ ぴったり ○ 合う － ふつう △ 苦手。色だけにたよらず、形でもわかるようにする */
+const FITM=[['△','#FF9B90'],['－','#B4B8BD'],['○',PL],['◎',YE]],TIREA={n:'ぬれた道・石・雪',o:'土と砂',s:'かわいた舗装'},TN=k=>Logic.TERR[k][0];
+const goodAt=id=>/^tire/.test(id)?TIREA[id[5]]:Logic.trait(id)?TN(Logic.trait(id)[0]):'';
+// 得意な地形と、今のコースとの相性を、1つの札で出す
+const fitTag=(id,ci,x,y,w,h=16)=>{const s=goodAt(id),[m,f]=FITM[Logic.fitN(id,ci)];return s?R(x,y,w,h,h/2,'#0B0D0F',`fill-opacity=".78" ${st(f,1,.75)}`)+T(x+8,y+h/2+3.9,s,10.5,'#E4E7EA','start',{w:800,e:sq(s,10.5,w-28)})+T(x+w-7,y+h/2+4.6,m,12.5,f,'end'):''};
+// 得意2つと、苦手1つ
+const traitRow=(id,x,y,w)=>{const t=Logic.trait(id);if(!t)return'';const c=(w-12)/3;return t.map((k,i)=>{const X=x+(c+6)*i,f=i===2?'#FF9B90':i?PL:YE,s=TN(k);return R(X,y,c,26,8,DK,`fill-opacity=".7" ${st(f,1,.55)}`)+T(X+8,y+17,i===2?'苦手':'得意',10.4,f,'start',{w:800})+T(X+c-8,y+17.4,s,11.5,WH,'end',{e:sq(s,11.5,c-46)})}).join('')};
+// そのコースらしい地形を、多い順に3つまで。ほかのコースより多い物を先にする
+const TAVG=Logic.TKEY.map(k=>Logic.TSHARE.reduce((a,o)=>a+o[k],0)/Logic.TSHARE.length);
+const terrOf=(ci,n=3)=>{const S=Logic.TSHARE[ci];return Logic.TKEY.map((k,i)=>[k,S[k]*(.5+.5*Math.min(4,S[k]/TAVG[i]))]).filter(([k])=>S[k]>.12).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>TN(k)).join('、')};
 const SHORT={top:'最高',accel:'加速',grip:'曲がり',stab:'安定'};
 function cardSvg(c){const p=Logic.BY[c.partId],e=Logic.effect(c),nm=p.name,q=Logic.QUIRK[c.q|0][0],qw=tw(q,10)+14,l=Logic.STATS.filter(k=>e[k]);
  const cell=(k,i,n)=>{const v=e[k],bad=!p.base&&v<0,x=n===1?30:5.5+50*(i%2),y=104+24*(i>>1)+(n<3?12:0);return R(x,y,49,22,4,'#0B0D0F','opacity=".62"')+T(x+4,y+15,SHORT[k],10.5,'#D3D6DA','start',{w:800,e:sq(SHORT[k],10.5,23)})+T(x+46,y+16.4,(p.base||v<0?'':'+')+v,15,p.base?WH:bad?'#FF9B90':PL,'end')};
  return`<g class="card" data-act="card:${c.uid}"><g class="glow">`+R(-5,-5,120,170,21,'none',st('#111315',3))+'</g>'+R(2,6,106,156,18,'#000','opacity=".4" filter="url(#b4)"')+R(0,0,110,160,18,'url(#cfr)',st('#0B0D0F',1))+R(4,4,102,152,15,'url(#cfi)')
  +`<g clip-path="url(#cardC)"><path d="${cardIn}" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".04"/>`+E(55,50,52,34,WH,'opacity=".1" filter="url(#b10)"')+'</g>'+fit(partKey(c),18,12,74)
- +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,98,nm,13.5,WH,'middle',{e:sq(nm,13.5,98)})+l.map((k,i)=>cell(k,i,l.length)).join('')
+ +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,98,nm,13.5,WH,'middle',{e:sq(nm,13.5,98)})+l.map((k,i)=>cell(k,i,l.length)).join('')+(G0.room&&p.slot==='body'?fitTag(c.partId,G0.room.course,6,65,98,15):G0.room&&p.slot==='tire'?fitTag(c.partId,G0.room.course,6,65,98,15):'')
  +'<g class="glow">'+R(-3,-3,116,166,20,'none',st(OR,4))+R(25,152,60,22,0,OR)+T(55,167.5,'選択中',11.5,INK,'middle')+'</g></g>'}
 // 回しフェーズのカードは、仕様座標の「このままでOK」ボタン(y=634)に重ならないよう 0.84 倍で置く
 const cardPos=i=>G0.room.step==='pick'?[16+122*i+(i-1)*EX*.5,492,1]:LS?[[77,199][i],492,1]:[[74,206][i]+8.8+(i*2-1)*EX*.3,492,.84];
 // はじめの2レースだけ、いま何をする場面かを車の上に出す
-const DTIP={p1:['4つのパーツを順番に選んで、1台を作ります','数字が大きいほど、その走りが得意です'],s1:['となりの人が選ばなかったパーツです','今より良ければ交換、そのままでも進めます'],p2:['上の帯はコースの形。赤い所がカーブです','カーブが多いコースでは「曲がり」が効きます'],s2:['カードを押すと、交換したときの変わり方が','左の表に出ます'],p3:['ゴール予想タイムが短いほど、速い車です','選ぶたびに変わるので、くらべてみましょう'],p4:['これが最後の1つです','決めると、すぐにレースが始まります']};
+const DTIP={p1:['4つのパーツを順番に選んで、1台を作ります','車ごとに得意な地形があります。◎ ならぴったりです'],s1:['となりの人が選ばなかったパーツです','今より良ければ交換、そのままでも進めます'],p2:['タイヤは、地面に合う物をえらぶのがコツです','◎ はぴったり、△ は苦手のしるしです'],s2:['カードを押すと、交換したときの変わり方が','左の表に出ます'],p3:['ゴール予想タイムが短いほど、速い車です','選ぶたびに変わるので、くらべてみましょう'],p4:['これが最後の1つです','決めると、すぐにレースが始まります']};
 function drawTip(){const r=G0.room,t=LS&&P.stat.races<2&&DTIP[(r.step==='pick'?'p':'s')+r.round],e=$('#dTip');if(!e)return;if(!t){e.innerHTML='';return}const w=Math.min(268,RX-358*dq()-(dT()?14:180)-LX);e.innerHTML=G(LX+4,72,1,R(0,0,w,48,0,DK,'fill-opacity=".84"')+R(0,0,3,48,0,YE)+t.map((s,i)=>T(13,20+18*i,s,12,i?'#D3D6DA':WH,'start',{w:800,e:sq(s,12,w-22)})).join(''));e.animate([{opacity:0},{opacity:1}],240)}
 function draftHand(m){if(cur!=='draft')return;Object.assign(D,{hand:m.hand,machine:m.machine,sel:null,busy:false,sent:G0.room.seats.find(s=>s.seat===G0.you).status==='done',lastSec:null});const pick=G0.room.step==='pick',box=$('#dCards');
  if(pick)D.prev=Logic.predict(D.machine,G0.room.course);drawPanel();drawSlots();drawTip();$('#dFly').innerHTML='';
@@ -1377,6 +1408,11 @@ function tips(me,tv,pn){if(Rc.watch||P.stat.races>3||me.fin!==null){if(Rc.tip)se
 const Feel={new:()=>({p:[0,0,0,0],v:[0,0,0,0]}),K:[420,520,130,300],D:[13,14,13,12],M:[.7,.75,2.4,.10],
  hit(x,y,z,r=0){const f=Rc.feel||(Rc.feel=this.new());[x,y,z,r].forEach((q,i)=>f.v[i]+=q)},
  step(dt){const f=Rc.feel||(Rc.feel=this.new());for(let n=Math.max(1,Math.ceil(dt/.008)),e=dt/n,i=0;i<n;i++)for(let k=0;k<4;k++){f.v[k]+=(-this.K[k]*f.p[k]-this.D[k]*f.v[k])*e;f.p[k]=cl(f.p[k]+f.v[k]*e,-this.M[k],this.M[k])}return f.p}};
+// 地面が変わった手ごたえと、特技がはたらき始めた合図
+const abKey=c=>c.tq&&c.tk?c.tq[c.tk-1]:'';
+function terrFeel(me,r,L,now){const g=me.cut?'rough':me.air>0?L.gr:Logic.surf(me.dist,r.course),q=cl(me.v/45,.2,1);
+ if(g!==L.gr){if(L.gr&&now-(L.gt0||-99)>12&&me.v>10){const hard=g==='stone'||L.gr==='stone';Snd.play(g==='wet'?'sheet':'step',{g:(hard?.8:.6)*q,r:{stone:1.25,snow:.8,sand:.75}[g]||1});Feel.hit(0,(hard?-2.6:-1.7)*q,g==='road'||g==='wet'?.6:-1.4*q);if(g==='wet'&&me.v>24)Rc.lens=Math.max(Rc.lens||0,.30);L.gt0=now}L.gr=g}
+ const a=me.ab>.3?1:me.ab<-.3?-1:0;if(a!==L.ab){if(a>0&&now-(L.abT||-99)>75){Snd.play('bite',{g:.55+.3*q});Feel.hit(0,-.5,3.2);L.abT=now}L.ab=a}}
 // 自分の車に起きたことを見つけて、音と文字を出す
 function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=k=>{const t=me.e[k];if(t>0&&now-t<9&&L[k]!==t){L[k]=t;return true}return false};
  const cb=me.combo>1?me.combo+' コンボ':'';
@@ -1388,7 +1424,8 @@ function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=
  if(hit('slip')){pop('スリップストリーム',cb,WH);Snd.play('pad');Rc.kick=.6}
  if(!!me.cut!==!!L.cut){L.cut=me.cut}
  if(!!me.wet!==!!L.wet){L.wet=me.wet;if(me.wet&&me.v>12&&!(L.wt>now-20)){L.wt=now;Snd.play('splash',{g:cl(me.v/50,.4,1)});Rc.lens=1;Feel.hit(0,-2.2,-3)}}
- if(me.wet&&me.v>12)Rc.lens=Math.max(Rc.lens||0,.55)
+ if(me.wet&&me.v>12)Rc.lens=Math.max(Rc.lens||0,.55);else if(L.gr==='wet'&&me.v>22&&me.air<=0&&r.cars.some(o=>o!==me&&!o.ghost&&o.dist-me.dist>3&&o.dist-me.dist<20&&Math.abs(o.x-me.x)<2.4))Rc.lens=Math.max(Rc.lens||0,.42)
+ terrFeel(me,r,L,now);
  if(hit('jump')){Snd.play('jump');Feel.hit(0,-1.6,1.5);vib(15)}
  if(hit('trick')){Rc.trickDir=Rc.st<0?-1:1;Snd.play('trick')}
  if(hit('land')){const q=cl(me.imp/9,.2,1);Rc.shake=Math.max(Rc.shake,.5*q);Feel.hit(0,-9.5*q,-3*q,.3*q*(Rc.st<0?1:-1));Snd.play('land',{g:.35+.65*q,r:1.14-.2*q,lp:1400+6000*q*q});vib(35)}
@@ -1399,6 +1436,7 @@ function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=
  if(hit('hit')){{const q=cl(me.v/45,.45,1);Snd.play('smash',{g:.5+.5*q,r:1.15-.2*q,lp:2500+9000*q})}Snd.play('skid');Rc.shake=.8;Rc.flash=.15;Feel.hit((me.x>0?-1:1)*4,3,-20,me.x>0?-1:1);vib([70,30,70])}
  if(hit('bump')){const q=cl(me.v/55,.25,1),e=(me.cut?me.x-Logic.CX:me.x)>0?1:-1;Snd.play('bump',{g:.3+.7*q,pan:e*.5,lp:2200+7000*q});Rc.shake=Math.max(Rc.shake,.2*q);Feel.hit(-e*5*q,.8*q,-2.5*q,e*.5*q);vib(12)}
  if(r.laps>1&&me.dist>=(r.laps-1)*LAP&&!Rc.bannerAt){Rc.bannerAt=pn;pop('ファイナルラップ','',YE,1);Snd.play('decide')}}
+const RAIN={28:1};
 function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time/1000,myD=pos[Rc.you],V=Rc.view[Rc.you],CN=r.course,LK=R3.LOOK[CN],AR=LK.air;
  const Q_=calm(),top=S.camera==='top',sp=cl(me.v/58,0,1.2),on=me.boost>0,gp=on?1:0;Rc.kick=Math.max(0,(Rc.kick||0)-dt*1.5);Rc.shake=Math.max(0,Rc.shake-dt*2.2);Rc.flash=Math.max(0,(Rc.flash||0)-dt*1.6);Rc.spd=ease(Rc.spd||0,sp,5,dt);Rc.bst=ease(Rc.bst||0,gp,on?9:3.5,dt);
  // 車の姿勢
@@ -1417,9 +1455,12 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
   let yaw=v.yaw+v.cy+v.hd;if(c.trick){const e=Logic.smooth(cl((r.tick-1+f-c.e.trick)*Logic.DT/c.tt,0,1)),di=c.seat===Rc.you?(Rc.trickDir||1):(c.seat&1?1:-1);if(Logic.mix(c.e.trick,c.seat)&1)rl=e*Math.PI*2*di;else yaw+=e*Math.PI*2*di}
   if(c.spin>0)yaw+=(1-Logic.smooth(1-c.spin/.7))*Math.PI*2*(c.seat&1?1:-1);
   const gr=c.cut?'rough':Logic.surf(d,CN),jit=fly?0:run*(c.off||c.mud||c.cut?.045:gr==='dirt'?.024:.010);v.sus+=Math.sin(time*.047+v.ph)*jit*.6;const al=v.ghost?.42:1;
-  const k={d,u:v.u,bh,h:t0>0&&!c.stop?h:Math.max(Math.min(0,bh),h),yaw,sus:v.sus,bp:v.dive+v.pitch,bl:v.lean-(c.dr?c.dr*.045:0),pitch:v.tilt+pt,roll:rl+v.roll+Math.sin(time*.031+v.ph*3)*jit*.5,body:v.parts.body.partId,tire:v.parts.tire.partId,wing:v.parts.wing.partId,color:v.color,spin:v.spin,steer:v.steer,al,br:c.off||c.spin>0||c.dr?1:0,c,v};cars.push(k);
+  // 車体のよごれ。土や雪の上で少しずつつき、ぬれた道で洗われる
+  if(dt>0&&!v.ghost){const M=v.mu||(v.mu=[...LK.dust.map(q=>q*.62),0]),g=dt*run,to=(q,a,x)=>{for(let i=0;i<3;i++)M[i]+=(q[i]-M[i])*Math.min(1,a*g*3);M[3]=cl(M[3]+a*g*(x>M[3]?1:0),0,x>M[3]?x:1)};
+   if(fly);else if(c.wet)M[3]=Math.max(0,M[3]-g*.5);else if(gr==='wet')M[3]=Math.max(0,M[3]-g*.10);else if(c.mud)to(LK.mudc,.55,1);else if(gr==='snow'||CN===3&&c.cut)to([.84,.88,.94],.08,.8);else if(gr==='dirt'||gr==='sand'||c.off&&gr!=='stone'||gr==='rough'&&!Logic.CUT[CN].v)to(LK.dust.map(q=>q*.62),c.dr?.14:.075,.95);else M[3]=Math.max(0,M[3]-g*.004)}
+  const k={d,u:v.u,bh,h:t0>0&&!c.stop?h:Math.max(Math.min(0,bh),h),yaw,sus:v.sus,bp:v.dive+v.pitch,bl:v.lean-(c.dr?c.dr*.045:0),pitch:v.tilt+pt,roll:rl+v.roll+Math.sin(time*.031+v.ph*3)*jit*.5,body:v.parts.body.partId,tire:v.parts.tire.partId,wing:v.parts.wing.partId,color:v.color,spin:v.spin,steer:v.steer,al,br:c.off||c.spin>0||c.dr?1:0,c,v,mu:v.mu};cars.push(k);
   // すべった跡。煙、火花、炎は fx.js
-  if(d>myD-14&&d<myD+90&&!v.ghost){const cy=Math.cos(yaw),sy=Math.sin(yaw);for(const s of[-1,1]){const du=s*.84*cy-1.25*sy,dd=-s*.84*sy-1.25*cy;if(c.air<=0&&c.v>=4&&(c.dr||c.spin>0)){const tr=v.trail[s+1]||(v.trail[s+1]=[d+dd,v.u+du]);if(Math.hypot(d+dd-tr[0],v.u+du-tr[1])>.9){if(!c.cut)Rc.skids.push([[tr[0],tr[1],.0],[d+dd,v.u+du,0]].map(q=>[q[0],q[1],.42]));if(Rc.skids.length>150)Rc.skids.shift();v.trail[s+1]=[d+dd,v.u+du]}}else v.trail[s+1]=null}}
+  if(d>myD-14&&d<myD+90&&!v.ghost){const cy=Math.cos(yaw),sy=Math.sin(yaw);for(const s of[-1,1]){const du=s*.84*cy-1.25*sy,dd=-s*.84*sy-1.25*cy;const soft=c.cut||c.dr||c.spin>0?0:{dirt:.15,sand:.2,snow:.17,wet:.10}[gr]||0;if(c.air<=0&&c.v>=4&&(c.dr||c.spin>0||soft&&R3.lv>0)){const tr=v.trail[s+1]||(v.trail[s+1]=[d+dd,v.u+du]);if(Math.hypot(d+dd-tr[0],v.u+du-tr[1])>(soft?1.7:.9)){if(!c.cut&&Math.abs(d+dd-tr[0])<9)Rc.skids.push([[tr[0],tr[1]],[d+dd,v.u+du]].map(q=>[q[0],q[1],soft||.42]));if(Rc.skids.length>(R3.lv>0?320:150))Rc.skids.shift();v.trail[s+1]=[d+dd,v.u+du]}}else v.trail[s+1]=null}}
   Fx.car(k,dt,r,myD,LK,c.seat===Rc.you,gr)}
  // 拾ったナットは、車へ飛びこんで消える
  const near=(d,x)=>{const b=Math.floor(d/LAP);for(const k of cars)if(!k.al||k.al===1){if(Math.abs(k.u-x)<1.95&&k.d>d-1.2&&k.d<d+14)return true}return d<myD-1};
@@ -1443,14 +1484,16 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
   if(me.fz&&!me.bot){const q=R3.at(myD,V.u).slice(),H=q[3]+V.hd;let e=H-(C0.hy??H);e=Math.atan2(Math.sin(e),Math.cos(e));C0.hy=H-e*Math.exp(-7.5*dt);const a=C0.hy,s=Math.sin(a),c=Math.cos(a),o=me.cut?CX:0,uc=V.u-o-Math.sin(a-q[3])*bk,lm=(me.cut?Logic.CUT[CN].w+1.4:Logic.wall(myD,CN)+2),ov=glide(C0,'ov',uc>lm?uc-lm:uc<-lm?uc+lm:0,.16,dt);
    C0.fr=ease(C0.fr??0,1,4,dt);const P2=[q[0]-s*bk-Math.cos(q[3])*ov,R3.at(myD-bk,o)[1]+ch,q[2]-c*bk+Math.sin(q[3])*ov],L2=[q[0]+s*LF,R3.at(myD+LF,o)[1]+1.15+air*.35+C0.b,q[2]+c*LF];for(const j of[0,1,2]){p[j]=mix2(p[j],P2[j],C0.fr);l[j]=mix2(l[j],L2[j],C0.fr)}}else{C0.fr=0;C0.hy=undefined}}
  p[1]+=n1*sk+FP[1];l[1]+=n2*sk*.6+FP[1]*.45;{const dx=l[0]-p[0],dz=l[2]-p[2],q=1/Math.max(1,Math.hypot(dx,dz)),ox=n2*sk+FP[0];p[0]+=dz*q*ox;p[2]-=dx*q*ox}
- const fov=63+(Rc.spd*Rc.spd*15+Rc.bst*12+Rc.kick*5)*Q_.fv,roll=(C0.dy*.022+C0.c*.030+C0.lg*.0022)*Q_.ro+n2*sk*.05+FP[3];Rc.cv=[fov,roll,...p,...l];Rc.lens=Math.max(0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
+ const fov=63+(Rc.spd*Rc.spd*15+Rc.bst*12+Rc.kick*5)*Q_.fv,roll=(C0.dy*.022+C0.c*.030+C0.lg*.0022)*Q_.ro+n2*sk*.05+FP[3];Rc.cv=[fov,roll,...p,...l];Rc.lens=Math.max(RAIN[CN]&&IN<.5?.16:0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
  while(Rc.skids.length&&Rc.skids[0][0][0]<myD-16)Rc.skids.shift();
  R3.size(390+2*OX,VH+ST,Rq);
  const G=GIM.list(CN,t,myD,r);
  R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.45)*.14+Rc.bst*.09+Rc.kick*.04,0,.21)*Q_.bl*(intro<1||ft?0:1),flash:0,ex:1+.62*IN+Rc.flash*.7*Q_.fl,wet:Rc.lens,car:Rc.car,center:[195,VH*.37],
   parts:(bill,quad,at,puff)=>{const F=cl(me.v,0,70);
+   // 雨。車が速いほど、ななめに長く見える
+   if(RAIN[CN]&&IN<.5){const n=R3.lv<1?46:120;for(let i=0;i<n;i++){const L=34,b=(i*37.31)%L,d=myD-7+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=V.u*.7+((i*7.77+cyc*5.3)%26)-13,h0=((i*3.13+cyc*1.7-ts*13)%8+8)%8,l=.34+F*.004,a=at(d,u,h0).slice(),e=at(d+F*.011,u,h0+l),z=.008+.0015*Math.max(0,d-myD),x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1],e[2]-zz,e[0]+x,e[1],e[2]+zz],'dot',[.78,.84,.92],.52*(1-IN))}}
    // 風に流れる、雪や花びらや砂。速いほど長く伸びる
-   for(let i=0;i<46;i++){const L=62,b=(i*37.31)%L,d=myD-4+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=((i*7.77+cyc*5.3)%24)-12+(me.cut?Logic.CX:0),h=.4+((i*3.13+cyc*1.7)%6),z=AR[1]*(d<myD+4?.5:1),sl=Math.max(z,F*.016*(1+Rc.bst)),a=at(d,u,h+Math.sin(ts*2+i)*AR[3]).slice(),e=at(d+sl,u,h);const x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1]+z*1.2,e[2]-zz,e[0]+x,e[1]+z*1.2,e[2]+zz],'dot',AR[0],cl(F/40,.25,1)*AR[2])}
+   if(!RAIN[CN])for(let i=0;i<46;i++){const L=62,b=(i*37.31)%L,d=myD-4+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=((i*7.77+cyc*5.3)%24)-12+(me.cut?Logic.CX:0),h=.4+((i*3.13+cyc*1.7)%6),z=AR[1]*(d<myD+4?.5:1),sl=Math.max(z,F*.016*(1+Rc.bst)),a=at(d,u,h+Math.sin(ts*2+i)*AR[3]).slice(),e=at(d+sl,u,h);const x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1]+z*1.2,e[2]-zz,e[0]+x,e[1]+z*1.2,e[2]+zz],'dot',AR[0],cl(F/40,.25,1)*AR[2])}
    GIM.parts((x,y,z,w,h,n,c,a,b,q)=>n==='puff'&&a>0?puff(x,y,z,(w+h)*.32,c,a,.35,q,q):bill(x,y,z,w,h,n,c,a,b,q),quad,at,CN,t,myD,ts,r);return Fx.draw(bill,quad,at,puff,dt,F,Rc.bst,myD,V.u,ts)}});
  {const q=R3.at(K.d,K.u,K.h+.5).slice(),n=R3.proj([q[0],q[1]+.2,q[2]]);Rc.car=n&&[n[0],n[1],n[2]]}over(cars,me,dt,tv,time,myD,intro,ft)}
 const mix2=(a,b,t)=>a+(b-a)*t;

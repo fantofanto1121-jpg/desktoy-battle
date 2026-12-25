@@ -59,6 +59,10 @@ const LOOP={
  gravel(){const a=fil(noise(2.25),'bp',620,.5);env(a,t=>.6+.4*Math.sin(t*41)*Math.sin(t*17.3));grains(a,520,t=>ring(a,t,[[1100+RN()*3200,.0014+RN()*.004,.5+RN()]],.7+RN()*.9));grains(a,60,t=>ring(a,t,[[170+RN()*260,.012,1]],.7));return rms(loopy(a),.2)},
  snow(){const a=fil(noise(2.25),'lp',900,.6),b=fil(noise(2.25),'bp',2500,1.2);env(b,t=>Math.max(0,Math.sin(t*83)*Math.sin(t*29.7))**2);mix(a,b,.8);grains(a,140,t=>ring(a,t,[[420+RN()*500,.006,1]],.35));return rms(loopy(a),.18)},
  stone(){const a=fil(noise(2.25),'lp',1100,.6);for(let i=0;i<52;i++)ring(a,i*.0431+RN()*.004,[[118+RN()*40,.014,1.3],[640+RN()*300,.004,.6]],1);return rms(loopy(a),.2)},
+ // 砂: 細かいつぶが、いっせいにこすれる。やわらかい
+ sand(){const a=fil(noise(2.25),'bp',1500,.45);mix(a,fil(noise(2.25),'lp',420,.7),.9);env(a,t=>.78+.22*Math.sin(t*33)*Math.sin(t*12.7));grains(a,240,t=>ring(a,t,[[2600+RN()*2600,.001+RN()*.002,.35]],.6));return rms(loopy(a),.18)},
+ // 深いみぞのタイヤが、かたい道をたたくうなり
+ knob(){const n=2.2,a=A(n);for(let i=0;i<a.length;i++){const t=i/SR;a[i]=(Math.sin(TAU*150*t)+.55*Math.sin(TAU*300*t+.6)+.28*Math.sin(TAU*450*t))*(.7+.3*Math.sin(TAU*10*t))}mix(a,fil(noise(n),'bp',300,1.4),.8);return rms(loopy(a,.2),.15)},
  ice(){const a=fil(noise(2.25),'bp',4200,1.2);mix(a,fil(noise(2.25),'bp',1500,3),.7);mix(a,fil(noise(2.25),'lp',300,.7),.5);return rms(loopy(a),.14)},
  wet(){const a=fil(noise(2.25),'hp',1700,.6);env(a,t=>.75+.25*Math.sin(t*23.1));mix(a,fil(noise(2.25),'lp',500,.7),.7);grains(a,190,t=>{const f=700+RN()*2200;ring(a,t,[[f,.006,.6]],.6)});return rms(loopy(a),.2)},
  wind(){const a=fil(noise(3.4),'bp',480,.45);env(a,t=>.72+.28*Math.sin(t*3.7)*Math.sin(t*2.3+1));mix(a,fil(noise(3.4),'bp',1900,.8),.22);return rms(loopy(a,.4),.2)},
@@ -75,9 +79,11 @@ const AMB={
  field(){const a=fil(noise(7),'bp',1100,.4);env(a,()=>.10);const c=fil(noise(7),'bp',4700,5);env(c,t=>(.55+.45*Math.sin(t*TAU*21))*(.5+.5*Math.sin(t*.9)));mix(a,c,.9);return rms(loopy(a,.7),.045)},
  night(){const a=A(7);for(const[f,r,p]of[[4300,2.3,0],[3850,1.7,.5],[4750,2.9,.2]])for(let t=p;t<6.6;t+=1/r)for(let i=0;i<4;i++)chirp(a,t+i*.032,f,f,.024,.18);mix(a,fil(noise(7),'lp',500,.6),.10);return rms(loopy(a,.4),.04)},
  city(){const a=fil(noise(7),'lp',260,.6);mix(a,fil(noise(7),'bp',800,.5),.18);for(let k=0;k<2;k++)ring(a,1.5+k*3.1,[[392,.16,.10],[494,.16,.09]]);return rms(loopy(a,.7),.08)},
+ // 雨。屋根や道をたたくつぶと、遠くのざわめき
+ rain(){const a=fil(noise(7),'hp',2600,.5);mix(a,fil(noise(7),'bp',900,.5),.5);env(a,t=>.85+.15*Math.sin(t*.9)*Math.sin(t*2.1));grains(a,900,t=>ring(a,t,[[1200+RN()*3800,.0016+RN()*.003,.8]],.5+RN()));mix(a,fil(noise(7),'lp',240,.6),.5);return rms(loopy(a,.7),.085)},
  lava(){const a=fil(noise(7),'lp',130,.8);env(a,t=>.6+.4*Math.sin(t*1.7)*Math.sin(t*.6));for(let k=0;k<26;k++){const t=RN()*6.6;ring(a,t,[[70+RN()*70,.05,.30],[180+RN()*160,.02,.12]])}mix(a,fil(noise(7),'bp',2300,.6),.03);return rms(loopy(a,.7),.09)},
  jungle(){const a=fil(noise(7),'bp',5200,3);env(a,t=>.10*(.6+.4*Math.sin(t*TAU*13)));for(let k=0;k<9;k++){const t=RN()*6.2,f=900+RN()*2400;for(let i=0;i<3;i++)chirp(a,t+i*.16,f,f*1.35,.12,.08+RN()*.08)}return rms(loopy(a,.6),.05)}};
-const AM=['birds','sea','wind','wind','birds','field','birds','sea','city','lava','jungle','night','sea','field','birds','sea','wind','field','birds','night','wind','wind','birds','birds','field','jungle','wind','birds','city','city','wind','birds'];
+const AM=['birds','sea','wind','wind','birds','field','birds','sea','city','lava','jungle','night','sea','field','birds','sea','wind','field','birds','night','wind','wind','birds','birds','field','jungle','wind','birds','rain','city','wind','birds'];
 const loopB=k=>buf['~'+k]||(buf['~'+k]=toB((LOOP[k]||AMB[k])()));
 /* ---------- 一度だけの音 ---------- */
 const METAL=[[318,.10,1],[517,.08,.8],[866,.07,.7],[1290,.05,.6],[2210,.035,.4],[3470,.025,.3]];
@@ -100,6 +106,15 @@ const ONE={
  turbo(k){const a=A(.45+.2*k);for(let i=0;i<k+1;i++){const t=i*.055+RN()*.012;ring(a,t,[[88,.03,1.6],[230,.018,1.1],[610,.008,.7]]);mix(a,env(fil(noise(.12),'lp',2600),x=>Math.exp(-x/.014)),1.6,t)}mix(a,env(fil(noise(.4+.2*k),'lp',800+150*k),t=>(1-Math.exp(-t/.02))*Math.exp(-t/(.07+.06*k))),1.5+.3*k,.02);for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]*1.4);return peak(a,.5+.1*k)},
  turbo1:()=>ONE.turbo(1),turbo2:()=>ONE.turbo(2),turbo3:()=>ONE.turbo(3),
  splash(){const a=env(fil(noise(1.5),'lp',1700,.6),t=>(1-Math.exp(-t/.008))*Math.exp(-t/.17));mix(a,env(fil(noise(1.5),'hp',2400),t=>(1-Math.exp(-t/.05))*Math.exp(-t/.34)),.55);ring(a,0,[[70,.06,1.4]]);for(let i=0;i<70;i++){const t=.12+RN()*1.1,f=500+RN()*1700;chirp(a,t*.98,f,f*1.7,.018+RN()*.02,.10*(1.3-t))}return peak(a,.75)},
+ // 水の幕へ入る
+ sheet(){const a=env(fil(noise(.9),'hp',1300,.5),t=>(1-Math.exp(-t/.03))*Math.exp(-t/.22));mix(a,env(fil(noise(.9),'lp',600),t=>(1-Math.exp(-t/.01))*Math.exp(-t/.10)),1.1);for(let i=0;i<26;i++){const t=.06+RN()*.6,f=600+RN()*1600;chirp(a,t,f,f*1.5,.016,.07)}return peak(a,.5)},
+ // 地面が変わる段。前とうしろのタイヤが、続けて越える
+ step(){const a=A(.42);for(const[t,g]of[[0,1],[.055,.8]]){ring(a,t,[[62,.035,1.8],[118,.022,1],[330,.010,.5]],g);mix(a,env(fil(noise(.2),'lp',900),x=>Math.exp(-x/.018)),1.3*g,t)}ring(a,.07,[[900,.012,.2],[1700,.008,.15]]);return peak(a,.55)},
+ // 地面をとらえた手ごたえ: 低い押しと、太くなる吸気
+ bite(){const a=A(.8);let p=0;for(let i=0;i<.5*SR;i++){const t=i/SR;p+=TAU*(58+46*Math.min(1,t/.16))/SR;a[i]+=(Math.sin(p)+.4*Math.sin(2*p))*(1-Math.exp(-t/.02))*Math.exp(-t/.13)*1.3}mix(a,env(fil(noise(.8),'bp',760,.8),t=>(1-Math.exp(-t/.05))*Math.exp(-t/.15)),1.5);mix(a,env(fil(noise(.8),'bp',2100,1),t=>(1-Math.exp(-t/.08))*Math.exp(-t/.10)),.5);for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i]*1.3);return peak(a,.5)},
+ // 小石が、床下に当たる
+ ping(k=0){const a=A(.12),f=[1450,2100,980][k];ring(a,0,[[f,.012,.8],[f*2.3,.006,.4],[260,.016,.9]]);if(k)ring(a,.028,[[f*1.2,.008,.4]]);return peak(a,.30)},
+ ping0:()=>ONE.ping(0),ping1:()=>ONE.ping(1),ping2:()=>ONE.ping(2),
  whoosh(){const n=.62,a=noise(n);let lp=0,l2=0;for(let i=0;i<a.length;i++){const t=i/SR,k=(t-.24)/.10,f=420+1700/(1+Math.exp((t-.25)*26)),c=1-Math.exp(-TAU*f/SR);lp+=(a[i]-lp)*c;l2+=(lp-l2)*c;a[i]=(lp-l2*.6)*Math.exp(-k*k*(t<.24?.8:.35))}return peak(a,.6)},
  near:()=>ONE.whoosh(),
  jump(){const a=env(fil(noise(.55),'bp',700,.6),t=>Math.exp(-(((t-.14)/.12)**2)));ring(a,.0,[[74,.05,1.4],[168,.03,.7]]);ring(a,.05,[[410,.02,.3],[930,.014,.2]]);return peak(a,.5)},
@@ -161,7 +176,7 @@ init(){if(!X){const C=window.AudioContext||window.webkitAudioContext;if(!C)retur
   const n=Math.round(X.sampleRate*1.1),ir=X.createBuffer(2,n,X.sampleRate);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let l=0;for(let i=0;i<n;i++){const t=i/X.sampleRate;l+=(rnd()-l)*(.55*Math.exp(-t*2.2)+.08);d[i]=l*Math.exp(-t/.26)*(t<.012?.2:1)}for(const[t,g]of[[.013,.8],[.021,-.6],[.034,.5],[.047,-.4]])d[Math.round((t+q*.0017)*X.sampleRate)]+=g}rev=X.createConvolver();rev.buffer=ir;revG=X.createGain();revG.gain.value=0;revG.connect(rev).connect(out);sfx.connect(revG);
   this.vol();document.addEventListener('visibilitychange',()=>{if(document.hidden)X.suspend().catch(()=>{});else X.resume().catch(()=>{})});
   // 使う音を、すき間の時間に少しずつ作っておく
-  const q=['crowd','roar','wind','road','squeal'].map(n=>()=>loopB(n)).concat(['tap','card','decide','count','go','boost','land','bump','smash','near','jump','nut','turbo1','turbo2','turbo3','pass','perfect','full','od','pad','splash','trick','skid','blow','pop','shift','goal','win','fin','cheer'].map(n=>()=>oneB(n)),['road','gravel','snow','stone','ice','wet','wind','squeal','roar','shake','crowd'].map(n=>()=>loopB(n)));const k=()=>{const f=q.shift();if(!f)return;if(cur!=='race')f();else q.push(f);setTimeout(k,cur==='race'?900:45)};setTimeout(k,500);
+  const q=['crowd','roar','wind','road','squeal'].map(n=>()=>loopB(n)).concat(['tap','card','decide','count','go','boost','land','bump','smash','near','jump','nut','turbo1','turbo2','turbo3','pass','perfect','full','od','pad','splash','sheet','step','bite','ping0','ping1','ping2','trick','skid','blow','pop','shift','goal','win','fin','cheer'].map(n=>()=>oneB(n)),['road','gravel','snow','stone','ice','wet','sand','knob','wind','squeal','roar','shake','crowd'].map(n=>()=>loopB(n)));const k=()=>{const f=q.shift();if(!f)return;if(cur!=='race')f();else q.push(f);setTimeout(k,cur==='race'?900:45)};setTimeout(k,500);
   const w=cur;cur=null;this.bgm(w)}
  if(X.state!=='running')X.resume().catch(()=>{})},
 vol(){if(X){mus.gain.setTargetAtTime(S.bgm*.85,X.currentTime,.03);sfx.gain.setTargetAtTime(S.se*1.15,X.currentTime,.03)}if(this.el)this.el.volume=S.bgm},
@@ -179,7 +194,7 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
  if(!en){const P=Rc.view[Rc.you].parts,id=(P.body.partId||'').slice(5),eg=P.engine&&P.engine.partId;let y=CAR[id]||'i4';if(eg==='eng_v8'&&!['v12','f8','v8'].includes(y))y='v8';const T=EN[y];en={rc:Rc,src:[],T,tb:!NA[id]&&(T.tb||TURBO[id]||eg==='eng_turbo')?1:0,mo:T.mo||eg==='eng_hyper'?1:0,rpm:950,ld:0,g:0,sh:0,sp:0,v0:c.v,ax:0};
   const m=en.m=X.createGain();m.connect(sfx);en.lp=X.createBiquadFilter();en.lp.type='lowpass';en.lp.frequency.value=2000;en.eg=X.createGain();en.eg.gain.value=0;en.lp.connect(en.eg).connect(m);
   const J=en.job=[],late=(k,f)=>{en[k]=NO;J.push(()=>{en[k]=f()})};en.o=PT.map(p=>({r:p*T.max/8000,on:NO,off:NO}));for(const i of[1,0,2,3])for(const on of[true,false])J.push(()=>{en.o[i][on?'on':'off']=lp(engB(y,i,on),0,en.lp)});
-  en.wf=X.createBiquadFilter();en.wf.type='lowpass';en.wf.frequency.value=900;en.wf.connect(m);for(const k of['road','wind','roar','squeal','shake','wet','crowd'])late(k,()=>lp(k,0,k==='wind'?en.wf:m));const sf=new Set(Logic.SURFS(CI));if(CI===3||CI===5)sf.add('ice');for(const k of['gravel','snow','stone','ice'])if(k==='gravel'||sf.has(k))late(k,()=>lp(k,0,m));late('am',()=>lp(AM[CI],0,m));
+  en.wf=X.createBiquadFilter();en.wf.type='lowpass';en.wf.frequency.value=900;en.wf.connect(m);for(const k of['road','wind','roar','squeal','shake','wet','crowd'])late(k,()=>lp(k,0,k==='wind'?en.wf:m));const sf=new Set(Logic.SURFS(CI));if(CI===3||CI===5)sf.add('ice');for(const k of['gravel','snow','stone','ice','sand'])if(k==='gravel'||sf.has(k))late(k,()=>lp(k,0,m));en.tr=P.tire&&P.tire.partId?P.tire.partId[5]:'n';if(en.tr==='o')late('knob',()=>lp('knob',0,m));late('am',()=>lp(AM[CI],0,m));
   // 過給と、モーターのうなり
   const tone=ty=>{const s=X.createOscillator(),g=X.createGain();s.type=ty;g.gain.value=0;s.connect(g).connect(m);s.start();en.src.push(s);return{s,g}};if(en.tb)en.tw=tone('sine');if(en.mo)en.mw=tone('triangle');
   // ほかの車。1台に1つ、向きと近さで変える
@@ -193,13 +208,14 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
   tr=Math.max(.13,v/TOP[e.g])*(c.dr?1.035:1)+(fly?.10*Math.min(1,c.airT*3):0);if(e.g===1)tr=Math.max(tr,.42*(on?1:.4))}
  e.sh=Math.max(0,e.sh-dt);const cutg=e.sh>.04?0:1;e.ld+=((on&&cutg?1:0)-e.ld)*Math.min(1,dt*(cutg?14:34));const lim=tr>1.03?1.0+.03*Math.sin(t*95):tr,goal=Math.max(900,lim*T.max);e.rpm+=(goal-e.rpm)*Math.min(1,dt*(fly?7:e.g===1?10:17));const R=e.rpm;
  for(let i=0;i<4;i++){const a=e.o[i],lo=i?e.o[i-1].r:0,hi=i<3?e.o[i+1].r:1e9;let w=R<=a.r?(i?cl((R-lo)/(a.r-lo),0,1):1):(i<3?cl((hi-R)/(hi-a.r),0,1):1);w=Math.sin(w*Math.PI/2);const q=R/a.r;set(a.on.s.playbackRate,q,.018);set(a.off.s.playbackRate,q,.018);set(a.on.g.gain,w*Math.sqrt(e.ld),.02);set(a.off.g.gain,w*Math.sqrt(1-e.ld),.02)}
- const rf=R/T.max;set(e.lp.frequency,900+5200*rf*(.45+.55*e.ld)+(bo?1500:0),.05);set(e.eg.gain,(fin?.18:.46)*(.60+.40*rf)*(T.mo?.45:1)*(e.sh>.04?.6:1),.03);
+ const rf=R/T.max;set(e.lp.frequency,900+5200*rf*(.45+.55*e.ld)+(bo?1500:0)+(c.ab>0?1700*Math.min(1,c.ab):0),.05);set(e.eg.gain,(fin?.18:.46)*(.60+.40*rf)*(T.mo?.45:1)*(e.sh>.04?.6:1),.03);
  if(e.tw){e.sp+=((e.ld>.6&&rf>.35?rf:0)-e.sp)*Math.min(1,dt*(e.ld>.6?2.6:9));set(e.tw.s.frequency,3200+5200*e.sp,.05);set(e.tw.g.gain,.014*e.sp**2,.05)}if(e.mw){set(e.mw.s.frequency,240+v*31,.05);set(e.mw.g.gain,.030*Math.min(1,v/25)*(.4+.6*e.ld),.06)}
  /* 路面 */
- const vf=Math.min(1.25,v/58),G=fly?0:1,sf=c.cut?'rough':Logic.surf(c.dist,CI),L=((c.dist%1200)+1200)%1200,nat=sf==='dirt'||sf==='sand'||sf==='rough'||c.off||c.mud,w={road:0,gravel:0,snow:0,stone:0,ice:0};
- if(c.ice)w.ice=.34;else if(sf==='snow'||c.cut&&CI===3)w.snow=.36;else if(sf==='stone')w.stone=.30;else if(nat&&!(c.cut&&Logic.CUT[CI].v))w.gravel=.30;else w.road=.17;
+ const vf=Math.min(1.25,v/58),G=fly?0:1,sf=c.cut?'rough':Logic.surf(c.dist,CI),L=((c.dist%1200)+1200)%1200,nat=sf==='dirt'||sf==='sand'||sf==='rough'||c.off||c.mud,w={road:0,gravel:0,snow:0,stone:0,ice:0,sand:0};
+ if(c.ice)w.ice=.34;else if(sf==='snow'||c.cut&&CI===3)w.snow=.36;else if(sf==='stone')w.stone=.34;else if(sf==='sand'&&!c.mud)w.sand=.36;else if(sf==='wet'&&!c.off)w.road=.10;else if(nat&&!(c.cut&&Logic.CUT[CI].v))w.gravel=.30;else w.road=.17;
  for(const k in w)if(e[k]){set(e[k].g.gain,w[k]*G*vf**1.4,.05);set(e[k].s.playbackRate,.55+.6*vf,.08)}
- set(e.wet.g.gain,c.wet?.7*G*Math.min(1,vf*1.3):0,.04);set(e.shake.g.gain,G*(c.off||c.mud?.5:c.cut&&nat?.28:0)*Math.min(1,vf*1.2),.05);set(e.shake.s.playbackRate,.6+.7*vf,.08);
+ set(e.wet.g.gain,c.wet?.7*G*Math.min(1,vf*1.3):sf==='wet'&&!c.off?.40*G*vf**1.3:0,.05);set(e.wet.s.playbackRate,sf==='wet'?.85+.45*vf:1,.08);if(e.knob){set(e.knob.g.gain,(sf==='road'||sf==='wet'||sf==='stone')&&!c.off?.20*G*Math.min(1,vf*1.2):0,.06);set(e.knob.s.playbackRate,.35+1.5*vf,.05)}
+ if(G&&v>18&&(sf==='dirt'||c.off&&nat)&&Math.random()<dt*vf*(c.dr?9:4))this.play('ping'+(Math.random()*3|0),{g:.25+.5*Math.random(),r:.8+Math.random()*.5,pan:Math.random()*1.4-.7});set(e.shake.g.gain,G*(c.off||c.mud?.5:c.cut&&nat?.28:0)*Math.min(1,vf*1.2),.05);set(e.shake.s.playbackRate,.6+.7*vf,.08);
  const sl=G*(c.dr?.32+.10*Math.min(2,c.dc||0):c.spin>0?.55:0)*Math.min(1,v/22);set(e.squeal.g.gain,nat||c.ice||sf==='snow'?0:sl,.035);set(e.squeal.s.playbackRate,.88+.10*(c.dc||0)*.6+.05*Math.sin(t*7.3)+.10*vf,.05);if(sl&&(nat||sf==='snow')){const q=e[sf==='snow'&&e.snow?'snow':'gravel'];set(q.g.gain,.75*vf+.15,.03);set(q.s.playbackRate,1.0+.35*vf,.05)}
  /* 風と、ブーストの燃える音 */
  set(e.wind.g.gain,(.03+.26*vf**2)*(fly?1.25:1)*(bo?1.2:1)*(c.slip>.2?.6:1),.08);set(e.wf.frequency,500+2600*vf,.1);set(e.wind.s.playbackRate,.7+.5*vf,.1);

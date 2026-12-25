@@ -597,7 +597,7 @@ void main(){vec3 r=normalize(uF+uR*q.x/uFxy.x+uU*q.y/uFxy.y);float el=asin(clamp
   c+=vec3(1.,.30,.05)*.75*exp(-(da*da*22.+e*e*60.))*(.85+.15*sin(uTime*2.3));}
  float v=(el+.050)/.3927;if(v<.995){float y=max(v,.02);vec4 m=textureGrad(tM,vec2(a*2.,1.-y),vec2(gx.x*2.,-dFdx(y)),vec2(gx.y*2.,-dFdy(y)));float lg=0.;vec3 lv=vec3(0.);if(uLv>0.){vec4 g=textureLod(tM,vec2(a*2.,1.-y),4.);float s3=m.r-m.b;lg=smoothstep(.38,.62,s3);float f=textureLod(tN,vec2(a*30.,v*5.+uTime*.02),0.).a;lv=mix(m.rgb*vec3(.86,.62,.55),vec3(1.,.80,.36),smoothstep(.45,.95,f*.9+.35*lg))*(.9+.12*sin(uTime*1.7+a*90.));m.rgb+=vec3(.62,.15,.03)*max(0.,g.r-g.b-.18)*.9*m.a;}
   // 山は、日の方ほどかすみに溶ける
-  float ma=max(m.a,.01);vec3 q3=m.rgb/ma;float ql=dot(q3,vec3(.3,.59,.11));q3=mix(vec3(ql),q3,1.04);m.rgb=q3*m.a;vec3 hc=hz(normalize(vec3(r.x,0.,r.z)));float ms=textureLod(tN,vec2(a*9.+uTime*.0006,v*1.6),0.).g;m.rgb=mix(m.rgb,hc*m.a,clamp(.03+.26*pow(s,3.)+smoothstep(.30,.09,v)*(.10+.50*ms),0.,.80));c=c*(1.-m.a)+m.rgb;c=mix(c,lv,lg);}
+  float ma=max(m.a,.01);vec3 q3=m.rgb/ma;float ql=dot(q3,vec3(.3,.59,.11));q3=mix(vec3(ql),q3,1.04);m.rgb=q3*m.a;vec3 hc=hz(normalize(vec3(r.x,0.,r.z)));float ms=textureLod(tN,vec2(a*9.+uTime*.0006,v*1.6),0.).g;m.rgb=mix(m.rgb,hc*m.a,clamp(.03+.26*pow(s,3.)+smoothstep(.30,.09,v)*(.10+.50*ms),0.,.80));m.rgb=mix(m.rgb,hc*m.a,.94*(1.-smoothstep(-.035,.03,v)));c=c*(1.-m.a)+m.rgb;c=mix(c,lv,lg);}
  c+=(h3(vec3(gl_FragCoord.xy,1.))-.5)/190.;o=vec4(c,1.);}`],
 cld:Sky.SH,
 // 炎。マフラーの口から後ろへのびる箱の中を、光の筋にそって進みながら、燃えているガスの明るさを足していく

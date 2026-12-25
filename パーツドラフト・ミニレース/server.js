@@ -6,7 +6,7 @@ const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
 // 公開先のCPUはとても弱く、読み込みのたびに圧縮すると、対戦の通信まで止まる。
 // そこで (1) 圧縮は前もって gz.js でしておき(gz/ に、元の中身の印を名前にして置く)、(2) 名前に印(?v=)を付けて、端末に長くおぼえてもらう
 const AV={};{const w=d=>{for(const e of fs.readdirSync(path.join(__dirname,d),{withFileTypes:true})){const q=d+'/'+e.name;if(e.isDirectory())w(q);else AV[q]=crypto.createHash('sha1').update(fs.readFileSync(path.join(__dirname,q))).digest('hex').slice(0,12)}};w('assets')}
-const page=html.replace(/(src|href)="(assets\/[\w\/.-]+\.(?:js|webp))"/g,(a,k,p)=>AV[p]?`${k}="${p}?v=${AV[p]}"`:a).replace('<head>',()=>'<head><script>window.ASV='+JSON.stringify(Object.fromEntries(Object.entries(AV).filter(([p])=>/\.js$|\/pic\//.test(p)&&/^[\w\/.-]+$/.test(p))))+'</script>');
+const page=html.replace(/(src|href)="(assets\/[\w\/.-]+\.(?:js|webp))"/g,(a,k,p)=>AV[p]?`${k}="${p}?v=${AV[p]}"`:a).replace('<head>',()=>'<head><script>window.ASV='+JSON.stringify(Object.fromEntries(Object.entries(AV).filter(([p])=>/\.js$|\/(pic|snd|ph)\//.test(p)&&/^[\w\/.-]+$/.test(p))))+'</script>');
 const Logic=new Function(html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1]+';return Logic')();
 const PORT=+process.env.PORT||8106;
 const friends=require('./friends.js')({clean:s=>clean(s),codeOf:pid=>{const c=clients.get(pid),r=c&&c.room;return r&&r.mode==='private'&&r.phase==='lobby'&&r.seats.length<r.maxPlayers?r.code:null},seatOf:pid=>{const c=clients.get(pid),R=c&&c.room,r=R&&(R.heatOf(pid)||R);return r?{code:r.code,at:Object.fromEntries(r.seats.filter(s=>!s.left).map(s=>[s.playerId,s.seat]))}:null}});

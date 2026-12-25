@@ -39,10 +39,10 @@ const HUD=(()=>{
  // ハンドル。指を置くと出て、左右になぞった分だけ、白いつまみが動く
  function wheel(){const x=left()?RX-272:LX+272,y=VH-42;return`<g id="hPad" style="opacity:0;transition:opacity 180ms" pointer-events="none">`+`<rect x="${x-96}" y="${y-28}" width="192" height="56" rx="28" fill="#101214" fill-opacity=".46" ${st(WH,1.6,.5)}/>`+L(`M${x-79} ${y}l10 -9M${x-79} ${y}l10 9M${x+79} ${y}l-10 -9M${x+79} ${y}l-10 9`,WH,3.2,'opacity=".85"')+`<g id="hKnob">${C(x,y,22,WH,'opacity=".95"')+C(x,y,14,'#D3D6DA')}</g></g>`}
  const PX_=()=>RX-MW-34;   // 一時停止のボタン。地図の左
- function draw(){const X=LX+14,n=Rc.order.length,ta=n===1||G0.last==='ta';Rc.hud={};Rc.full=undefined;Rc.huLow=undefined;Rc.needle=0;Rc.huR=0;
+ function draw(){const X=LX+14,n=Rc.order.length,solo=n===1;/* ひとりで走るときは、順位を出さず、タイムを大きく見せる */Rc.hud={};Rc.full=undefined;Rc.huLow=undefined;Rc.needle=0;Rc.huR=0;
   $('#hud').style.opacity=Rc.shown?0:1;$('#hud').classList.toggle('eye',!!Rc.watch);$('#hud').innerHTML=svg(DEFS+R(-OX-2,-ST,390+2*OX+4,ST+118,0,'url(#huT)')
-   +`<g class="box" id="hRankG">`+N(X-3,72,'1',88,WH,'start',{id:'hRank',sw:4})+'</g>'+N(X+44,72,'/'+n,34,DIM,'start')
-   +N(X+90,38,'LAP',14,DIM,'start',{c:'N',sw:2})+N(X+116,39,'1/'+Rc.race.laps,24,WH,'start',{id:'hLap'})+N(X+90,71,'0:00.0',31,WH,'start',{id:'hTime'})
+   +`<g class="box" id="hRankG"${solo?' style="display:none"':''}>`+N(X-3,72,'1',88,WH,'start',{id:'hRank',sw:4})+'</g>'+(solo?'':N(X+44,72,'/'+n,34,DIM,'start'))
+   +N(X+(solo?0:90),solo?30:38,'LAP',14,DIM,'start',{c:'N',sw:2})+N(X+(solo?26:116),solo?31:39,'1/'+Rc.race.laps,24,WH,'start',{id:'hLap'})+N(X+(solo?-2:90),solo?72:71,'0:00.0',solo?44:31,WH,'start',{id:'hTime'})
    +`<g id="hGap" style="opacity:0"><g id="huG" style="transform-box:fill-box;transform-origin:center">${L(`M${X+1} 96l6 -7l6 7`,YE,2.6)}</g>`+T(X+19,98,'',14,WH,'start',{id:'hGapN',s:1,sw:2.5})+N(X+176,99,'',21,WH,'end',{id:'hGapT'})+'</g>'
    +meter()+wheel()+button()+(!Rc.watch||G0.last==='ta'?`<g id="hPause" class="btn" data-act="pause">`+C(PX_(),40,34,'#000','opacity="0"')+`<g class="face">`+C(PX_(),40,23,'#101214','fill-opacity=".52" '+st(WH,1.6,.55))+R(PX_()-8.5,30,6,20,0,WH)+R(PX_()+2.5,30,6,20,0,WH)+'</g></g>'+N(195,212,'',104,WH,'middle',{id:'hCnt',sw:6}):'')+`<g id="hTip" style="opacity:0;transition:opacity 220ms" pointer-events="none"></g>`)+map()}
  // 案内。画面の下のまん中に、黒い帯で出す

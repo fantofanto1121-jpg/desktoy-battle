@@ -360,7 +360,9 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  // 模様の向き。gu と gw は、壁にそって t が1だけ進む向きと速さ
  vec3 p1=dFdx(w),p2=dFdy(w),q2=cross(p2,n),q1=cross(n,p1);float det=dot(p1,q2);det=abs(det)<1e-7?1e-7:det;vec3 gu=(q2*dFdx(t.x)+q1*dFdy(t.x))/det,gw=(q2*dFdx(t.y)+q1*dFdy(t.y))/det;float lu=length(gu),lw=length(gw);gu=lu>1e-4?gu/lu:vec3(0.);gw=lw>1e-4?gw/lw:vec3(0.);
  // 汚れ、日やけ、雨だれ。世界の場所で決めるので、同じ形の建物でも1つずつ違う
- vec2 sd=normalize(vec2(-G.z,G.x)+1e-5);vec2 wp=abs(G.y)>.72?w.xz:vec2(dot(w.xz,sd),w.y);float n1=texture(tN,wp*.037).g,n2=texture(tN,wp*.29+.37).a,n3=texture(tN,vec2(wp.x*.33,wp.y*.021)).g;float dirt=smoothstep(.42,.75,n3)*(abs(G.y)>.72?.3:1.);
+ // 丸い面(となりの点と向きがちがう)では、向きから横の位置を出すと細い縦じまになる。筒は t を、ほかは8方向にまとめた向きを使う
+ vec2 sd=normalize(vec2(-G.z,G.x)+1e-5);bool cv=length(fwidth(G.xz))>2e-4;if(cv){float qa=floor(atan(sd.y,sd.x)*1.27324+.5)*.785398;sd=vec2(cos(qa),sin(qa));}
+ vec2 wp=abs(G.y)>.72?w.xz:cv&&lu>.3&&lu<3.?t:vec2(dot(w.xz,sd),w.y);float n1=texture(tN,wp*.037).g,n2=texture(tN,wp*.29+.37).a,n3=texture(tN,vec2(wp.x*.33,wp.y*.021)).g;float dirt=smoothstep(.42,.75,n3)*(abs(G.y)>.72?.3:1.);
  // 近道の岩と雪の壁(14)。面の向きが変わっても、模様がゆがまないように、3つの向きからの模様をまぜる
  if(m==15){vec3 k=pow(abs(normalize(lp)),vec3(4.)),z=lp;k/=k.x+k.y+k.z;   // 転がる岩。模様は岩といっしょに回る
   n1=dot(k,vec3(texture(tN,z.zy*.11).g,texture(tN,z.xz*.11+.3).g,texture(tN,z.xy*.11+.6).g));n2=dot(k,vec3(texture(tN,z.zy*.52).a,texture(tN,z.xz*.52).a,texture(tN,z.xy*.52).a));n3=dot(k,vec3(texture(tN,z.zy*.27).r,texture(tN,z.xz*.27).r,texture(tN,z.xy*.27).r));dirt=0.;}
@@ -404,7 +406,7 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
   vec3 b=c*mix(bk?vec3(.74,.70,.72):vec3(.84,.86,.88),bk?vec3(1.22,1.14,1.02):vec3(1.14,1.11,1.04),h);b=mix(b,b*.62,step(.90,h2)*(bk?1.:.25));b*=.82+.32*n2;vec3 mo=bk?mix(c,vec3(.60,.56,.50),.62):c*.52;b=mix(b,mo,j);c=mix(c*(bk?1.02:.95),b,q);n=normalize(n+(gu*sign(f.x)*smoothstep(.36,.49,abs(f.x))*.5-gw*-sign(f.y)*smoothstep(.30,.48,abs(f.y))*.5)*q*(bk?.7:1.)+(gu*(h-.5)+gw*(h2-.5))*.16*q);c*=.92+.17*n1;c*=1.-.18*dirt;if(!bk)c=mix(c,c*vec3(.74,.86,.56),(1.-uNt)*smoothstep(.50,.78,n1+.25*foot)*.45);gs=.04;}
  else if(m==9){float q=clamp(1.2-e.x*5.,0.,1.),s=sin(t.x*21.);n=normalize(n+gu*cos(t.x*21.)*.75*q);c*=1.+.07*s*q;float ru=smoothstep(.62,.80,n3*.72+n2*.36);c=mix(c*(.88+.22*n1),vec3(.36,.19,.10)*(.7+.6*n2),ru*.62);float sm_=1.-smoothstep(.012,.012+e.y,abs(fract(t.y/2.1)-.04)*2.1);c*=1.-.25*sm_*q;gs=.13*(1.-.7*ru);pw=34.;}
  else if(m==1){if(uPw>.5)c*=mix(vec3(1.),wl(4.,wp*.23),.55);c*=.95+.09*n1;c*=1.-.12*dirt;gs=.30;pw=90.;}
- else if(m==0){if(uPw>.5)c*=mix(vec3(1.),wl(5.,wp*.17)*mix(vec3(1.),wl(4.,wp*.39),.6),.75);c*=.92+.15*n1;c*=1.-.12*dirt;c*=1.+(n2-.6)*.13*nr;n=normalize(n+(gu*(n2-.6)+gw*(texture(tN,wp*.31+.1).a-.6))*.16*nr);}
+ else if(m==0){float pl=smoothstep(.62,.76,dot(C,vec3(.3,.59,.11)));/* 明るい色はしっくいの壁。打ちっぱなしの型わくのあとを出さない */if(uPw>.5)c*=mix(vec3(1.),mix(wl(5.,wp*.17),vec3(1.),pl*.86)*mix(vec3(1.),wl(4.,wp*.39),.6-.25*pl),.75);c*=.92+.15*n1;c*=1.-(.12-.03*pl)*dirt;c*=1.-.16*pl*smoothstep(.55,.85,n3)*smoothstep(.2,.7,n1);c*=1.+(n2-.6)*.13*nr;n=normalize(n+(gu*(n2-.6)+gw*(texture(tN,wp*.31+.1).a-.6))*.16*nr);}
  else if(m==15&&uPw>.5){vec3 k=pow(abs(normalize(lp)),vec3(4.));k/=k.x+k.y+k.z;c*=wl3(lp,k,.17)*(.80+.40*n1);gs=.03;}
  else if(m==15){c*=.74+.52*n1;c*=1.+(n2-.6)*.85*nr;c*=1.-.45*smoothstep(.035,.0,abs(n3-.5))*nr;gs=.02;}
  else if(m==16){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;vec3 z=uPw>.5?wl3(w,k,.085)*mix(vec3(1.),wl3(w+7.,k,.31),.5):vec3(.8+.4*n2);float cr=smoothstep(.35,1.05,z.g);c=mix(C*vec3(.46,.68,.84),mix(C,vec3(.90,.96,1.),.35),cr);n=normalize(n+(z-1.)*.20);float nl_=max(0.,dot(n,uSunD));vec3 R_=reflect(-V,n);float f_=pow(1.-max(0.,dot(n,V)),4.);c=c*(uAmb*.98+uSun*(.16+.30*nl_))+env(R_)*(.05+.30*f_)+uSun*pow(max(0.,dot(R_,uSunD)),60.)*.25;o=vec4(fog(c,w),1.);return;}

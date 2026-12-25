@@ -1561,6 +1561,7 @@ const NEAR=[7,14].flatMap(r=>[...Array(8)].map((_,i)=>[r*Math.cos(i*Math.PI/4),r
 function near(x,y){const b=hitAt(x,y);if(b||cur==='race'&&!(Rc&&Rc.shown))return b;for(const[a,c]of NEAR){const n=hitAt(x+a,y+c);if(n&&!/^none/.test(n.dataset.act))return n}return null}
 // 押したまま指が少しずれて離れても、押したことにする
 const still=(b,e)=>{const r=b.getBoundingClientRect(),m=16;return b.isConnected&&e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m};
+addEventListener('pointerup',()=>Snd.init());   // 指で触る端末は、指をはなしたときにしか音を出しはじめられない
 addEventListener('pointerdown',e=>{Snd.init();if(!e.target.closest)return;const s=e.target.closest('[data-slider]');if(s){drag=s;s.classList.add('drag');slide(e);return}
  const b=near(e.clientX,e.clientY);if(!b||/^none/.test(b.dataset.act))return;b.classList.add('down');
  if(b.dataset.act==='boost'){boost();const up=u=>{if(u.pointerId!==e.pointerId)return;b.classList.remove('down');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up);return}press=b});

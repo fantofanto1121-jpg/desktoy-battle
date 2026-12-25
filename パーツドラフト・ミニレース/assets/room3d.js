@@ -4,7 +4,7 @@
 const Room=(()=>{
  // ショップの並びと同じ順。車の形と色
  const LOOKS=[['body_wedge','tire_normal','wing_low',1],['body_sprinter','tire_normal','wing_low',2],['body_box','tire_normal',null,3],['body_arrow','tire_slick','wing_high',4],['body_comet','tire_normal',null,0],...Logic.REAL.map(([k])=>['body_'+k,k==='jimny'?'tire_offroad':'tire_normal',null,0])].map(([body,tire,wing,color])=>({body,tire,wing,color}));
- const D0=25.5,YAW=Math.PI-.72;
+ const YAW=Math.PI-.72;
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
  const spot=()=>{if(LS){   // 横向き: 高さ400 の座標
@@ -27,7 +27,8 @@ const Room=(()=>{
    if(!hold){vy*=Math.exp(-dt*2.6);yaw+=(vy+.22)*dt}
    if(R0.bump>0){y0=.001;R0.v=2.6*R0.bump;R0.bump=0}if(y0){R0.v-=15*dt;y0+=R0.v*dt;if(y0<=0){if(R0.v<-1.1){y0=.001;R0.v*=-.32}else y0=0}}
    if(view&&view.H!==VH+ST)view=null;const k=view?1-Math.exp(-dt*9):1,v=view||(view={H:VH+ST});let mv=0;for(const q of['x','y','dist','h']){const a=v[q]===undefined?s[q]:v[q];v[q]=a+(s[q]-a)*k;if(Math.abs(v[q]-s[q])>.02)mv=1}v.mv=mv;
-   const w=390+2*OX,g=R3.at(D0,0).slice(),p=R3.at(D0-v.dist,0).slice(0,3);p[1]=g[1]+v.h;
+   // 道をまたぐ広告が近くにあるコースでは、ロゴと重ならないように、広告を通りすぎた所に台を置く
+   const bg=World.boardsAt.find(q=>q[0]==='bgan'&&q[1]<150),D0=bg?bg[1]+(s.c===17||s.c===21?46:20):25.5,w=390+2*OX,g=R3.at(D0,0).slice(),p=R3.at(D0-v.dist,0).slice(0,3);p[1]=g[1]+v.h;
    R3.size(w,VH+ST,Rq);
    R3.frame({t:now/1000,camD:D0-v.dist+10,laps:1,cam:{pos:p,look:[g[0],g[1]+.95,g[2]],roll:0,fov:LS?32:59.5,sh:[(v.x-195)/(w/2),1-(v.y+ST)/((VH+ST)/2)]},carts:[],got:()=>true,skids:[],blur:0,ring:{d:D0,u:0,n:s.ring,a:yaw,car:s.cfg?1-Math.min(.7,y0):0},
     cars:s.cfg?[{d:D0,u:0,h:.345+y0,yaw,pitch:0,roll:0,spin:0,steer:-.45,al:1,br:0,...s.cfg}]:[],parts:()=>{}})}};

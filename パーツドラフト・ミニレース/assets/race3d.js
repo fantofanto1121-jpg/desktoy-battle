@@ -232,7 +232,7 @@ void main(){float u=ud.x,d=ud.y,hw=ud.z,a=abs(u)-hw+8.,zt=0.,zk=0.;if(abs(u)<3.)
   float row=.5+.5*sin(m.y*7.);row=mix(row,.5,clamp(fwidth(m.y)*3.,0.,1.));vec3 V=normalize(uCam-w);float fr=pow(1.-max(0.,V.y),3.);
   vec3 wet=mix(vec3(.20,.30,.26),uHor*.95,.25+.65*fr);vec3 gr=mix(vec3(.36,.60,.16),vec3(.52,.74,.22),r)*(.75+.5*g0.g);vec3 gd=vec3(.86,.68,.20)*(.72+.6*g0.g);
   vec3 f0=r<.34?mix(wet,gr,row*.62):r<.74?gr*(.82+.3*row):gd*(.84+.28*row);c=mix(c,f0,bk*smoothstep(15.5,17.,a)*smoothstep(215.,185.,a));}
- else if(uC==7){vec2 k=w.xz/7.;vec2 e=fwidth(k);float l=max(ln(k.x,.006,e.x),ln(k.y,.006,e.y))*(1.-min(1.,max(e.x,e.y)*2.));if(a<150.||u>0.)c*=1.-.35*l;float us=sign(u)*a,y=box(us,17.2,17.5,eu)+box(us,43.6,44.6,eu);c=mix(c,vec3(.92,.68,.14)*(.6+.5*g0.r),clamp(y,0.,1.)*.8);if(u<0.)c=mix(c,vec3(.44,.50,.26)*(.6+.8*g0.g),smoothstep(150.,200.,a));}
+ else if(uC==7){float h=h21(floor(w.xz/7.)),dt=smoothstep(.40,.70,g2.g*.6+g1.r*.5);c*=mix(vec3(.62,.61,.60),vec3(.44,.42,.41),dt)*(.90+.18*h);vec2 k=w.xz/7.;vec2 e=fwidth(k);float l=max(ln(k.x,.006,e.x),ln(k.y,.006,e.y))*(1.-min(1.,max(e.x,e.y)*2.));if(a<150.||u>0.)c*=1.-.35*l;float us=sign(u)*a,y=box(us,17.2,17.5,eu)+box(us,43.6,44.6,eu);c=mix(c,vec3(.92,.68,.14)*(.6+.5*g0.r),clamp(y,0.,1.)*.8);if(u<0.)c=mix(c,vec3(.44,.50,.26)*(.6+.8*g0.g),smoothstep(150.,200.,a));}
  else if(uC==8){vec2 k=a<19.?vec2(u,d)/1.2:w.xz/9.;vec2 e=fwidth(k);float l=max(ln(k.x,.02,e.x),ln(k.y,.02,e.y))*(1.-min(1.,max(e.x,e.y)*1.6));c*=1.-.28*l;if(a<19.)c*=.94+.12*h21(floor(k));c*=.86;}
  else if(uC==9){glow=smoothstep(.42,.75,g0.r-g0.b*1.4)*(.8+.35*sin(uTime*1.6+w.x*.2+w.z*.13))*smoothstep(10.,15.,a);}
  else if((uC==4||uC==6)&&a>12.){float dn=.75*smoothstep(.34,.62,texture(tTar,w.xz*.021).g*.7+g1.r*.35)*smoothstep(40.,18.,a);vec2 s=leaf(w.xz,uC==4?8.:5.,dn);c=mix(c,leafC(s.y),s.x*.92);}
@@ -324,7 +324,8 @@ if(uLand<.5&&a<20.){
  // 草と砂の色を、まわりの物の落ちついた色にそろえる
  if(a>9.2&&sea<.5){float gd=max(0.,c.g-max(c.r,c.b)),lu=dot(c,vec3(.36,.50,.14));c=mix(c,vec3(lu)*vec3(1.04,1.,.88),min(.46,gd*2.2));if(uC==1)c*=mix(vec3(.86,.85,.88),vec3(1.),max(sea,wetS*.5));if(uC==2)c=mix(c,vec3(lu)*vec3(1.12,.96,.82),.22);}
  if(uC==3)c*=vec3(.80,.815,.84)*(.90+.20*g0.g);
- c*=uAmb*(.60+.12*N.y)*mix(1.,pao,.7)+uSun*l*.92*bl;c+=uSun*sg*.42;c+=vec3(1.25,.42,.06)*glow;
+ // 日かげの地面にも、空と木もれ日の光が回りこむ。これが無いと、森の道が真っ黒につぶれる
+ {float ks=1.-clamp(uSun.g/max(uSn.g,.01),0.,1.);c*=mix(uAmb,uAmb+vec3(dot(uAmb,vec3(.30,.45,.25)))*mix(vec3(1.),uSn/max(uSn.g,.01),.35)*.85,ks)*(.60+.12*N.y)*mix(1.,pao,.7)+uSun*l*.92*bl;}c+=uSun*sg*.42;c+=vec3(1.25,.42,.06)*glow;
  // gz は、道がまわりをうつす強さ。1-gz を絵の a に書いておき、仕上げ(post)で景色をうつす
  float gz=0.;
  if(a<8.&&uLand<.5){vec3 V=normalize(uCam-w);float fr=pow(1.-max(0.,V.y),5.),po=0.,rm=1.-smoothstep(7.2,8.,a);
@@ -474,7 +475,7 @@ void main(){vec2 q=uq.xy;float t=uq.z;vec4 c;
   float hz_=step(.5,fract((q.x*3.+q.y*9.)*1.));a=mix(a,mix(vec3(.05),vec3(.74,.50,.10),hz_)*(.6+.6*n2),smoothstep(.86,.90,abs(q.x))*smoothstep(.30,.48,n*.6+n2*.5)*.9);
   vec3 L_=a*(uAmb*.6+uSun*.75);float rw=fract(q.y*8.+abs(q.x)*1.1),bar=smoothstep(.10+e,.10,abs(rw-.5))*step(abs(q.x),.78),ce=smoothstep(.46,.30,abs(fract(q.x*9.)-.5)),fl=.35+.9*pow(.5+.5*sin((q.y*2.-uTime*1.4)*6.2832),3.);
   L_+=vec3(1.,.52,.12)*bar*mix(ce,.6,smoothstep(20.,60.,ds))*fl*1.15+vec3(1.,.45,.10)*.05*fl*step(abs(q.x),.86);c=vec4(L_,ed);}
- else if(t<2.5){float mx=uC==3||uC==9?0.:1.,n=mix(texture(tGr,w.xz*.11).r+texture(tGr,w.zx*.31).g*.5,textureLod(tGr,w.xz*.11,3.6).r+textureLod(tGr,w.zx*.31,3.2).g*.5,mx)-.75;float n2=texture(tGr,w.xz*.043+.2,mx*2.2).r-.5,n3=texture(tGr,w.zx*.67).g-.5;float r=length(q)*(1.+.22*sin(atan(q.y,q.x)*3.+w.x*.3))+n*mix(.75,1.1,mx)+n2*1.5+n3*(uC==3||uC==9?.18:.05)+.02;float a=smoothstep(1.02,.62,r)*smoothstep(1.,.80,max(abs(q.x),abs(q.y)));vec3 V=normalize(uCam-w);vec2 nn=(texture(tGr,w.xz*.19).rg-.5)*.5;vec3 N=normalize(vec3(nn.x,1.,nn.y));float fr=.06+pow(1.-max(0.,dot(N,V)),3.)*.75;vec3 b=uMud;
+ else if(t<2.5){float mx=uC==3||uC==9?0.:1.,n=mix(texture(tGr,w.xz*.11).r+texture(tGr,w.zx*.31).g*.5,textureLod(tGr,w.xz*.11,3.6).r+textureLod(tGr,w.zx*.31,3.2).g*.5,mx)-.75;float n2=texture(tGr,w.xz*.043+.2,mx*2.2).r-.5,n3=texture(tGr,w.zx*.67).g-.5;float r=length(q)*(1.+.22*sin(atan(q.y,q.x)*3.+w.x*.3))+n*mix(.75,1.1,mx)+n2*1.5+n3*(uC==3||uC==9?.18:.05)+.02+.8*smoothstep(.55,1.05,length(q)+n*.5+n2*.5+.10*sin(atan(q.y,q.x)*3.+w.z*.2));float a=smoothstep(1.02,.62,r)*smoothstep(1.,.80,max(abs(q.x),abs(q.y)));vec3 V=normalize(uCam-w);vec2 nn=(texture(tGr,w.xz*.19).rg-.5)*.5;vec3 N=normalize(vec3(nn.x,1.,nn.y));float fr=.06+pow(1.-max(0.,dot(N,V)),3.)*.75;vec3 b=uMud;
   b*=.95+.3*n3+mix(.35,-.30,mx)*smoothstep(.55,.95,r);b*=uAmb*.6+uSun*.6*(1.-.8*mx*sv(w));if(uC==3){b*=.82+.3*smoothstep(.2,.9,r)+n*.35;}else b=mix(b,mix(uHor,vec3(.5,.7,.9),.4)*(.42+.55*texture(tGr,vec2(w.x*.021,w.z*.021)+nn*.02).r),min(.42,fr)*smoothstep(.66,.44,r));if(uC==9){float cr=abs(texture(tGr,w.xz*.09+uTime*.004).r+.6*texture(tGr,w.zx*.21).g-.62);float h=smoothstep(.14,.0,cr)*smoothstep(1.02,.7,r)+.35*smoothstep(.75,.2,r);b=mix(vec3(.09,.05,.05),vec3(1.35,.38,.04),h);b=mix(b,vec3(1.5,.85,.2),smoothstep(.75,1.2,h));b=mix(b,vec3(.10,.07,.07),smoothstep(.82,.97,r));}c=vec4(b,a*(uC==3?.97:.95));}
  else if(t<3.5){c=vec4(k.rgb,k.a*(1.-smoothstep(.6,1.,abs(q.x))));}
  else if(t<5.5){float s=t<4.5?texture(tA,q,-.4).a:texture(tB,q,-.4).a;float f=(1.-sv(w))*k.a*s*(1.-.25*uq.w)*(1.-smoothstep(250.,900.,distance(w,uCam))*.6);o=vec4(0.,0.,0.,f);return;}

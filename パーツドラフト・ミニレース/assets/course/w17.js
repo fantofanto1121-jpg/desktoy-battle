@@ -1,5 +1,5 @@
 /* 17 アカシア草原。金色の草と、かさの形のアカシア。ぞうやきりんのいる水場。近道は、水のひいた川ぞこの道 */
-World.add(17,k=>{const{BEAST,blades,sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,door,bud,lump,fine,put,plant,fly,gt,on,step,okS,stones,rock,brush,cp,PRO,SHARE,THATCH}=k,WD='#7A5A3A',TH_='#B0905A',MD='#A8714A';
+World.add(17,k=>{const{BEAST,blades,sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,door,bud,lump,fine,put,plant,fly,gt,on,step,okS,stones,rock,brush,cp,PRO,SHARE,THATCH,wheel,wheelx}=k,WD='#7A5A3A',TH_='#B0905A',MD='#A8714A';
 const leg=(x,z,h,a,b,c)=>{bar([x,0,z],[x,h,z],a,c,{n:8});cyl(x,0,z,a*1.25,a*1.1,.16,dk(c,.6),{n:8})};
 // ぞう
 K.eleph=BEAST.eleph;
@@ -15,7 +15,13 @@ K.lodge=r=>{for(const x of[-3,0,3])for(const z of[-2.4,2.4])bar([x,-1,z],[x,3,z]
 // 白あり塚
 K.termt=r=>{const h=1.6+r()*2;for(let i=0;i<5;i++){const a=r()*6,q=i?.5*r()+.2:0;cyl(Math.cos(a)*q,-.3,Math.sin(a)*q,.62-i*.05,.13,h*(i?.45+r()*.4:1),dk('#9E5E38',.85+r()*.25),{n:8})}};
 // 草原を見てまわる車
-K.jeep=r=>{const c='#A89A6E';box(0,.55,0,1.8,.7,4.2,c,{mt:1});box(0,1.25,1.2,1.7,.25,1.6,dk(c,.95),{mt:1});for(const s of[-1,1])for(const z of[-1.3,1.35])k.wheel(s*.85,.45,z,s,.45);for(const x of[-.8,.8])for(const z of[-1.9,.4])bar([x,1.2,z],[x,2.3,z],.045,'#3A3A32',{n:5});box(0,2.3,-.75,1.9,.09,2.6,'#C8BC90');for(const z of[-1.5,-.4]){box(0,1.1,z,1.5,.5,.4,'#5A4A34');for(const x of[-.4,.4]){ball(x,1.75,z+.1,.2,.3,.17,['#C8B890','#6E7A4E','#A85A3A'][r()*3|0],{n:8,k:5});ball(x,2.1,z+.1,.13,.15,.13,'#A8744E',{n:8,k:5})}}cyl(0,1.0,-2.2,.38,.38,.2,'#22201C',{n:12})};
+K.jeep=r=>{const c='#A89A6E',c2=dk(c,.8),K1='#24272A',SE='#6A4A30';box(0,.42,0,1.1,.22,4.3,K1);box(0,.62,1.5,1.55,.62,1.35,c,{mt:1});face([.78,1.24,2.17],[-.78,1.24,2.17],[.78,1.33,.85],[-.78,1.33,.85],dk(c,1.05),1);box(0,.62,-1.0,1.7,.55,2.5,c,{mt:1});box(0,.62,.5,1.7,.3,.7,c,{mt:1});
+ box(0,.66,2.19,1.5,.52,.05,c2);for(let i=0;i<7;i++)box(-.33+i*.11,.74,2.23,.045,.38,.02,K1);box(0,.42,2.36,1.8,.2,.16,K1);for(const x of[-.5,.5])bar([x,.5,2.44],[x,1.05,2.44],.035,K1,{n:5});bar([-.5,1.05,2.44],[.5,1.05,2.44],.035,K1,{n:5});
+ for(const s of[-1,1]){k.disc(s*.6,.98,2.225,.13,'#EDEADB',12,2,1);box(s*.9,.98,1.4,.34,.07,1.15,c2);box(s*.88,.98,-1.45,.3,.07,1.1,c2);box(s*.86,1.17,-.98,.06,.16,2.5,c);box(s*.88,.8,-.05,.05,.42,1.2,c2);wheelx(s*.92,.46,1.42,s,.46);wheelx(s*.92,.46,-1.45,s,.46);
+  bar([s*.78,1.3,.86],[s*.76,2.35,.55],.035,K1,{n:5});for(const z of[-.75,-2.15])bar([s*.8,1.2,z],[s*.78,2.35,z],.035,K1,{n:5});bar([s*.77,2.35,.55],[s*.78,2.35,-2.2],.03,K1,{n:4});bar([s*.98,1.45,.8],[s*.8,1.4,.86],.02,K1,{n:4});box(s*1.02,1.38,.8,.17,.2,.04,K1);box(s*.7,.8,-2.27,.14,.2,.04,'#A82418')}
+ face([.76,1.34,.87],[-.76,1.34,.87],[.75,1.95,.68],[-.75,1.95,.68],'#6A7E84',2);bar([-.76,1.95,.68],[.76,1.95,.68],.03,K1,{n:4});
+ for(const z of[-.2,-1.05,-1.9]){box(0,.98,z,1.45,.32,.5,SE);sub(0,1.25,z-.24,0,()=>box(0,0,0,1.45,.55,.12,dk(SE,.92)))}bar([.38,1.32,.5],[.38,1.22,.28],.17,K1,{n:12});
+ box(0,2.36,-.82,1.75,.05,2.95,'#D8CCA8',{mt:5});for(const z of[.62,-2.26])box(0,2.26,z,1.75,.13,.03,'#C8BA92');wheel(.3,.95,-2.45,-1,.42);for(let i=0;i<2;i++)box(-.5,.7,-2.42+i*0,.32,.5,.16,'#5A6A3E')};
 // 保護区の門。丸太と草の屋根、角のかざり
 K.savg=(r,c)=>{const R=c.R;for(const s of[-1,1]){for(const[x,z]of[[.4,-1],[.4,1],[2.4,-1],[2.4,1]])bar([s*(R+x),-1,z],[s*(R+x),6.6,z],.24,WD,{n:8,mt:6});box(s*(R+1.4),-.6,0,3,2.4,2.8,'#A88A66',{mt:8})}for(const z of[-1,1]){bar([-R-2.8,6.5,z],[R+2.8,6.5,z],.25,WD,{n:8,mt:6});bar([-R-2.8,5.2,z],[R+2.8,5.2,z],.18,WD,{n:8,mt:6})}for(let x=-R;x<=R;x+=1.4)for(const z of[-1,1])bar([x,5.2,z],[x+.7,6.5,z],.08,WD,{n:5});gable(6.8,R*2+5.6,2.6,1.8,TH_,{wall:WD,wm:6,ov:.8,mt:6});for(const z of[-1.35,1.35]){ball(0,5.5,z,.42,.6,.2,'#E8DCC0',{n:12,k:7});for(const s of[-1,1]){bar([s*.3,5.8,z],[s*1.3,6.2,z],.12,'#CDBB94',{n:6});bar([s*1.3,6.2,z],[s*1.5,7.0,z],.07,'#CDBB94',{n:6})}}};
 return{th:{el:[0],wy:-99,low:['tuftg','tuftg','tuftg','bush1','rocko'],tree:['acacia','tuftg','tuftg','tuftg','bush1'],dn:[.95,.30,.70,.45],far:.22,

@@ -1,5 +1,5 @@
 /* 28 ミヤコ高速。夜の大都会、高架の道、光るビル。近道は、作りかけの出口の坂。とぎれた先を飛んで、下の道へおりる */
-World.add(28,k=>{const{sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,lump,fine,put,plant,fly,gt,on,step,okS,seg,cp,gp,gy,ca,cy,yw,wheel,ladder,PRO,SHARE,NLT}=k,CN='#8E9298',CN2='#6E7278',ST='#4A525C',GN='#1E6A4A',OR='#E08A2A',GL='#FFE2A8';
+World.add(28,k=>{const{sm,mixn,n2,rg,K,H,dk,mixc,box,cyl,ball,bar,face,sub,gable,win,lump,fine,put,plant,fly,gt,on,step,okS,seg,cp,gp,gy,ca,cy,yw,wheel,wheelx,ladder,PRO,SHARE,NLT}=k,CN='#8E9298',CN2='#6E7278',ST='#4A525C',GN='#1E6A4A',OR='#E08A2A',GL='#FFE2A8';
 // 高いビル。まわりの柱、上のふち、屋上のアンテナと赤い灯
 K.skyt=(r,c={})=>{const w=15+r()*8,d=15+r()*.01,h=c.h||34+r()*52,t=r()*4|0,W=['#5E6E80','#7A7468','#4E5E70','#6A6E78'][t],o={mt:4,uv:[t===1?2.6:2,3.4],top:'#3A3E46',no:'b'},P=dk(W,.6);box(0,-.5,0,w+2.4,5.4,d+2.4,'#5A6068');box(0,.3,d/2+1.24,w+1,3.9,.06,dk('#8A7A6A',.7+r()*.5),{mt:23,uv:[(w+1)/6,3.9]});fine(()=>{for(let i=0;i<=6;i++)box(-w/2-.5+i*(w+1)/6,.2,d/2+1.3,.3,4.2,.2,'#2E343C')});if(t===2){box(0,4.9,0,w,h*.62,d,W,o);box(0,4.9+h*.62,0,w*.74,h*.38,d*.74,dk(W,1.1),o);box(0,4.9+h*.62,0,w+.4,.6,d+.4,P)}else{box(0,4.9,0,w,h,d,W,o);if(t===0)for(const x of[-w/2,w/2])for(const z of[-d/2,d/2])box(x,4.9,z,1.1,h+1.4,1.1,P);if(t===3)box(-w*.32,4.9,0,w*.3,h+5,d*.6,dk(W,1.12),o)}const y=4.9+h;if(t!==2)box(0,y,0,w+.5,.9,d+.5,P);box(w*.1,y,0,w*.36,2.8,d*.4,P);bar([-w*.2,y,0],[-w*.2,y+9,0],.14,'#8A9098',{n:5});ball(-w*.2,y+9.2,0,.34,.34,.34,'#FF4A3A',{mt:3,n:8,k:5});for(const q of[.33,.66])if(r()<.7)box(0,4.9+h*q,d/2+.06,w*.98,.35,.1,['#8ACBE8','#F0D8A0','#D8A0B0'][r()*3|0],{mt:3})};
 // 屋上の大きな広告塔のついたビル
@@ -16,7 +16,7 @@ K.hway=()=>{const L=14.2;box(0,8.6,0,13,1.1,L,CN2);box(0,7.4,0,7,1.3,L,CN);for(c
 K.hpier=()=>{box(0,-3,0,3.0,9.4,2.4,CN);for(const s of[-1,1])face([s*1.5+(s>0?4:0),7.4,1.2],[s*1.5-(s>0?0:4),7.4,1.2],[s*1.5+(s>0?4:0),7.41,1.2],[s*1.5-(s>0?0:4),7.41,1.2],CN);box(0,6.0,0,10.5,1.4,2.4,CN);box(0,4.9,0,6.5,1.2,2.4,CN)};
 // 工事のさく、照明車、ならんだコーン
 K.wbar=()=>{for(const x of[-.8,.8]){bar([x,-.05,.3],[x,1.0,0],.04,OR,{n:4});bar([x,-.05,-.3],[x,1.0,0],.04,OR,{n:4})}for(let i=0;i<6;i++)box(-.83+i*.333,.62,.05,.333,.34,.05,i%2?'#F2EFE6':OR);ball(0,1.12,.05,.1,.12,.1,'#FF8A3A',{mt:3,n:8,k:5})};
-K.wlight=()=>{box(0,.3,0,1.7,1.0,2.4,OR,{mt:1});for(const s of[-1,1])wheel(s*.9,.34,0,s,.34);bar([0,1.2,0],[0,6.2,0],.09,'#8A929A',{n:6});box(0,6.2,0,1.9,.12,.2,ST);for(const x of[-.7,-.24,.24,.7])box(x,5.85,.12,.4,.42,.12,'#FFF4D8',{mt:3})};NLT.wlight=[7,3];
+K.wlight=()=>{box(0,.3,0,1.7,1.0,2.4,OR,{mt:1});for(const s of[-1,1])wheelx(s*.9,.34,0,s,.34);bar([0,1.2,0],[0,6.2,0],.09,'#8A929A',{n:6});box(0,6.2,0,1.9,.12,.2,ST);for(const x of[-.7,-.24,.24,.7])box(x,5.85,.12,.4,.42,.12,'#FFF4D8',{mt:3})};NLT.wlight=[7,3];
 SHARE.skyt=10;SHARE.signb=8;PRO.add('hlamp').add('swall').add('wbar');SHARE.hlamp=1;SHARE.swall=1;SHARE.wbar=1;
 return{th:{el:[0],wy:-99,low:['bush1','tuft0'],tree:['keyaki','keyaki'],dn:[.14,.03,.03,.10],far:.1,
  hill:(x,z,D,U,b)=>b-3.2*sm((D-17)/5)*(1-0)},vg:[.35,.05,.4,.5],xf:{stand:[[8,60]],stk:0},pn:[594,1141],

@@ -618,7 +618,7 @@ function scene(){const r=Logic.rng(77+ci*13),C=Logic.COURSES[ci],T=th.look,pick=
 /* 大きな広告看板。景色を全部置いたあとに、建物とぶつからない所をえらんで立て、前をふさぐ木だけを外す。
    bill:沿道の鉄骨の看板(18m×3.6m) bgan:道をまたぐ鉄骨の看板(22m×4.4m) */
 function boards(C){const lp=d=>((d%LAP)+LAP)%LAP,gapTo=(a,b)=>{const e=Math.abs(lp(a)-lp(b));return Math.min(e,LAP-e)},st=d=>{const q=lp(d),s=C.segments.find(s=>q>=s.from&&q<s.to);return s&&(s.type==='straight'||s.type==='boost')},tun=(d,m)=>TUN[ci].some(([a,b])=>lp(d)>a-m&&lp(d)<b+m);
- const big=list.filter(p=>!p.w&&p.d>=0&&p.d<LAP&&(p.rad>=1||p.o&&p.o.along&&Math.abs(p.u)<3||p.cx!==undefined)),span=big.filter(p=>Math.abs(p.u)<3&&p.cx===undefined),G=[],jump=C.segments.filter(s=>s.type==='jump');let k=0;bdAt=[];
+ const big=list.filter(p=>!p.w&&p.d>=0&&p.d<LAP&&(p.rad>=1||p.o&&p.o.along&&Math.abs(p.u)<3||p.cx!==undefined)),span=big.filter(p=>Math.abs(p.u)<3&&p.cx===undefined),G=[],jump=C.segments.filter(s=>s.type==='jump');let k=1+ci%4;bdAt=[];   // はじめの看板を、コースごとに変える
  const up=ci===8?5:(XF[ci]||{}).bg??3,far=ci===8?130:230;
  for(let i=0,N=Math.ceil((LAP-150)/10);i<N&&G.length<up;i++){const d=110+(i+7)%N*10;if(![-70,-45,-20,0].every(e=>st(d+e))||tun(d,45)||gapTo(d,600)<90||gapTo(d,1.5)<100||G.some(e=>gapTo(e,d)<far)||span.some(p=>gapTo(p.d,d)<60)||jump.some(s=>d>s.from-30&&d<s.to+75))continue;const R=Logic.wall(d,ci)+2.2;if([-1,1].some(q=>clr(d,q*13.6,2)||cutHit(d,q*13.6)||wavy(d,q*13.6)))continue;
   G.push(d);bdAt.push(['bgan',d]);const n='bd'+k++%5;lapOf(b=>{const q=d+b;if(!inT(q))return;const p=at(q,0).slice(),L=[-1,1].map(e=>lift(q,e*R)-p[1]);face_(p[0],p[1]+7.5,p[2],p[3],22,4.4,n);list.push({d:q,x:p[0],y:p[1],z:p[2],a:p[3],n:'bgan',o:{R,L,along:1},r0:0,k:1,u:0,rad:1});thin(p,p[3],R+1,8,34)})}

@@ -486,7 +486,9 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w),gn=normalize(cross(dFdx(w),d
  if(bk&&(mt==0||mt==5||mt==14)){c=vec3(.045,.047,.055)*(amb+uSun*sun*.6);}
  else if(mt==0||mt==5||mt==14){vec3 b=mt==0?uPaint:mt==14?C:vec3(.90,.90,.87);float me=mt==0?uMet:0.;b=mix(b,b*b*(2.-b),.34*(1.-nv)+.10);float fl=smoothstep(-.55,.55,n.y)*mix(.62,1.,smoothstep(.18,.80,L.y));b*=mix(.80,1.,smoothstep(.15,.70,L.y));float gm=0.;if(uEv>.5){b=mix(vec3(dot(b,vec3(.30,.59,.11))),b,.70);float d1=textureLod(tN,L.zy*vec2(.45,.9)+L.x*.13,0.).g,d2=textureLod(tN,L.zy*2.3+L.x*.31,0.).a;gm=smoothstep(.80,.24,L.y+(d1-.5)*.42)*(.42+.35*d2);b=mix(b,uSide*.30+vec3(.11,.10,.09),gm*.62);}c=b*(amb*A*mix(.70,1.02,fl)+uSun*sun*1.04)*(1.-.30*me)*mix(.70,1.04,nv);c+=b*me*(soft(R)*.55*A+uSun*pow(rs,9.)*.75*uShade)*(.35+.65*nv);c+=(env(R)*(F*1.12+.085)*1.22*oc+sp*uShade*oc)*(1.-.8*gm);}
  else if(mt==2){c=mix(vec3(.018,.028,.045),env(R)*.95,.14+.72*fr)*(.45+.55*A)+sp*uShade;}
- else if(mt==3){c=env(R)*vec3(.80,.82,.85)*(.25+.80*A)+sp*uShade*A+vec3(.03)*A;}
+ else if(mt==3){vec3 e=env(R);e=mix(vec3(dot(e,vec3(.30,.59,.11))),e,.32);c=e*vec3(.80,.80,.81)*(.25+.80*A)+sp*uShade*A+vec3(.03)*A;
+   // 排気管: 焼けてくすんだ金属。車の下へ入るほど暗い
+   float tp=smoothstep(.38,.33,L.y)*step(L.z,-1.2)*step(abs(L.x),.95);c*=mix(vec3(1.),vec3(.62,.585,.55)*(.30+.70*smoothstep(.02,.36,-L.z-1.72)),tp);}
  else if(mt==12){c=C*(amb*A*.75+uSun*sun*.75)+C*(soft(R)*.55+env(R)*.18)*A+C*uSun*pow(rs,14.)*.5*uShade*A;}
  else if(mt==4){float g=.5+.5*abs(fract(L.y*34.)-.5)*2.;c=vec3(.52,.012,.015)*(amb*A+uSun*sun)*g+vec3(1.,.07,.04)*(.07+uBr*1.5)+env(R)*F*1.1*oc+sp*uShade;}
  else if(mt==11){float g=.6+.4*abs(fract(L.y*34.)-.5)*2.;c=vec3(.95,.34,.02)*(amb*A+uSun*sun)*g+env(R)*F*1.1*oc+sp*uShade;}
@@ -648,7 +650,10 @@ void main(){vec2 v=q-uC0;float r=length(v*vec2(min(uAs,.80),1.)*vec2(1.5,1.));fl
 #if QL>1
  if(uAo.z>0.){float g=1.-texture(tS,q0).a;if(g>.04){vec4 k=refl(q0,g);c=mix(c,k.rgb,k.a);}}
 #endif
- if(uAo.z>0.){float a=0.;for(int i=0;i<4;i++)a+=texture(tO,q+(vec2(i&1,i>>1)*2.-1.)*uAo.xy).r*.25;c*=mix(vec3(1.),mix(vec3(a*.86,a*.92,a),vec3(1.),smoothstep(.0,1.,a)),uAo.z);}
+ if(uAo.z>0.){float a=0.;   // 4x4の点のもようが、ぴったり消える大きさでならす
+  vec2 x=q/uAo.xy,k=floor(x),f=x-k,wa=2.-f,wc=1.+f,pa=(k-.5-(1.-f)/wa)*uAo.xy,pb=(k+.5)*uAo.xy,pc=(k+1.5+f/wc)*uAo.xy;
+  a=(wa.y*(wa.x*texture(tO,pa).r+texture(tO,vec2(pb.x,pa.y)).r+wc.x*texture(tO,vec2(pc.x,pa.y)).r)+wa.x*texture(tO,vec2(pa.x,pb.y)).r+texture(tO,pb).r+wc.x*texture(tO,vec2(pc.x,pb.y)).r
+   +wc.y*(wa.x*texture(tO,vec2(pa.x,pc.y)).r+texture(tO,vec2(pb.x,pc.y)).r+wc.x*texture(tO,pc).r))*.0625;c*=mix(vec3(1.),mix(vec3(a*.86,a*.92,a),vec3(1.),smoothstep(.0,1.,a)),uAo.z);}
  vec3 gb=texture(tB,q).rgb*uBl;c+=gb*(1.-c*.8);
  // 写真のような明るさの曲がり。暗い所はしまり、明るい所は白くとばさずに丸める
  // 色は写真に合わせる。木や草の緑は、葉のすき間の影と日焼けで、黄みのある落ちついた緑になる。あざやかすぎる色だけをおさえる

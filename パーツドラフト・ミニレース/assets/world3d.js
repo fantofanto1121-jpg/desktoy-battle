@@ -516,7 +516,7 @@ function scene(){const r=Logic.rng(77+ci*13),C=Logic.COURSES[ci],T=th.look,pick=
  if(th.far){const n=Math.round(g.nx*g.nz*.20*th.far);for(let i=0;i<n;i++){const x=g.x0+r()*(g.nx-1)*CELL,z=g.z0+r()*(g.nz-1)*CELL,D=dist(x,z);if(!(D>88&&D<330)||n2(x/70+1,z/70)<-.12+r()*.5)continue;const y=ground(x,z);if(y<th.wy+.6)continue;if(Math.abs(ground(x+5,z)-y)+Math.abs(ground(x,z+5)-y)>6)continue;tree(x,y-.3,z,pick(th.tree),1.3+r()*.8,0,false)}}
  verge(Logic.rng(901+ci*7),busy);edges();
  // 観客席と観客、旗
- for(const[a,b]of stand)for(let d=a+10;d<b;d+=18){lapOf(L=>inT(d+L)&&mesh.push({n:'stand',d:d+L,u:sh(d,-13.6),sx:-1}));for(let i=0;i<5;i++)for(let k=-1;k<2;k++)crowd(d+k*5.6,-15-1.5*i,.98+.8*i,.74,r)}
+ for(const[a,b]of stand)for(let d=a+10;d<b;d+=18){lapOf(L=>inT(d+L)&&mesh.push({n:'stand',d:d+L,u:sh(d,-13.6),sx:-1}));for(let i=0;i<5;i++)for(let k=-1;k<2;k++)crowd(d+k*5.6,-15-1.5*i,.98+.8*i,.74,r,d)}
  for(let d=70;d<LAP;d+=30+r()*22){const s=r()<.5?-1:1;if(busy(d,s)||ci===1&&s>0&&r()<.5)continue;crowd(d,s*13.4,0,.78,r)}
  for(const s of C.segments){if(s.type==='curve'){const G=Math.sign(s.k);if(Math.abs(s.k)>=.0145)for(let d=s.from+4,n=0;d<s.to-14&&n<4;d+=19,n++)sign(d,-G*13.5,G>0?'arR':'arL',2.9,1.15,1.0,-G*.75,'post');for(let d=s.from+4,i=0;d<s.to-4;d+=5.3,i++)put(d,-G*12.95,'tires',{i,rad:.3,yaw:0,any:1})}
   else if(s.type==='straight'&&s.length>50)for(let d=s.from+8;d<s.to-10;d+=17)if(r()<.6){const q=r()<.5?-1:1;if(!busy(d,q))sign(d,q*13.4,'bd'+(r()*5|0),10,2,.5,q*1.12,'post')}}
@@ -555,7 +555,14 @@ K.bill=(r,c)=>{const S='#5C646C',D='#3B4148';[-5.4,0,5.4].forEach((x,i)=>{const 
 K.bgan=(r,c)=>{const R=c.R,S='#6A727A',D='#3B4148';for(const[i,x]of[[0,-1],[1,1]]){const g=c.L[i]-.7;for(const z of[.25,1.65]){box(x*R,g,z,.34,12.4-g,.34,S,{mt:1})}for(let y=1.2,k=0;y<11.6;y+=1.7,k++)bar([x*R,y,k%2?.3:1.6],[x*R,y+1.7,k%2?1.6:.3],.06,S,{n:5});box(x*R,g,.95,1.5,1.5,2.7,'#A6A59E',{mt:8})}
  for(const y of[7.25,12.15])for(const z of[.25,1.65])box(0,y,z,R*2,.24,.24,S,{mt:1});const n=Math.round(R*2/2.1),w=R*2/n;for(let i=0;i<n;i++){const x=-R+i*w;for(const z of[.25,1.65])bar([x,i%2?12.2:7.4,z],[x+w,i%2?7.4:12.2,z],.065,S,{n:5});bar([x,7.4,.25],[x,7.4,1.65],.05,S,{n:4})}
  box(0,7.42,.09,22.1,4.56,.14,D,{mt:1});for(const y of[7.3,11.92])box(0,y,.02,22.44,.2,.34,'#C9CDD1',{mt:1});for(const x of[-11.12,11.12])box(x,7.3,.02,.2,4.82,.34,'#C9CDD1',{mt:1});for(const x of[-8.4,-2.8,2.8,8.4]){bar([x,12.1,.1],[x,12.55,-1.1],.04,D,{n:4});box(x,12.46,-1.22,.7,.17,.32,D,{mt:1})}};
-function crowd(d,u,h,s,r){const n=r()<.5?'crowd0':'crowd1',ph=1+(r()*250|0);if([-8,0,8].some(e=>cutClr(d+e,u,3))||clr(d,u)||clr(d-3,u)||clr(d+3,u)||wavy(d,u))return;u=sh(d,u);lapOf(b=>{const q=d+b;if(!inT(q))return;const p=at(q,u),x=p[0],y=p[1]+h,z=p[2],a=uvA[n],w=a[4]*s;if(h===0&&!free(x,z,u,-1,d))return;const F=()=>quad4([x,y,z,w,w*a[3]/a[2],0,0,0],a,0,[1*(th.tint?th.tint[0]:1),1*(th.tint?th.tint[1]:1),1*(th.tint?th.tint[2]:1),ph]);if(h===0)F.t=[x,z,w,2];bag(x,z).push(F)})}
+// 観客。1人ずつ置く。絵(assets/ph/ppl.webp)は 24人 × 向き4 × 動き8コマ。h が 0 なら沿道の数人、0 より大きければ観客席の1列ぶん
+const PPLL=[24,20,10,44,24,36,44,32,22,44,22,30,20,32,24,38,24,20,30,36,20,20,44,10],PPT=[0,2,6,7,11,13,14,18,19,22,23],PPW=[1,3,4,5,7,9,11,13,14,15,16,18,21,23];let PPR=[];
+// 絵の番号をえらぶ。近くに同じ人をならべない。雪のコースは長そでの人だけ、屋根のすぐ下の列は腕を上げない人だけ
+function who(R,top){const sn=Logic.SURF[ci].base==='snow'||th.look.ice;let n=0;for(let i=0;i<14;i++){n=top?PPT[R()*11|0]:sn?PPW[R()*14|0]:R()*24|0;if(sn&&!PPW.includes(n))continue;if(!PPR.includes(n))break}PPR.push(n);if(PPR.length>(top||sn?4:9))PPR.shift();return n}
+function crowd(d,u,h,s,r,d0){const R=Logic.rng(1+(r()*1e6|0)+(r()*1e6|0)*7);if([-8,0,8].some(e=>cutClr(d+e,u,3))||clr(d,u)||clr(d-3,u)||clr(d+3,u)||wavy(d,u))return;if(!d||d<20)PPR=[];const sg_=Math.sign(u);u=sh(d,u);const L_=[],k=LT<.5?1.3:1;
+ if(h>0){for(let e=-2.75+R()*.3;e<2.7;e+=(.60+R()*.26)*k)if(R()<.9)L_.push([e,(R()-.5)*.22])}else{const n=2+(R()*3|0);for(let q=0;q<2+(R()<.45);q++)for(let e=-n*.75+R()*.8;e<n*.75;e+=(.62+R()*.75)*k)if(R()<.86-.2*q)L_.push([e,sg_*(.05+q*.95+R()*.45)])}
+ for(const[e,o]of L_){const n=who(R,h>4),m=R()<.5?.5:0,z_=.95+R()*.10,ph=R(),v=[R()*255|0,150+R()*105|0,R()*255|0],yw=(R()-.5)*.5;
+  lapOf(b=>{const q=d+e+b,U=u+o;if(!inT(q))return;const y0=h>0?at(d0+b,sh(d0,-13.6))[1]+h-.07:lift(q,U),p=at(q,U),x=p[0],z=p[2],y=y0;if(h===0&&!free(x,z,U,-1,d+e))return;const a=p[3]+yw,F=()=>{const B=spr[3];for(let i=0;i<4;i++){const o_=B.v(),w=o_/4;B.f[w]=x;B.f[w+1]=y-.04*z_;B.f[w+2]=z;B.f[w+3]=(i&1?1:-1)*.613*z_;B.f[w+4]=i&2?2.35*z_:0;B.f[w+5]=n+m;B.f[w+6]=ph;B.f[w+7]=-sg_*Math.cos(a);B.f[w+8]=sg_*Math.sin(a);B.u[o_+36]=v[0];B.u[o_+37]=v[1];B.u[o_+38]=v[2];B.u[o_+39]=PPLL[n]}B.q(B.n-4)};if(h===0)F.t=[x,z,.7,2];bag(x,z).push(F)})}}
 // 電線。柱から柱へたるませてむすぶ
 function wires(a,b,st,u,hs,c='#2E3038',r=.035){lapOf(L=>{for(let d=a;d<b-st+.1;d+=st){const q=d+L;if(!inT(q)||!inT(q+st))continue;const p=at(q,sh(q,u)).slice(),e=at(q+st,sh(q+st,u)).slice();if([0,.25,.5,.75,1].some(t=>{const v=cutN(mixn(p[0],e[0],t),mixn(p[2],e[2],t));return v&&Math.abs(v[1])<12&&v[0]>4&&v[0]<Logic.CUT[ci].n-4}))continue;p[1]=lift(q,sh(q,u));e[1]=lift(q+st,sh(q+st,u));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'wire',o:{p,e,hs,c,r},r0:0,u,rad:0,ns:1,cx:p[0],cz:p[2]})}})}
 K.wire=(r,o)=>{for(const[h,s]of o.hs){const n=6,q=i=>{const t=i/n;return[mixn(o.p[0],o.e[0],t)+Math.cos(o.p[3])*s,mixn(o.p[1],o.e[1],t)+h-(o.sag??.8)*4*t*(1-t)*.9,mixn(o.p[2],o.e[2],t)-Math.sin(o.p[3])*s]};for(let i=0;i<n;i++)bar(q(i),q(i+1),o.r,o.c,{n:3})}};
@@ -817,9 +824,9 @@ const PRO=new Set(['shop','tower','tires','cafe','flowerbed','planter','bench','
 const SHARE={chochin:1,tires:4,cafe:8,flowerbed:8,planter:8,bench:1,bike:8,vend:6,lamp:1};
 const TINY=new Set(['bike','vend','cafe','flowerbed','planter','bench']);
 const SMK={vent:[2.7,0],kominka:[8.2,1],chalet:[7,1]},NLT={lamp:[9,4],lamp2:[8.5,4.5],camp:[6.5,2.4],chochin:[4,0],torch:[4,0]},NSH=new Set(['crane','ship','pier','utility','lamp','lamp2','signal','turbine','rope','farch','larch','pylon']);
-function make(i,uA,uB,look,lt=1){LT=lt;th=TH[i];th.look=look;th.night=look.night||0;th.tint=look.tint||th.tint0;path(i);field();uvA=uA;uvB=uB;sun=look.dir;dark=look.dark??.34;list=[];dyn=[];mesh=[];chunk=new Map();shB=[];spr=[new Buf(40,16000),new Buf(40,16000),new Buf(40,60000)];dec=new Buf(44,30000);for(const s of spr)s.pad=9;
+function make(i,uA,uB,look,lt=1){LT=lt;th=TH[i];th.look=look;th.night=look.night||0;th.tint=look.tint||th.tint0;path(i);field();uvA=uA;uvB=uB;sun=look.dir;dark=look.dark??.34;list=[];dyn=[];mesh=[];chunk=new Map();shB=[];spr=[new Buf(40,16000),new Buf(40,16000),new Buf(40,60000),new Buf(40,8000)];dec=new Buf(44,30000);for(const s of spr)s.pad=9;
  const[road,rail]=roads(),[grd,water]=land(),cutg=cutStrip();scene();
- for(const a of chunk.values()){for(const f of a)f();spr[0].cut();spr[1].cut();spr[2].cut()}
+ for(const a of chunk.values()){for(const f of a)f();spr[0].cut();spr[1].cut();spr[2].cut();spr[3].cut()}
  // 建物。場所ごとにまとめて、影もいっしょに作る
  PB=new Buf(28,...(PN[i]||[500,1250]).map(n=>Math.ceil(n*(LT<1?.72:1))*1000));const E0=dyn;const bk=new Map();for(const p of list){const k=keyC(p.cx??p.x,p.cz??p.z);let a=bk.get(k);if(!a)bk.set(k,a=[]);a.push(p)}
  const sm_=[];for(const p of list){const q=SMK[p.n];if(q)sm_.push([p.x,p.y+q[0]*p.k,p.z,q[1],p.k])}

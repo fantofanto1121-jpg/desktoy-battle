@@ -18,7 +18,7 @@ const LOOK=[
  {top:[.34,.40,.70],hor:[1.0,.74,.52],cloud:[1,.80,.70],sun:[1.34,.90,.54],amb:[.50,.46,.58],side:[.58,.52,.48],kerb:[[.93,.62,.10],[.16,.17,.22]],rock:[.50,.44,.42],dir:nd([.52,.30,.80]),dirR:nd([.70,.40,-.60]),w:[[.40,.52,.56],[.10,.22,.36]],air:[[1,.90,.74],.04,.45,0],dust:[.72,.64,.56],mudc:[.30,.28,.28],dark:.30},
  {top:[.18,.46,.84],hor:[.86,.92,.97],sun:[1.30,1.18,.98],amb:[.60,.65,.74],dir:nd([-.34,.86,-.38]),side:[.56,.58,.60],kerb:[[.10,.48,.46],[.96,.96,.95]],rock:[.5,.5,.5],w:[[.4,.6,.6],[.2,.4,.4]],air:[[1,1,1],.035,.4,0],dust:[.70,.70,.70],mudc:[.28,.28,.30],dark:.26},
  {top:[.20,.16,.24],cloud:[.46,.31,.31],hor:[.74,.43,.30],sun:[1.16,.86,.68],amb:[.50,.46,.52],side:[.26,.20,.20],kerb:[[.93,.40,.06],[.20,.18,.20]],rock:[.26,.20,.20],dir:nd([.56,.56,-.60]),w:[[1.2,.42,.06],[.9,.22,.02]],lava:1,air:[[1,.52,.16],.07,.95,.6],dust:[.34,.28,.28],mudc:[.9,.34,.06],dark:.40},
- {top:[.16,.50,.72],hor:[.78,.90,.84],sun:[1.12,1.06,.78],amb:[.46,.58,.54],side:[.26,.46,.18],kerb:[[.72,.60,.14],[.88,.88,.78]],rock:[.46,.46,.36],w:[[.22,.56,.46],[.04,.26,.24]],air:[[.86,.96,.60],.06,.7,.3],dust:[.46,.40,.24],mudc:[.28,.20,.10],dark:.42},
+ {top:[.16,.50,.72],hor:[.78,.90,.84],sun:[1.12,1.06,.78],amb:[.46,.58,.54],side:[.26,.46,.18],kerb:[[.72,.60,.14],[.88,.88,.78]],rock:[.46,.46,.36],w:[[.17,.36,.26],[.04,.20,.17]],air:[[.86,.96,.60],.06,.7,.3],dust:[.46,.40,.24],mudc:[.28,.20,.10],dark:.42},
  {cloud:[.16,.21,.38],top:[.035,.060,.19],hor:[.22,.29,.50],sun:[.52,.60,.82],amb:[.40,.45,.64],side:[.22,.30,.30],kerb:[[.84,.62,.26],[.92,.92,.94]],rock:[.34,.36,.46],dir:nd([-.46,.42,.78]),dirR:nd([.44,.72,-.54]),w:[[.16,.26,.42],[.04,.08,.20]],night:1,tint:[.70,.76,.98],air:[[1,.92,.56],.05,.85,.6],dust:[.40,.42,.52],mudc:[.16,.14,.20],dark:.30}];
 for(const L of LOOK)L.dir=L.dir||S0;
 // 道の張りかえ。[はじめ, おわり, 種類] 1 石だたみ 2 氷 3 板張り 4 土の横道 5 鉄板 6 商店街のタイル
@@ -355,8 +355,8 @@ void main(){vec3 V=normalize(uCam-w);float t=uTime;vec3 a=texture(tTar,w.xz*.035
  vec3 N=normalize(vec3((a.r-.5+b.r-.5)*(uK==1?.10:.55-.25*fa),1.,(a.g-.5+b.g-.5)*(uK==1?.10:.55-.25*fa)));float fr=.03+.97*pow(1.-max(0.,dot(N,V)),5.);vec3 R=reflect(-V,N);
  vec3 c=mix(uW0,uW1,smoothstep(.2,5.5,dp))*(uAmb+uSun*.5);if(uK==1){float k=smoothstep(.05,.0,abs(a.b-.5));c=c*(.92+.2*b.r)+vec3(.12)*k;}
  vec3 s=mix(hz(R),uTop,smoothstep(0.,.8,R.y));{vec4 k=textureLod(tK,vec2(atan(R.x,R.z)/6.2831853,1.-pow(clamp(asin(clamp(R.y,0.,1.))/1.5708,0.,1.),.7143)),2.);s=s*(1.-k.a)+k.rgb;}c=mix(c,s,clamp(fr*.85,0.,1.));c+=uSun*pow(max(0.,dot(R,uSunD)),140.)*1.3+uSun*pow(max(0.,dot(R,uSunD)),12.)*.10;
- float wv=uK==3?.5+.5*sin(t*.9+w.x*.03+w.z*.02):.4;float fo=exp(-pow((dp-.18-.25*wv)*3.2,2.))*.9+(uK==3?.45*exp(-pow((dp-1.3-.4*sin(t*.7+w.x*.05))*2.8,2.)):0.);c=mix(c,uAmb+uSun*.5,clamp(fo*(.35+a.r*1.1),0.,1.)*(uK==1?.25:uK==3?1.:.35));
- float al=smoothstep(-.02,.35,dp)*mix(.62,.97,smoothstep(0.,3.,dp));o=vec4(fog(c,w)*al,al);}`],
+ float wv=uK==3?.5+.5*sin(t*.9+w.x*.03+w.z*.02):.4;float fo=exp(-pow((dp-.18-.25*wv)*3.2,2.))*.9+(uK==3?.45*exp(-pow((dp-1.3-.4*sin(t*.7+w.x*.05))*2.8,2.)):0.);c=mix(c,uAmb+uSun*.5,clamp(fo*(.35+a.r*1.1),0.,1.)*(uK==1?.25:uK==3?1.:.13));
+ float al=smoothstep(-.02,.35,dp)*(uK==0?clamp(mix(.34,.97,smoothstep(0.,2.6,dp))+fr*.6,0.,.98):mix(.62,.97,smoothstep(0.,3.,dp)));o=vec4(fog(c,w)*al,al);}`],
 // 沿道の建物
 prop:[`in vec3 p;in vec4 n,c;in float mt;in vec2 q;uniform mat4 VP,MM;uniform float uTime;out vec3 w,N,C,lp;out vec2 t;out float ao;flat out int m;
 void main(){vec3 L=p;lp=p;m=int(mt+.5);ao=c.a;t=q;if(m==5){float k=c.a;ao=1.;L+=n.xyz*sin(uTime*5.+p.x*.7+p.z*.5-k*3.)*.22*k;L.y+=sin(uTime*4.+p.x-k*2.)*.07*k;}vec4 a=MM*vec4(L,1.);w=a.xyz;N=mat3(MM)*n.xyz;C=c.rgb;gl_Position=VP*a;}`,

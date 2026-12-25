@@ -35,7 +35,7 @@ const HUD=(()=>{
  // ブースト。ふちの5つの目もりがたまる量。1つでもたまれば、まん中が黄になって押せる
  const BOT='<path d="M-12 -7C-12 -16 -6 -18 -5.5 -23H5.5C6 -18 12 -16 12 -7V20a5 5 0 0 1 -5 5H-7a5 5 0 0 1 -5 -5Z"/><rect x="-6" y="-31" width="12" height="5"/>';
  function button(){let g='';for(let i=0;i<5;i++){const a=-216+i*50.6,b=a+46;g+=`<path id="gg${i}" d="${arc(0,0,67,a,b)}" fill="none" stroke="#fff" stroke-opacity=".34" stroke-width="5"/><path id="gf${i}" d="${arc(0,0,67,a,b)}" fill="none" stroke="${YE}" stroke-width="7" pathLength="100" stroke-dasharray="0 100"/>`}
-  return G(bx(),by(),1,C(0,0,90,'url(#huS)')+g+`<g id="hB" class="btn" data-act="boost">`+C(0,0,74,'#000','opacity="0"')+`<g class="face bface">`+C(0,0,56,YE,'id="huBf"')+C(0,0,56,'#101214','id="huOff" opacity="0"')+`<g id="huI" fill="#111315" transform="translate(0 -7) scale(1.12)">${BOT}<path id="huZ" d="M3 -9L-6 5H-.5L-3 16L6.5 1H1Z" fill="${YE}"/></g>`+`<text id="hBt" x="0" y="43" class="K" font-size="17" fill="#111315" text-anchor="middle">BOOST</text>`+'</g></g>')}
+  return G(bx(),by(),1,C(0,0,90,'url(#huS)')+g+`<g id="hB" class="btn" data-act="boost">`+C(0,0,74,'#000','opacity="0"')+`<g class="face bface">`+C(0,3,56,'#000','opacity=".40"')+C(0,1.6,56,'#7A4A02')+C(0,-1,55.5,'url(#mY)','id="huBf"')+C(0,-1,52,'none','stroke="#fff" stroke-opacity=".38" stroke-width="1.4"')+C(0,0,56,'#101214','id="huOff" opacity="0"')+`<g id="huI" fill="#111315" transform="translate(0 -7) scale(1.12)">${BOT}<path id="huZ" d="M3 -9L-6 5H-.5L-3 16L6.5 1H1Z" fill="${YE}"/></g>`+`<text id="hBt" x="0" y="43" class="K" font-size="17" fill="#111315" text-anchor="middle">BOOST</text>`+'</g></g>')}
  // ハンドル。指を置くと出て、左右になぞった分だけ、白いつまみが動く
  function wheel(){const x=left()?RX-272:LX+272,y=VH-42;return`<g id="hPad" style="opacity:0;transition:opacity 180ms" pointer-events="none">`+`<rect x="${x-96}" y="${y-28}" width="192" height="56" rx="28" fill="#101214" fill-opacity=".46" ${st(WH,1.6,.5)}/>`+L(`M${x-79} ${y}l10 -9M${x-79} ${y}l10 9M${x+79} ${y}l-10 -9M${x+79} ${y}l-10 9`,WH,3.2,'opacity=".85"')+`<g id="hKnob">${C(x,y,22,WH,'opacity=".95"')+C(x,y,14,'#D3D6DA')}</g></g>`}
  const PX_=()=>RX-MW-34;   // 一時停止のボタン。地図の左
@@ -54,7 +54,7 @@ const HUD=(()=>{
   setA('hRank','fill',rank===1?YE:WH);if($('#hPause'))setS('hPause','display',me.fin===null?'':'none');
   {const a=me.ab>.3?1:me.ab<-.3?-1:0,k=a?a+abKey(me):'';if(k!==Rc.huK){Rc.huK=k;setS('hAb','opacity',a?1:0);if(a){const s=TN(abKey(me))+(a>0?' 得意':' 苦手');setT('hAbT',s);setA('hAbT','font-size',Math.min(13,13*112/tw(s,13)));setA('hAbT','fill',a>0?YE:'#FF9B90');setA('hAbL','fill',a>0?YE:'#FF9B90')}}}
   const low=me.gauge<1&&me.air<=0;if(low!==Rc.huLow){Rc.huLow=low;setA('huOff','opacity',low?.62:0);setA('huI','fill',low?'#C9CCD0':'#111315');setA('huZ','fill',low?'#33373C':Rc.full?HOT:YE);setA('hBt','fill',low?'#C9CCD0':'#111315')}}
- function full(on){for(let i=0;i<5;i++)$('#gf'+i).setAttribute('stroke',on?HOT:YE);$('#huBf').setAttribute('fill',on?HOT:YE);$('#huZ').setAttribute('fill',on?HOT:YE);$('#hBt').textContent=on?'MAX':'BOOST';$('#hBt').setAttribute('font-size',on?21:17)}
+ function full(on){for(let i=0;i<5;i++)$('#gf'+i).setAttribute('stroke',on?HOT:YE);$('#huBf').setAttribute('fill',on?'url(#mH)':'url(#mY)');$('#huZ').setAttribute('fill',on?HOT:YE);$('#hBt').textContent=on?'MAX':'BOOST';$('#hBt').setAttribute('font-size',on?21:17)}
 
  /* ---------- 立体の上に重ねる字 ---------- */
  const JF="'Noto Sans JP',sans-serif",F=(z,s)=>/[^\x20-\x7e]/.test(s)?`900 ${z}px 'Barlow Condensed',${JF}`:`italic 800 ${z*1.22}px 'Barlow Condensed',${JF}`;

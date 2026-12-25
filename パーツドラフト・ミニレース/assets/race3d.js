@@ -317,9 +317,9 @@ void main(){vec3 V=normalize(uCam-w);float t=uTime;vec3 a=texture(tTar,w.xz*.035
  float wv=uK==3?.5+.5*sin(t*.9+w.x*.03+w.z*.02):.4;float fo=exp(-pow((dp-.18-.25*wv)*3.2,2.))*.9+(uK==3?.45*exp(-pow((dp-1.3-.4*sin(t*.7+w.x*.05))*2.8,2.)):0.);c=mix(c,uAmb+uSun*.5,clamp(fo*(.35+a.r*1.1),0.,1.)*(uK==1?.25:uK==3?1.:.35));
  float al=smoothstep(-.02,.35,dp)*mix(.62,.97,smoothstep(0.,3.,dp));o=vec4(fog(c,w)*al,al);}`],
 // 沿道の建物
-prop:[`in vec3 p;in vec4 n,c;in float mt;in vec2 q;uniform mat4 VP,MM;uniform float uTime;out vec3 w,N,C;out vec2 t;out float ao;flat out int m;
-void main(){vec3 L=p;m=int(mt+.5);ao=c.a;t=q;if(m==5){float k=c.a;ao=1.;L+=n.xyz*sin(uTime*5.+p.x*.7+p.z*.5-k*3.)*.22*k;L.y+=sin(uTime*4.+p.x-k*2.)*.07*k;}vec4 a=MM*vec4(L,1.);w=a.xyz;N=mat3(MM)*n.xyz;C=c.rgb;gl_Position=VP*a;}`,
-FOG+`in vec3 w,N,C;in vec2 t;in float ao;flat in int m;out vec4 o;uniform vec3 uTop,uSide;
+prop:[`in vec3 p;in vec4 n,c;in float mt;in vec2 q;uniform mat4 VP,MM;uniform float uTime;out vec3 w,N,C,lp;out vec2 t;out float ao;flat out int m;
+void main(){vec3 L=p;lp=p;m=int(mt+.5);ao=c.a;t=q;if(m==5){float k=c.a;ao=1.;L+=n.xyz*sin(uTime*5.+p.x*.7+p.z*.5-k*3.)*.22*k;L.y+=sin(uTime*4.+p.x-k*2.)*.07*k;}vec4 a=MM*vec4(L,1.);w=a.xyz;N=mat3(MM)*n.xyz;C=c.rgb;gl_Position=VP*a;}`,
+FOG+`in vec3 w,N,C,lp;in vec2 t;in float ao;flat in int m;out vec4 o;uniform vec3 uTop,uSide;
 // うつりこみ。車と同じ景色(空、雲のすじ、遠くの木立、地面)をうつす
 vec3 env(vec3 r){float y=r.y,a=atan(r.x,r.z);vec3 s=mix(uHor*1.05,uTop*1.02,smoothstep(.02,.80,y));s+=vec3(1.,.97,.92)*smoothstep(.22,.34,y+.05*sin(a*3.+1.))*smoothstep(.62,.46,y+.05*sin(a*2.))*.42*(1.-uNt);s+=uSun*.35*pow(max(0.,dot(r,uSunD)),8.);
  float tr=.045+.030*sin(a*5.)+.018*sin(a*13.+1.)+.010*sin(a*31.);vec3 g=mix(uHor*.55,mix(uSide*.34,vec3(.15,.16,.19),.6),smoothstep(0.,-.30,y));s=mix(uSide*.26+uHor*.10,s,smoothstep(tr-.02,tr+.03,y));return mix(g,s,smoothstep(-.025,.015,y));}
@@ -331,6 +331,8 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  // 汚れ、日やけ、雨だれ。世界の場所で決めるので、同じ形の建物でも1つずつ違う
  vec2 sd=normalize(vec2(-G.z,G.x)+1e-5);vec2 wp=abs(G.y)>.72?w.xz:vec2(dot(w.xz,sd),w.y);float n1=texture(tN,wp*.037).g,n2=texture(tN,wp*.29+.37).a,n3=texture(tN,vec2(wp.x*.33,wp.y*.021)).g;float dirt=smoothstep(.42,.75,n3)*(abs(G.y)>.72?.3:1.);
  // 近道の岩と雪の壁(14)。面の向きが変わっても、模様がゆがまないように、3つの向きからの模様をまぜる
+ if(m==15){vec3 k=pow(abs(normalize(lp)),vec3(4.)),z=lp;k/=k.x+k.y+k.z;   // 転がる岩。模様は岩といっしょに回る
+  n1=dot(k,vec3(texture(tN,z.zy*.11).g,texture(tN,z.xz*.11+.3).g,texture(tN,z.xy*.11+.6).g));n2=dot(k,vec3(texture(tN,z.zy*.52).a,texture(tN,z.xz*.52).a,texture(tN,z.xy*.52).a));n3=dot(k,vec3(texture(tN,z.zy*.27).r,texture(tN,z.xz*.27).r,texture(tN,z.xy*.27).r));dirt=0.;}
  if(m==14){vec3 k=pow(abs(G),vec3(4.));k/=k.x+k.y+k.z;n1=dot(k,vec3(texture(tN,w.zy*.037).g,texture(tN,w.xz*.037).g,texture(tN,w.xy*.037).g));n2=dot(k,vec3(texture(tN,w.zy*.29).a,texture(tN,w.xz*.29).a,texture(tN,w.xy*.29).a));dirt=0.;}
  float nr=1.-smoothstep(45.,150.,ds),foot=smoothstep(.78,.50,A);
  if(m==4){vec2 sz=vec2(1./max(lu,.05),1./max(lw,.05)),f=fract(t),i=floor(t);float fd=QL<1?0.:clamp(1.15-max(e.x,e.y)*1.9,0.,1.),r=h21(i+floor(C.rg*40.)),r2=h21(i*1.7+9.);vec3 T=vec3(dot(V,gu),dot(V,gw),max(.12,dot(V,G)));
@@ -354,6 +356,7 @@ void main(){vec3 n=normalize(N),V=normalize(uCam-w);if(dot(n,V)<0.)n=-n;vec3 G=n
  else if(m==9){float q=clamp(1.2-e.x*5.,0.,1.),s=sin(t.x*21.);n=normalize(n+gu*cos(t.x*21.)*.75*q);c*=1.+.07*s*q;float ru=smoothstep(.62,.80,n3*.72+n2*.36);c=mix(c*(.88+.22*n1),vec3(.36,.19,.10)*(.7+.6*n2),ru*.62);float sm_=1.-smoothstep(.012,.012+e.y,abs(fract(t.y/2.1)-.04)*2.1);c*=1.-.25*sm_*q;gs=.13*(1.-.7*ru);pw=34.;}
  else if(m==1){c*=.95+.09*n1;c*=1.-.12*dirt;gs=.30;pw=90.;}
  else if(m==0){c*=.92+.15*n1;c*=1.-.12*dirt;c*=1.+(n2-.6)*.13*nr;n=normalize(n+(gu*(n2-.6)+gw*(texture(tN,wp*.31+.1).a-.6))*.16*nr);}
+ else if(m==15){c*=.74+.52*n1;c*=1.+(n2-.6)*.85*nr;c*=1.-.45*smoothstep(.035,.0,abs(n3-.5))*nr;gs=.02;}
  else if(m==14){c*=.90+.20*n1;c*=1.+(n2-.6)*.34*nr;}
  c*=1.-.22*foot*smoothstep(.25,.6,n2+.25);
  float nl=max(0.,dot(n,uSunD))*smoothstep(-.02,.10,dot(G,uSunD));vec3 R=reflect(-V,n);float nv=max(0.,dot(n,V)),fr=pow(1.-nv,5.),rs=max(0.,dot(R,uSunD));

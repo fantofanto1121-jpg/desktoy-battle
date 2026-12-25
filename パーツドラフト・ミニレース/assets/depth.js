@@ -247,3 +247,11 @@ addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowU
   dir='';if(cur!=='race'||!Rc){st=0;return}
   if(s!==st){st=s;steer(s)}if(go){Snd.init();boost()}if(menu)openPause()};
  const start=()=>{if(!on){on=1;requestAnimationFrame(poll)}};addEventListener('gamepadconnected',()=>{start();toast('コントローラーがつながりました')});if(navigator.getGamepads&&[...navigator.getGamepads()].some(Boolean))start()}
+/* Android の「戻る」。ページから出てしまわないように、レース中は一時停止、ほかの画面では1つ前へもどる。ホームでは、2回つづけて押すと終わる */
+if(/Android/.test(navigator.userAgent)){let n=0,skip=0,lt=0;const top=()=>{while(n<3){n++;history.pushState({gd:n},'')}};addEventListener('pointerup',()=>setTimeout(top,0),true);
+ addEventListener('popstate',()=>{if(skip){skip=0;return}n=Math.max(0,n-1);if(performance.now()-lt<250)return;lt=performance.now();
+  if(ask.on){$('#ask .ln button[type=button]').click();return}const m=$('#modal').classList.contains('on');
+  if(cur==='race'&&Rc&&!Rc.shown&&!m){openPause();return}if(cur==='race'&&Rc&&Rc.hold&&!Rc.hold.go){taResume();return}
+  if(Pick.back()||cur!=='home'||m)return;toast('もう一度「戻る」を押すと終わります');if(n){skip=1;history.go(-n);n=0}})}
+/* 走っている間、パーツを選んでいる間、ルームで待っている間は、画面が暗くならないようにする */
+if(navigator.wakeLock){let l=null,b=0;setInterval(()=>{const on=!document.hidden&&(cur==='race'||cur==='draft'||!!G0.room);if(on&&!l&&!b){b=1;navigator.wakeLock.request('screen').then(k=>{l=k;k.addEventListener('release',()=>{l=null})}).catch(()=>{}).finally(()=>{b=0})}else if(!on&&l)l.release()},2500)}

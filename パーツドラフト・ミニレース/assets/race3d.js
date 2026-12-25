@@ -694,7 +694,11 @@ function lineTex(i){const n=400,ds=LAP/n,k=[...Array(n)].map((_,j)=>Logic.curv(j
 function dyn(pr,f,max,quads){const st=f.reduce((a,x)=>a+x[1],0),vao=gl.createVertexArray(),vb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,max*st*4,gl.DYNAMIC_DRAW);let o=0;for(const[n,k]of f){const l=pr.at[n];if(l!==undefined){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,k,gl.FLOAT,false,st*4,o*4)}o+=k}
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);if(quads){const q=max/4,a=new Uint16Array(q*6);for(let i=0;i<q;i++)a.set([0,1,2,2,1,3].map(k=>k+i*4),i*6);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a,gl.STATIC_DRAW)}gl.bindVertexArray(null);return{vao,vb,ib,st,a:new Float32Array(max*st),n:0,max}}
 const up=b=>{gl.bindVertexArray(b.vao);gl.bindBuffer(gl.ARRAY_BUFFER,b.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,b.a,0,b.n*b.st)};
-const img=s=>new Promise((y,n)=>{const i=new Image();i.onload=()=>y(i);i.onerror=n;i.src=s});
+const img0=s=>new Promise((y,n)=>{const i=new Image();i.onload=()=>y(i);i.onerror=n;i.src=s});
+// 電波が一瞬とぎれただけで、レースからホームにもどされないように、読めなかった物は2回まで取りなおす
+const RTRY=[500,1800],nap=ms=>new Promise(r=>setTimeout(r,ms));
+const img=async s=>{for(let k=0;;k++)try{return await img0(s)}catch(e){if(k>1||String(s).startsWith('data:'))throw e;await nap(RTRY[k])}};
+const jsOf=async(u,msg)=>{for(let k=0;;k++)try{return await new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.rt=k<2;s.onload=y;s.onerror=()=>{s.remove();n(Error(msg))};document.head.append(s)})}catch(e){if(k>1)throw e;await nap(RTRY[k])}};
 /* 大きな絵は、使う前に裏でほどいておく(createImageBitmap)。GPU に送る瞬間にほどくと、そのあいだ画面が止まるため。
    もとの Image は残し、ほどいた物は送ったらすぐ手放す。1分使わなくても手放す */
 const BM=new Map(),big=m=>BM.get(m)||m,used=m=>{const b=BM.get(m);if(b){BM.delete(m);b.close()}};let BOK=null;
@@ -744,7 +748,7 @@ function atlas(dry){const c=dry?0:document.createElement('canvas');if(c){c.width
 // 絵と形のデータ。load は、計算式と雲の準備まで待つ
 let dl=null;const load=()=>loading||(loading=loadData().then(async()=>{await Promise.all([compiled(),NZW]);return true}).catch(e=>{loading=null;throw e}));
 async function loadData(){if(dl)return dl;return dl=(async()=>{
- if(!window.R3DATA)await new Promise((y,n)=>{const s=document.createElement('script');s.src=av('assets/race3d_data.js');s.onload=y;s.onerror=()=>n(Error('絵の読み込みに失敗'));document.head.append(s)});
+ if(!window.R3DATA)await jsOf(av('assets/race3d_data.js'),'絵の読み込みに失敗');
  data=window.R3DATA;IM={};await needCar('sprinter');await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));const b=atob(data.mesh);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);data.bin=u.buffer;return true})().catch(e=>{dl=null;err=e.message;throw e})}
 // SMALL: スマホとタブレット。メモリが少ないので、とっておく物をへらす
 const SMALL=matchMedia('(pointer:coarse)').matches,CARMAX=SMALL?10:16;let lostT=0,onLost=null;
@@ -794,7 +798,7 @@ function addCar2(n,mx,q,b64){const b=atob(b64),u=new Uint8Array(b.length);for(le
  if(B[1])plates(n,B[1][0],B[1][2]);
  const join=(id,L)=>{const vn=L.reduce((a,x)=>a+x[2],0),k=L.reduce((a,x)=>a+x[3],0),g=L.reduce((a,x)=>a+x[4],0),a=new ArrayBuffer(vn*16+(k+g)*2),V=new Uint8Array(a,0,vn*16),I=new Uint16Array(a,vn*16);let vo=0,io=0,go=k;for(const[v,ix,c,i,gi,m]of L){V.set(v,vo*16);if(m){const p=new Int16Array(a,vo*16,c*8),e=new Int8Array(a,vo*16,c*16);for(let j=0;j<c;j++){p[j*8]=-p[j*8];e[j*16+8]=-e[j*16+8]}}for(let j=0;j<i+gi;j+=3){const t=j<i?io+j:go+j-i;I[t]=ix[j]+vo;I[t+1]=ix[j+(m?2:1)]+vo;I[t+2]=ix[j+(m?1:2)]+vo}vo+=c;io+=i;go+=gi}XC[id]=[a,mx,0,vn,vn*16,k,g];};
  join(n,[B[0],[...B[0],1],B[1]]);if(B[2])join('rim_'+n,[B[2]])}
-function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=new Promise((y,e)=>{const s=document.createElement('script');s.src=av('assets/car/'+n+'.js');s.onload=y;s.onerror=()=>{wait[n]=null;s.remove();e(Error('車の読み込みに失敗'))};document.head.append(s)}))}
+function needCar(id){const n=String(id).replace('body_','');if(!XCAR[n]||XC[n])return Promise.resolve();return wait[n]||(wait[n]=jsOf(av('assets/car/'+n+'.js'),'車の読み込みに失敗').catch(e=>{wait[n]=null;throw e}))}
 function build(){PT=null;T.wl=null;T.pp=T.pn=T.pk=null;P={};progs();M={};for(const[n,...q]of data.hd)putMesh(n,data.bin,...q);U_.clear();A0=null;FI=null;buildRest()}
 // あらい形: 近い点を1つにまとめて、つぶれた面をはぶく。頂点は元の物を使い回す
 const LOW=n=>n==='cart'?.10:n==='stand'?.16:n==='nut'?.13:/^(rub|rim)/.test(n)?.075:/^wing/.test(n)?.09:XCAR[n]?.105:0;
@@ -818,7 +822,7 @@ const{at,elev}=World;
 // 5つめからのコースの絵は、コースごとの js(assets/course/)に分けて、使う前に読み込む
 const CP={},cw={};
 function addCourse(i,d){CP[i]=d}
-const js=f=>new Promise((y,e)=>{const s=document.createElement('script');s.src=av('assets/course/'+f+'.js');s.onload=y;s.onerror=()=>{s.remove();e(Error('コースの読み込みに失敗'))};document.head.append(s)});
+const js=f=>jsOf(av('assets/course/'+f+'.js'),'コースの読み込みに失敗');
 // 12 からは、景色の作り方(w番号.js)も分けてある
 function regCourse(i){const o=World.reg[i];if(!o||LOOK[i])return;const L=LOOK[i]=o.look;L.dir=nd(L.dir||S0);if(L.dirR)L.dirR=nd(L.dirR);Sky.A[i]=o.sky;Sky.V[i]=o.vc;Sky.BIRD[i]=o.bird||null}
 function needCourse(i){return Promise.all([need0(i),photo(i)])}

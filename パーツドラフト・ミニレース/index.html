@@ -9,6 +9,10 @@
 <link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=6">
 <link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=6">
 <script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=6">')</script>
+<script>// 開くときに部品の1つが読めなかったら、2回まで開きなおす。それでもだめなら、画面で知らせる
+addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='SCRIPT'||!t.src||window.badScript||!document.getElementById('load')&&document.readyState!=='loading')return;window.badScript=1;let n=0;try{n=+sessionStorage.getItem('mr_re')||0;sessionStorage.setItem('mr_re',n+1)}catch(x){n=9}
+ const say=()=>{const m=document.getElementById('ldMsg');if(m)m.textContent='読み込めませんでした。通信を確かめて、開きなおしてください'};if(n<2&&navigator.onLine!==false)setTimeout(()=>location.reload(),900*(n+1));else{say();addEventListener('load',say);try{sessionStorage.removeItem('mr_re')}catch(x){}}},true);
+addEventListener('load',()=>{if(!window.badScript)try{sessionStorage.removeItem('mr_re')}catch(x){}})</script>
 <title>ギアドラフト</title>
 <meta name="description" content="4つのパーツを選んで、自分の1台で走る。最大4人で対戦できるレースゲーム。">
 <meta property="og:type" content="website"><meta property="og:site_name" content="ギアドラフト">

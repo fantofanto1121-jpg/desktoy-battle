@@ -331,7 +331,7 @@ function invitePick(){const l=P.friends.filter(f=>Fr.on.has(f.id)).slice(0,5),lk
 
 /* ---------- データ引き継ぎ ---------- */
 const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),unb64=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)));
-const KEYS=['id','uid','name','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top','ga','tn'];
+const KEYS=['id','uid','name','nameT','avatar','pic','picOn','level','exp','coins','gems','settings','car','cars','flame','flames','ring','rings','best','stat','rp','gp','friends','box','mails','col','cnt','ta','taP','taC','md','mw','ach','title','use','seen','top','ga','tn'];
 const pickSave=()=>{const o={};for(const k of KEYS)o[k]=P[k];o.rank=P.rank;return o},codeBase=()=>{const o=pickSave();delete o.pic;return'MR2.'+Keep.seal('mr_move',o).slice(3)};
 // 引き継ぎコード。アイコンの画像は、後ろに「.P字数.画像」で付ける。コードが長くなりすぎないように、画像を小さく作りなおす
 let codePic={of:'',pic:''};
@@ -343,12 +343,14 @@ function importCode(s){s=String(s).replace(/\s/g,'');const m=/^MR2\.([\w-]+\.[\w
  if(old){delete r.pic;delete r.picOn}   // 前の版のコードには画像の印がないので、この端末の画像を残す
  importCode.cut=!old&&!!o.picOn&&!r.pic;return r}
 /*@rules*/
+// 名前を変えられるのは30日に1回。nameT は最後に変えた時刻(0 はまだ)。会員はサーバーの guard.js でも確かめる
+const NAMEW=30*864e5,nameNext=o=>o.nameT?o.nameT+NAMEW:0;
 // 自分の画像のアイコン。小さな JPEG だけを通す(サーバーの friends.js も同じ決まり)
 const picOk=s=>typeof s==='string'&&s.length<=12000&&/^\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(s);
 // 受け取った記録を、決まった形と範囲にそろえる。サーバーの検査(guard.js)も同じものを使う
 function cleanSave(o){
  const n=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d,ids=(v,len)=>[...new Set([0,...(Array.isArray(v)?v:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<len)])],str=(v,l)=>String(v??'').slice(0,l);
- try{const r={id:/^\d{4}-\d{4}$/.test(o.id)?o.id:P.id,uid:/^\w{8,40}$/.test(o.uid)?o.uid:P.uid,name:str(o.name,8)||'ハヤト',avatar:n(o.avatar,0,4,1),pic:picOk(o.pic)?o.pic:'',picOn:o.picOn&&picOk(o.pic)?1:0,level:n(o.level,0,999,0),exp:n(o.exp,0,99999,0),coins:n(o.coins,0,1e8,0),gems:n(o.gems,0,1e6,0),rp:n(o.rp,0,99999,0),box:str(o.box,12),cars:ids([1,2,...(o.cars||[])],CARS.length),flames:ids(o.flames,FLAMES.length),rings:ids(o.rings,RINGS.length)};
+ try{const r={id:/^\d{4}-\d{4}$/.test(o.id)?o.id:P.id,uid:/^\w{8,40}$/.test(o.uid)?o.uid:P.uid,name:str(o.name,8)||'ハヤト',nameT:n(o.nameT,0,1e13,0),avatar:n(o.avatar,0,4,1),pic:picOk(o.pic)?o.pic:'',picOn:o.picOn&&picOk(o.pic)?1:0,level:n(o.level,0,999,0),exp:n(o.exp,0,99999,0),coins:n(o.coins,0,1e8,0),gems:n(o.gems,0,1e6,0),rp:n(o.rp,0,99999,0),box:str(o.box,12),cars:ids([1,2,...(o.cars||[])],CARS.length),flames:ids(o.flames,FLAMES.length),rings:ids(o.rings,RINGS.length)};
   r.car=r.cars.includes(o.car)?o.car:0;r.flame=r.flames.includes(o.flame)?o.flame:0;r.ring=r.rings.includes(o.ring)?o.ring:0;r.rank=rankOf(r.rp).id;r.col={};for(const p of Logic.PARTS)r.col[p.id]=n(o.col&&o.col[p.id],0,15,0);bodyCol(r.col);r.stat={races:n(o.stat?.races,0,1e6,0),wins:n(o.stat?.wins,0,1e6,0),gp:n(o.stat?.gp,0,1e6,0)};
   const okp=q=>Logic.SLOTS.every(s=>q&&Array.isArray(q[s])&&Logic.BY[q[s][0]]&&RARS.includes(q[s][1]));r.best=(Array.isArray(o.best)?o.best:[]).filter(x=>x&&x.t>0&&okp(x.p)).slice(0,40).map(x=>({c:n(x.c,0,Logic.COURSES.length-1,0),t:+x.t,r:n(x.r,1,4,1),d:str(x.d,12),p:x.p}));r.friends=(Array.isArray(o.friends)?o.friends:[]).filter(f=>f&&/^\d{4}-\d{4}$/.test(f.id)).slice(0,50).map(f=>({id:f.id,name:str(f.name,8),face:n(f.face,0,4,0)}));
   r.mails=(Array.isArray(o.mails)?o.mails:[]).filter(m=>m&&Number.isFinite(m.id)).slice(0,30).map(m=>({id:m.id,ic:ASSETS['UIアイコン/'+m.ic]?m.ic:'メール',t:str(m.t,30),b:str(m.b,300),coin:n(m.coin,0,1e5,0),gem:n(m.gem,0,1e4,0),read:m.read?1:0,got:m.got?1:0}));const a=o.settings||{},S0=DEF.settings;r.settings={};for(const k in S0)r.settings[k]=typeof a[k]===typeof S0[k]&&(typeof S0[k]!=='string'||/^[a-z]{1,12}$/.test(a[k]))?a[k]:S0[k];r.top=n(o.top,0,99999,0);{const g=o.gp;r.gp=g&&typeof g==='object'?{key:str(g.key,20),runs:n(g.runs,0,9,0),race:n(g.race,0,3,0),pts:{},best:n(g.best,0,4,0),log:(Array.isArray(g.log)?g.log:[]).slice(0,3).map(l=>Object.fromEntries(['me','b0','b1','b2','b3','b4'].filter(k=>l&&Number.isFinite(l[k])).map(k=>[k,n(l[k],0,3,0)])))}:null}
@@ -367,7 +369,7 @@ function drawMove(){const y0=164,b=memPanel(0)+G(0,y0,1,panel(16,8,358,262)+T(32
 
 /* ---------- 利用規約・プライバシー ---------- */
 const LEGAL=[['利用規約','h'],['このゲームについて','t'],['ギアドラフトは、無料で遊べるゲームです。はじめて遊ぶときに、会員登録をしてもらいます。現金で買うものはなく、コインとジェムはゲームの中だけで使えます。現金や物との交換はできません。'],
- ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
+ ['お願い','t'],['ほかの人がいやな気持ちになる名前を使わないでください。名前を変えられるのは、30日に1回です。プログラムを書きかえて対戦のじゃまをしたり、サーバーに大量の通信を送ったりしないでください。'],
  ['変更と終了','t'],['内容を変えたり、サービスを休んだり終えたりすることがあります。データが消えたときに元に戻すことはできないので、大切なデータは、会員登録をするか、「会員登録とデータ」のコードを控えておいてください。書きかえた記録は、元に戻すことがあります。'],
  ['通報','t'],['いやな名前や画像、ずるをする人がいたら、レースの結果、ルーム、フレンドの画面にある「通報する」から知らせてください。相手の名前、フレンドID、アイコンの画像、理由、場所と、通報した人の名前とフレンドIDを、運営者が読むためにFirestoreに保存します。通報したことは、相手には知らせません。'],
  ['プライバシー','h'],['端末に保存するもの','t'],['名前、レーサーの絵、アイコンにした画像、レベル、持ちもの、記録、設定、フレンドの一覧。会員でない人の記録は、お使いのブラウザの中だけに保存します。ブラウザのデータを消すと、いっしょに消えます。'],

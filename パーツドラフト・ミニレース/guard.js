@@ -9,7 +9,7 @@ module.exports=Logic=>{
  const src=['assets/screens.js','assets/depth.js'].flatMap(f=>[...read(f).matchAll(/\/\*@rules\*\/([\s\S]*?)\/\*@end\*\//g)].map(m=>m[1])).join('\n');
  const defS=/const DEF=(\{.*\});/.exec(read('index.html'))[1],DEF=()=>new Function('return '+defS)();
  const ASSETS=new Proxy({},{get:(_,k)=>/^UIアイコン\/[^\s<>"'&]{1,12}$/.test(String(k))});
- const make=new Function('Logic','P','DEF','ASSETS',src+';return{cleanSave,CUPS,GA,gaCost,gaRoll,CARS,FLAMES,RINGS,NEWC,RARS,CNT,ACH,ACR,MEDT,MEDR,MLV,mlv,bodyCol,rankOf}');
+ const make=new Function('Logic','P','DEF','ASSETS',src+';return{cleanSave,CUPS,GA,gaCost,gaRoll,CARS,FLAMES,RINGS,NEWC,RARS,CNT,ACH,ACR,nameNext,MEDT,MEDR,MLV,mlv,bodyCol,rankOf}');
  const rules=P=>make(Logic,P,DEF(),ASSETS),big=(a,b)=>Math.max(a||0,b||0),sum=o=>Object.values(o).reduce((a,v)=>a+v,0);
  // 2026年12月20日より前は、レベル24、ゴールド、12450コインで始まっていた。その記録で登録する人は、1月末まで前のはじまりから数える
  const OLD={level:24,exp:640,coins:12450,gems:320,rp:1180,top:1000},OLDEND=Date.UTC(2027,0,31);
@@ -17,6 +17,8 @@ module.exports=Logic=>{
  const expAll=(lv,e)=>{let s=e;for(let i=0;i<lv;i++)s+=Logic.need(i);return s};
  return(was,inp,now)=>{const old=!was&&now<OLDEND&&inp&&inp.level>=24,o=was?was.state:base(old),R=rules(o),fixed=[],no=w=>{if(!fixed.includes(w))fixed.push(w)},m=was?{...was.meta}:{bank:60,day:dayOf(RELEASE),week:weekOf(RELEASE),c:0,g:0,wc:0,wg:0,lc:old?11000:LIFEC,lg:old?270:LIFEG,v:1};
   const n=R.cleanSave(inp);if(!n)return{state:o,meta:m,fixed:['形']};const Q=rules(n),t0=was?was.t:RELEASE;
+  // 名前は30日に1回。時刻はサーバーの時計で決める(端末との時計のずれは1時間まで見のがす)
+  if(!was)n.nameT=Math.min(n.nameT,now);else if(n.name===o.name)n.nameT=o.nameT||0;else if(now<R.nameNext(o)-36e5){no('名前');n.name=o.name;n.nameT=o.nameT}else n.nameT=now;
   // 遊べた時間の貯金。レースと試走の回数は、この時間の分まで
   m.bank=Math.min(BANK,m.bank+Math.max(0,now-t0)/1000);const d=dayOf(now)-m.day,w=weekOf(now)-m.week;
   if(d>0){m.c=DAYC*Math.min(d,30)+Math.min(m.c,DAYC);m.g=DAYG*Math.min(d,30)+Math.min(m.g,DAYG);m.day=dayOf(now)}else if(!was){m.c=DAYC;m.g=DAYG}if(w>0){m.wc=WEEKC*Math.min(w,5);m.wg=WEEKG*Math.min(w,5);m.week=weekOf(now)}else if(!was){m.wc=WEEKC;m.wg=WEEKG}

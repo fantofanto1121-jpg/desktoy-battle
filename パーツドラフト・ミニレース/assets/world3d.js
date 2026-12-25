@@ -781,7 +781,7 @@ function scene(){const r=Logic.rng(77+ci*13),C=Logic.COURSES[ci],T=th.look,pick=
  for(const[a,b]of stand){put(b+8,-19,'tent',{rad:2});put(b+16,-19.5,'tent',{rad:2})}
  for(const s of C.segments)if(s.type==='jump'||s.type==='mud')for(const q of[-1,1])put(s.from-2,q*12.6,'cone',{rad:.3,any:1});
  const along=(a,b,st,f)=>{for(let d=a;d<b;d+=st)f(d)},E=(n,x,y,z,o)=>dyn.push({n,x,y,z,...o});
- SC[ci]({r,pick,busy,along,E,C,curve});if(SC2[ci])SC2[ci]({r:Logic.rng(333+ci)});cutScene();boards(C);trucks()}
+ SC[ci]({r,pick,busy,along,E,C,curve});if(SC2[ci])SC2[ci]({r:Logic.rng(333+ci)});cutScene();boards(C);trucks();for(const[p,a,W]of CRW)thin(p,a,1.3,W,0,9,1);CRW.length=0}
 /* 止まっているトラックの荷台の両側に、看板と同じ絵を貼る */
 // 置いた物に、看板の絵をはる。DECO[名前]=(置き方, 乱数, 絵(x,y,z,向き,幅,高さ,名前))
 const DECO={};
@@ -824,8 +824,8 @@ function evict(){const cells=new Map();for(const p of list){let g=p.n==='bigfall
 let bdAt=[],stAt=[];
 function face_(x,y,z,a,w,h,n){bag(x,z).push(()=>quad4([x,y,z,w,h,Math.cos(a),-Math.sin(a),0],uvOf(n)[0],uvOf(n)[1],[.96,.96,.96,0]))}
 // 看板の足もとと、走ってくる車から見える側の、背の高い木を外す
-function thin(p,a,W,B,L,hm=1.7){const c=Math.cos(a),s=Math.sin(a),hit=(x,z,w,h)=>{const dx=x-p[0],dz=z-p[2],l=Math.abs(dx*c-dz*s),f=dx*s+dz*c;return l<W+w*.32&&f<B&&f>-B||h>hm&&f<=0&&f>-L&&l<W+w*.32};
- for(const[k,b]of chunk){const x=Math.round(k/4096),z=k-x*4096;if(Math.abs((x+.5)*110-p[0])>130||Math.abs((z+.5)*110-p[2])>130)continue;chunk.set(k,b.filter(F=>!F.t||!hit(...F.t)))}shB=shB.filter(t=>!hit(t[0],t[2],t[3],t[4]))}
+function thin(p,a,W,B,L,hm=1.7,pp=0){const c=Math.cos(a),s=Math.sin(a),hit=(x,z,w,h)=>{const dx=x-p[0],dz=z-p[2],l=Math.abs(dx*c-dz*s),f=dx*s+dz*c;return l<W+w*.32&&f<B&&f>-B||h>hm&&f<=0&&f>-L&&l<W+w*.32};
+ for(const[k,b]of chunk){const x=Math.round(k/4096),z=k-x*4096;if(Math.abs((x+.5)*110-p[0])>130||Math.abs((z+.5)*110-p[2])>130)continue;chunk.set(k,b.filter(F=>!F.t||F.pp&&pp||!hit(...F.t)))}shB=shB.filter(t=>!hit(t[0],t[2],t[3],t[4]))}
 K.bill=(r,c)=>{const S='#5C646C',D='#3B4148';[-5.4,0,5.4].forEach((x,i)=>{const g=c.L[i]-.8;box(x,g,.55,.30,3.2-g,.34,S,{mt:1});box(x,g,.55,.95,1.0,.95,'#A6A59E',{mt:8});bar([x,.3,.6],[x,Math.max(g+.8,-1.6),2.3],.075,S,{n:6});bar([x,2.6,.6],[x,Math.max(g+.8,-1.6),2.3],.065,S,{n:6});box(x,g+.3,2.3,.6,.7,.6,'#A6A59E',{mt:8})});
  for(const y of[.35,1.5,2.65])box(0,y-.07,.3,15,.14,.16,S,{mt:1});box(0,-.06,.13,15.1,3.12,.16,D,{mt:1});for(const y of[-.2,3.02])box(0,y,.06,15.44,.18,.34,'#C9CDD1',{mt:1});for(const x of[-7.62,7.62])box(x,-.2,.06,.18,3.4,.34,'#C9CDD1',{mt:1});
  box(0,-.62,-.55,14.6,.07,.8,'#6C747C',{mt:1});for(let x=-6.9;x<7;x+=2.3)bar([x,-.6,-.9],[x,-.3,.2],.035,S,{n:4});for(const x of[-5.2,-1.75,1.75,5.2]){bar([x,3.12,.1],[x,3.55,-1.0],.035,D,{n:4});box(x,3.46,-1.12,.62,.16,.3,D,{mt:1})}};
@@ -836,10 +836,11 @@ K.bgan=(r,c)=>{const R=c.R,S='#6A727A',D='#3B4148';for(const[i,x]of[[0,-1],[1,1]
 const PPLL=[24,20,10,44,24,36,44,32,22,44,22,30,20,32,24,38,24,20,30,36,20,20,44,10],PPT=[0,2,6,7,11,13,14,18,19,22,23],PPW=[1,3,4,5,7,9,11,13,14,15,16,18,21,23];let PPR=[];
 // 絵の番号をえらぶ。近くに同じ人をならべない。雪のコースは長そでの人だけ、屋根のすぐ下の列は腕を上げない人だけ
 function who(R,top){const sn=Logic.SURF[ci].base==='snow'||th.look.ice;let n=0;for(let i=0;i<14;i++){n=top?PPT[R()*11|0]:sn?PPW[R()*14|0]:R()*24|0;if(sn&&!PPW.includes(n))continue;if(!PPR.includes(n))break}PPR.push(n);if(PPR.length>(top||sn?4:9))PPR.shift();return n}
+const CRW=[];// 沿道の人のいる所。あとで、かさなる木や茂みを取る
 function crowd(d,u,h,s,r,d0){const R=Logic.rng(1+(r()*1e6|0)+(r()*1e6|0)*7);if([-8,0,8].some(e=>cutClr(d+e,u,3))||clr(d,u)||clr(d-3,u)||clr(d+3,u)||wavy(d,u))return;if(!d||d<20)PPR=[];const sg_=Math.sign(u);u=sh(d,u);const L_=[],k=LT<.5?1.3:1;
- if(h>0){for(let e=-2.75+R()*.3;e<2.7;e+=(.60+R()*.26)*k)if(R()<.9)L_.push([e,(R()-.5)*.22])}else{const n=2+(R()*3|0);for(let q=0;q<2+(R()<.45);q++)for(let e=-n*.75+R()*.8;e<n*.75;e+=(.62+R()*.75)*k)if(R()<.86-.2*q)L_.push([e,sg_*(.05+q*.95+R()*.45)])}
+ if(h>0){for(let e=-2.75+R()*.3;e<2.7;e+=(.60+R()*.26)*k)if(R()<.9)L_.push([e,(R()-.5)*.22])}else{const n=2+(R()*3|0);for(let q=0;q<2+(R()<.45);q++)for(let e=-n*.75+R()*.8;e<n*.75;e+=(.62+R()*.75)*k)if(R()<.86-.2*q)L_.push([e,sg_*(.05+q*.95+R()*.45)]);if(L_.length){const c_=at(d,u+sg_*.9);CRW.push([[c_[0],c_[1],c_[2]],c_[3],n*.75+.8])}}
  for(const[e,o]of L_){const n=who(R,h>4),m=R()<.5?.5:0,z_=.95+R()*.10,ph=R(),v=[R()*255|0,150+R()*105|0,R()*255|0],yw=(R()-.5)*.5;
-  lapOf(b=>{const q=d+e+b,U=u+o;if(!inT(q))return;const y0=h>0?at(d0+b,sh(d0,-13.6))[1]+h-.07:lift(q,U),p=at(q,U),x=p[0],z=p[2],y=y0;if(h===0&&(!free(x,z,U,-1,d+e)||y<th.wy+.35||Math.abs(lift(q,U+sg_*.7)-y)>.5))return;const a=p[3]+yw,F=()=>{const B=spr[3];for(let i=0;i<4;i++){const o_=B.v(),w=o_/4;B.f[w]=x;B.f[w+1]=y-.04*z_;B.f[w+2]=z;B.f[w+3]=(i&1?1:-1)*.613*z_;B.f[w+4]=i&2?2.35*z_:0;B.f[w+5]=n+m;B.f[w+6]=ph;B.f[w+7]=-sg_*Math.cos(a);B.f[w+8]=sg_*Math.sin(a);B.u[o_+36]=v[0];B.u[o_+37]=v[1];B.u[o_+38]=v[2];B.u[o_+39]=PPLL[n]}B.q(B.n-4)};if(h===0)F.t=[x,z,.7,2];bag(x,z).push(F)})}}
+  lapOf(b=>{const q=d+e+b,U=u+o;if(!inT(q))return;const y0=h>0?at(d0+b,sh(d0,-13.6))[1]+h-.07:lift(q,U),p=at(q,U),x=p[0],z=p[2],y=y0;if(h===0&&(!free(x,z,U,-1,d+e)||y<th.wy+.35||Math.abs(lift(q,U+sg_*.7)-y)>.5))return;const a=p[3]+yw,F=()=>{const B=spr[3];for(let i=0;i<4;i++){const o_=B.v(),w=o_/4;B.f[w]=x;B.f[w+1]=y-.04*z_;B.f[w+2]=z;B.f[w+3]=(i&1?1:-1)*.613*z_;B.f[w+4]=i&2?2.35*z_:0;B.f[w+5]=n+m;B.f[w+6]=ph;B.f[w+7]=-sg_*Math.cos(a);B.f[w+8]=sg_*Math.sin(a);B.u[o_+36]=v[0];B.u[o_+37]=v[1];B.u[o_+38]=v[2];B.u[o_+39]=PPLL[n]}B.q(B.n-4)};if(h===0){F.t=[x,z,.7,2];F.pp=1}bag(x,z).push(F)})}}
 // 電線。柱から柱へたるませてむすぶ
 function wires(a,b,st,u,hs,c='#2E3038',r=.035){lapOf(L=>{for(let d=a;d<b-st+.1;d+=st){const q=d+L;if(!inT(q)||!inT(q+st))continue;const p=at(q,sh(q,u)).slice(),e=at(q+st,sh(q+st,u)).slice();if([0,.25,.5,.75,1].some(t=>{const v=cutN(mixn(p[0],e[0],t),mixn(p[2],e[2],t));return v&&Math.abs(v[1])<12&&v[0]>4&&v[0]<Logic.CUT[ci].n-4}))continue;p[1]=lift(q,sh(q,u));e[1]=lift(q+st,sh(q+st,u));list.push({d:q,x:0,y:0,z:0,a:0,k:1,n:'wire',o:{p,e,hs,c,r},r0:0,u,rad:0,ns:1,cx:p[0],cz:p[2]})}})}
 K.wire=(r,o)=>{for(const[h,s]of o.hs){const n=6,q=i=>{const t=i/n;return[mixn(o.p[0],o.e[0],t)+Math.cos(o.p[3])*s,mixn(o.p[1],o.e[1],t)+h-(o.sag??.8)*4*t*(1-t)*.9,mixn(o.p[2],o.e[2],t)-Math.sin(o.p[3])*s]};for(let i=0;i<n;i++)bar(q(i),q(i+1),o.r,o.c,{n:3})}};

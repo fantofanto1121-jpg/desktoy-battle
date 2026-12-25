@@ -233,7 +233,7 @@ void main(){float u=ud.x,d=ud.y,hw=ud.z,a=abs(u)-hw+8.,zt=0.,zk=0.;if(abs(u)<3.)
   vec3 wet=mix(vec3(.20,.30,.26),uHor*.95,.25+.65*fr);vec3 gr=mix(vec3(.36,.60,.16),vec3(.52,.74,.22),r)*(.75+.5*g0.g);vec3 gd=vec3(.86,.68,.20)*(.72+.6*g0.g);
   vec3 f0=r<.34?mix(wet,gr,row*.62):r<.74?gr*(.82+.3*row):gd*(.84+.28*row);c=mix(c,f0,bk*smoothstep(15.5,17.,a)*smoothstep(215.,185.,a));}
  else if(uC==7){float h=h21(floor(w.xz/7.)),dt=smoothstep(.40,.70,g2.g*.6+g1.r*.5);c*=mix(vec3(.62,.61,.60),vec3(.44,.42,.41),dt)*(.90+.18*h);vec2 k=w.xz/7.;vec2 e=fwidth(k);float l=max(ln(k.x,.006,e.x),ln(k.y,.006,e.y))*(1.-min(1.,max(e.x,e.y)*2.));if(a<150.||u>0.)c*=1.-.35*l;float us=sign(u)*a,y=box(us,17.2,17.5,eu)+box(us,43.6,44.6,eu);c=mix(c,vec3(.92,.68,.14)*(.6+.5*g0.r),clamp(y,0.,1.)*.8);if(u<0.)c=mix(c,vec3(.44,.50,.26)*(.6+.8*g0.g),smoothstep(150.,200.,a));}
- else if(uC==8){vec2 k=a<19.?vec2(u,d)/1.2:w.xz/9.;vec2 e=fwidth(k);float l=max(ln(k.x,.02,e.x),ln(k.y,.02,e.y))*(1.-min(1.,max(e.x,e.y)*1.6));c*=1.-.28*l;if(a<19.)c*=.94+.12*h21(floor(k));c*=.86;}
+ else if(uC==8){vec2 k=a<19.?vec2(u,d)/1.2:w.xz/9.;vec2 e=fwidth(k);float l=max(ln(k.x,.02,e.x),ln(k.y,.02,e.y))*(1.-min(1.,max(e.x,e.y)*1.6));c*=1.-.28*l;if(a<19.)c*=.90+.20*h21(floor(k));c=mix(vec3(dot(c,vec3(.30,.55,.15))),c,.22)*vec3(.99,1.,1.02)*.72;}
  else if(uC==9){glow=smoothstep(.42,.75,g0.r-g0.b*1.4)*(.8+.35*sin(uTime*1.6+w.x*.2+w.z*.13))*smoothstep(10.,15.,a);}
  else if((uC==4||uC==6)&&a>12.){float dn=.75*smoothstep(.34,.62,texture(tTar,w.xz*.021).g*.7+g1.r*.35)*smoothstep(40.,18.,a);vec2 s=leaf(w.xz,uC==4?8.:5.,dn);c=mix(c,leafC(s.y),s.x*.92);}
  else if(uC==11&&a>14.){vec2 m=mat2(.8,.6,-.6,.8)*w.xz;float row=.5+.5*sin(m.y*3.2);row=mix(row,.55,clamp(fwidth(m.y)*1.6,0.,1.));float pt=smoothstep(.30,.50,g2.g+.5*g1.g);c=mix(c,vec3(.56,.40,.84)*(.6+.8*g0.g),row*smoothstep(14.,17.,a)*smoothstep(120.,90.,a)*.85);}
@@ -958,7 +958,11 @@ function birds(t,D){const B_=Sky.BIRD[crs];if(!B_)return;const[n,s,c0,c1,h,fl]=B
  for(let i=0;i<n;i++){const R=26+sd%3*7+(i%3)*3,v=(crs===2?.16:.30)*(sd%2?1:-1),a=t*v+i*(crs===2?1.5:.17)+sd,x=ox+Math.cos(a)*R,z=oz+Math.sin(a)*R*.8,y=oy+Math.sin(t*.7+i)*1.2+(i%4)*.9,S=Math.sign(v),fx=-Math.sin(a)*S,fz=Math.cos(a)*.8*S,l=Math.hypot(fx,fz),X=fx/l,Z=fz/l,gl_=Math.sin(t*.8+i*1.9)>.35?.12:1,w=Math.sin(t*fl+i*1.3)*.62*gl_+.16,w2=w*.35-.10;
   for(const e of[1,-1]){const rx=Z*e,rz=-X*e,m=s*.62,q=s*.62,mx=x+rx*m*Math.cos(w),my=y+m*Math.sin(w),mz=z+rz*m*Math.cos(w),tx=mx+rx*q*Math.cos(w2)-X*s*.22,ty=my+q*Math.sin(w2),tz=mz+rz*q*Math.cos(w2)-Z*s*.22,b=s*.24,f=s*.20,p=s*.05;
    quad([x+X*b,y,z+Z*b,mx+X*f,my,mz+Z*f,x-X*b,y,z-Z*b,mx-X*f*.7,my,mz-Z*f*.7],'one',c0);quad([mx+X*f,my,mz+Z*f,tx+X*p,ty,tz+Z*p,mx-X*f*.7,my,mz-Z*f*.7,tx-X*p,ty,tz-Z*p],'one',c1)}
-  quad([x+X*s*.42,y+.02,z+Z*s*.42,x+Z*s*.07,y+.04,z-X*s*.07,x-Z*s*.07,y+.04,z+X*s*.07,x-X*s*.46,y,z-Z*s*.46],'one',c0)}}}
+  // 体(平たい面と立てた面)、尾、くちばし。近くでも紙飛行機に見えないように
+  quad([x+X*s*.46,y+.01,z+Z*s*.46,x+Z*s*.085+X*s*.1,y+s*.03,z-X*s*.085+Z*s*.1,x-Z*s*.085+X*s*.1,y+s*.03,z+X*s*.085+Z*s*.1,x-X*s*.36,y,z-Z*s*.36],'one',c0);
+  if(Math.hypot(x-cam.x,z-cam.z)<90){quad([x+X*s*.46,y,z+Z*s*.46,x+X*s*.16,y+s*.075,z+Z*s*.16,x+X*s*.08,y-s*.10,z+Z*s*.08,x-X*s*.36,y+s*.01,z-Z*s*.36],'one',c0);
+   quad([x-X*s*.28,y+.005,z-Z*s*.28,x-X*s*.62+Z*s*.13,y,z-Z*s*.62-X*s*.13,x-X*s*.62-Z*s*.13,y,z-Z*s*.62+X*s*.13,x-X*s*.57,y,z-Z*s*.57],'one',c1);
+   quad([x+X*s*.44,y+s*.015,z+Z*s*.44,x+X*s*.56,y-s*.01,z+Z*s*.56,x+X*s*.44,y-s*.025,z+Z*s*.44,x+X*s*.56,y-s*.015,z+Z*s*.56],'one',[.62,.44,.16])}}}}
 const I16=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 let HEAT=null;
 /* 日の影。日の方から見た奥行きの絵(SM)を、カメラの前 SE*2 m 四方について作る。

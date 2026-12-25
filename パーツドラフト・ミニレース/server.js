@@ -99,5 +99,10 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   else if(m.type==='joinRoom')enter(rooms.get(String(m.code)));
   else if(m.type==='quickMatch'){const k=[0,1,2,3].includes(m.rank)?m.rank:-1;enter([...rooms.values()].find(r=>r.mode==='match'&&(r.rank??-1)===k&&r.phase==='lobby'&&!r.next&&!r.closed&&r.seats.length<4)||(k<0?Object.assign(newRoom('match',4,Logic.level(m.lv)),{wait:9000}):Object.assign(newRoom('match',4,k),{rank:k,wait:12000})))}   // ランクマッチは、同じランクの部屋だけに入る。いなければ、ランクに合わせた強さのCPUと走る
   else if(me.room){me.room.on(pid,m,now);if(m.type==='leave'||!me.room.of(pid))me.room=null}}});
-setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){r.update(now);if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-Math.max(r.born,r.joinAt||0)>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
+setInterval(()=>{const now=Date.now();for(const[k,r]of rooms){
+ // 1つの部屋の失敗で、ほかの部屋まで止めない。同じ部屋で続くときは、その部屋だけをとじる
+ try{r.update(now);r.bad=0}catch(e){if(!r.bad)console.error('部屋',k,e);if((r.bad=(r.bad||0)+1)>30){r.closed=true;for(const[id,c]of clients)if(c.room===r)send(id,{type:'welcome',room:0,now})}}
+ if(r.phase==='result'&&!r.scored){r.scored=true;r.past=r.seats.map(s=>({seat:s.seat,name:s.name,playerId:s.playerId}))}if(r.closed||r.phase==='lobby'&&now-Math.max(r.born,r.joinAt||0)>1800000){rooms.delete(k);for(const[id,c]of clients)if(c.room===r){c.room=null;if(!c.conn)clients.delete(id)}}}},33);
+// 思わぬ失敗があっても、走っている人を落とさない。起動できなかったときだけ終わる
+process.on('uncaughtException',e=>{console.error('思わぬ失敗',e);if(!server.listening)process.exit(1)});process.on('unhandledRejection',e=>console.error('思わぬ失敗',e));
 server.listen(PORT,()=>console.log('起動しました  http://localhost:'+PORT));

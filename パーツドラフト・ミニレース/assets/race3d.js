@@ -175,13 +175,13 @@ void cutroad(inout vec3 c,float u,float d,float a,float hw,float lf,vec3 g0,vec3
  if(uCut.w>1.5){float q=lf-uCut.x,q2=uCut.z-lf,A=(uCut.w-2.)*1e-4;if(u*uCut.y<0.||a>16.||min(q,q2)<8.||min(q,q2)>75.)return;float m=min(q,q2),cx=abs(uCut.y)+A*m*m*m,x=abs(u)-cx;vec2 p=vec2(x,d);
   N=normalize(mix(N,vec3(0.,1.,0.),smoothstep(10.,6.,abs(x))*smoothstep(9.,11.,a)*smoothstep(75.,60.,m)));   // 面のはしは下へ折れているので、かげが出ないようにならす
 
-  vec3 t=texture(tTar,p*.21).rgb,t2=texture(tTar,p*.043).rgb,t3=texture(tTar,p*.62).rgb;float e=abs(x)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.),k=smoothstep(5.5,3.5,e)*smoothstep(8.7,10.5,a+(g0.g-.5)*1.6);
+  vec3 t=texture(tTar,p*.21).rgb,t2=texture(tTar,p*.043).rgb,t3=texture(tTar,p*.62).rgb;float e=abs(x)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.),k=(uCm.x>.5?smoothstep(uCm.y+.8,uCm.y-.5,abs(x)+(g0.g-.5)*(uCm.x<1.5?.5:1.6)+(uCm.x<1.5?0.:(t2.g-.5)*1.2)):uC==8||uC==7?smoothstep(7.6,6.6,abs(x)+(g0.g-.5)*.8):smoothstep(5.5,3.5,e))*smoothstep(8.7,10.5,a+(g0.g-.5)*1.6);
   if(k>0.){vec3 z=cutz(c,x,d,a,hw,m,g0,g1,t,t2,t3);c=mix(c,z,k);pn*=1.-.6*k;bp*=1.-k;}return;}
  float s=d-floor(d/LAPN)*LAPN-uCut.x,n=uCut.z;if(s<-300.)s+=LAPN;vec2 q=vec2(vcs,d);vec3 t=texture(tTar,q*.21).rgb,t2=texture(tTar,q*.043).rgb,t3=texture(tTar,q*.62).rgb;
  float en=min(s,n-s),e=abs(vcs)+(g1.r-.5)*2.8+(g0.g-.5)*2.+(t2.g-.5)*1.6+.5*sin(d*.31)*sin(d*.13+1.),wd=4.6+(uCut.y-4.)*.9,k=smoothstep(wd+.9,wd-1.1,e)*smoothstep(8.7,10.5,a+(g0.g-.5)*1.6);
  vec3 z=cutz(c,vcs,d,a,hw,en,g0,g1,t,t2,t3);
- if(uCm.x>.5){int m=int(uCm.x+.5);float W=uCm.y;k=smoothstep(W+.8,W-.5,abs(vcs)+(g0.g-.5)*(m==1?.5:1.6)+(m==1?0.:(t2.g-.5)*1.2))*smoothstep(uC==8?12.8:9.4,uC==8?13.6:10.8,a);}
- else if(uC==8||uC==7)k=smoothstep(uC==8?7.6:26.5,uC==8?6.6:26.,abs(vcs)+(g0.g-.5)*.8)*smoothstep(12.8,13.6,a);
+ if(uCm.x>.5){int m=int(uCm.x+.5);float W=uCm.y;k=smoothstep(W+.8,W-.5,abs(vcs)+(g0.g-.5)*(m==1?.5:1.6)+(m==1?0.:(t2.g-.5)*1.2))*smoothstep(8.7,10.5,a+(g0.g-.5)*1.6);}
+ else if(uC==8||uC==7)k=smoothstep(uC==8?7.6:26.5,uC==8?6.6:26.,abs(vcs)+(g0.g-.5)*.8)*smoothstep(8.7,10.5,a+(g0.g-.5)*1.6);
  // こおった池。外がわは丸い岸、内がわは本道の近くまで広がる
  if(uC==3&&uCm.x<.5){float lk=smoothstep(56.,64.,s+(g1.r-.5)*9.)*smoothstep(n-68.,n-76.,s+(g0.g-.5)*7.)*smoothstep(16.5,13.5,vcs+(g1.r-.5)*6.+(g0.g-.5)*2.)*smoothstep(17.,22.,a+(g1.r-.5)*6.);
   float cr=smoothstep(.030,.0,abs(t2.r+.4*t2.g-.72))*.9+smoothstep(.018,.0,abs(texture(tTar,q.yx*.11).g-.55))*.35;vec2 k1=texture(tTar,w.xz*.013).rg,k2=texture(tTar,w.zx*.034+.4).gb;cr=max(cr*.6,max(smoothstep(.014,.002,abs(k1.x-.5)),smoothstep(.012,.002,abs(k2.x-.47))*.7));vec3 y=mix(vec3(.10,.26,.38),vec3(.26,.47,.60),smoothstep(.40,.60,g2x(w.xz)));y=mix(y,vec3(.80,.92,1.),cr*.8);y=mix(y,vec3(.84,.90,.97),smoothstep(.52,.62,g2x(w.zx*1.7+9.)+.10*(t.g-.5))*.8);

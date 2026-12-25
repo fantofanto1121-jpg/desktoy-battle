@@ -1199,7 +1199,7 @@ function draftState(old){const r=G0.room;
   Object.assign(D,{machine:{},hand:[],sel:null,prev:null,shownT:null,lastSec:null,pkey:'',key:'',soft:'',busy:false,sent:false});show('draft',1)}
  const key=r.round+r.step;if(D.key!==key){D.key=key;drawHead()}drawPlayers(old&&old.phase==='draft'?old:null)}
 function drawHead(){const r=G0.room;
- $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${terrOf(r.course)}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${terrOf(r.course)}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,81.5,'',26,WH,'middle',{D:1,id:'dSec'})}</g>`);
+ $('#dHead').innerHTML=backBtn('quit')+hdL(T(66,67,'ギアドラフト',20,WH,'start',{D:1})+T(66,86,`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,'#D3D6DA','start',{w:800,e:LS?sq(`${Logic.COURSES[r.course].name} ・ ${Logic.COURSES[r.course].hint}`,11.5,(290+RX-LX-66)/2-135*dStepK()-90):''})+segBar(r.course,66,93,212+EX))+hdR(C(340,72,28,DK,'opacity=".6"')+ring(340,72,24,1,OR,3.5,'#565B62','dRing')+`<g class="box" id="dSecG">${T(340,81.5,'',26,WH,'middle',{D:1,id:'dSec'})}</g>`);
  const Q=90+EX*.5,x0=195-1.5*Q;let s=R(x0,128,3*Q,4,2,DK)+R(x0,128,Q*(r.round-1),4,2,TE);
  SLOTN.forEach((n,i)=>{const x=x0+Q*i,k=i+1;if(k<r.round)s+=RR(x-13,117,26,26,4,'url(#mS)')+icon('チェック',x-10,120,.32,INK,INK);
   else if(k===r.round)s+=RR(x-17,115,34,34,5,'#000','opacity=".4"')+RR(x-17,113,34,34,5,'url(#mY)',st('#FFF0C0',1,.7))+T(x,137.5,k,20,INK,'middle',{D:1});else s+=RR(x-13,117,26,26,4,'url(#trk)',st(WH,1,.24))+T(x,136,k,15,NL,'middle',{D:1});
@@ -1226,27 +1226,17 @@ function drawSlots(pop){const r=G0.room.round,m=D.machine;$('#dSlot').innerHTML=
  if(pop)$(`[data-slot="${r-1}"]`)?.animate([{transform:'none'},{transform:'scale(1.15)'},{transform:'none'}],200)}
 const cardIn=(()=>{let d='';for(let i=0;i<10;i++)d+=`M${-40+26*i} 160 L${40+26*i} 0`;return d})();
 // カードにはレアを出さない。長所と短所、くせだけを見せて、コースに合うかを考えてもらう
-/* 地形との相性。印は ◎ ぴったり ○ 合う － ふつう △ 苦手。色だけにたよらず、形でもわかるようにする */
-const FITM=[['△','#FF9B90'],['－','#B4B8BD'],['○',PL],['◎',YE]],TIREA={n:'ぬれた道・石・雪',o:'土と砂',s:'かわいた舗装'},TN=k=>Logic.TERR[k][0];
-const goodAt=id=>/^tire/.test(id)?TIREA[id[5]]:Logic.trait(id)?TN(Logic.trait(id)[0]):'';
-// 得意な地形と、今のコースとの相性を、1つの札で出す
-const fitTag=(id,ci,x,y,w,h=16)=>{const s=goodAt(id),[m,f]=FITM[Logic.fitN(id,ci)];return s?R(x,y,w,h,h/2,'#0B0D0F',`fill-opacity=".78" ${st(f,1,.75)}`)+T(x+8,y+h/2+3.9,s,10.5,'#E4E7EA','start',{w:800,e:sq(s,10.5,w-28)})+T(x+w-7,y+h/2+4.6,m,12.5,f,'end'):''};
-// 得意2つと、苦手1つ
-const traitRow=(id,x,y,w)=>{const t=Logic.trait(id);if(!t)return'';const c=(w-12)/3;return t.map((k,i)=>{const X=x+(c+6)*i,f=i===2?'#FF9B90':i?PL:YE,s=TN(k);return R(X,y,c,26,8,DK,`fill-opacity=".7" ${st(f,1,.55)}`)+T(X+8,y+17,i===2?'苦手':'得意',10.4,f,'start',{w:800})+T(X+c-8,y+17.4,s,11.5,WH,'end',{e:sq(s,11.5,c-46)})}).join('')};
-// そのコースらしい地形を、多い順に3つまで。ほかのコースより多い物を先にする
-const TAVG=Logic.TKEY.map(k=>Logic.TSHARE.reduce((a,o)=>a+o[k],0)/Logic.TSHARE.length);
-const terrOf=(ci,n=3)=>{const S=Logic.TSHARE[ci];return Logic.TKEY.map((k,i)=>[k,S[k]*(.5+.5*Math.min(4,S[k]/TAVG[i]))]).filter(([k])=>S[k]>.12).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k])=>TN(k)).join('、')};
 const SHORT={top:'最高',accel:'加速',grip:'曲がり',stab:'安定'};
 function cardSvg(c){const p=Logic.BY[c.partId],e=Logic.effect(c),nm=p.name,q=Logic.QUIRK[c.q|0][0],qw=tw(q,10)+14,l=Logic.STATS.filter(k=>e[k]);
  const cell=(k,i,n)=>{const v=e[k],bad=!p.base&&v<0,x=n===1?30:5.5+50*(i%2),y=104+24*(i>>1)+(n<3?12:0);return R(x,y,49,22,4,'#0B0D0F','opacity=".62"')+T(x+4,y+15,SHORT[k],10.5,'#D3D6DA','start',{w:800,e:sq(SHORT[k],10.5,23)})+T(x+46,y+16.4,(p.base||v<0?'':'+')+v,15,p.base?WH:bad?'#FF9B90':PL,'end')};
  return`<g class="card" data-act="card:${c.uid}"><g class="glow">`+R(-5,-5,120,170,21,'none',st('#111315',3))+'</g>'+R(2,6,106,156,18,'#000','opacity=".4" filter="url(#b4)"')+R(0,0,110,160,18,'url(#cfr)',st('#0B0D0F',1))+R(4,4,102,152,15,'url(#cfi)')
  +`<g clip-path="url(#cardC)"><path d="${cardIn}" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity=".04"/>`+E(55,50,52,34,WH,'opacity=".1" filter="url(#b10)"')+'</g>'+fit(partKey(c),18,12,74)
- +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,98,nm,13.5,WH,'middle',{e:sq(nm,13.5,98)})+l.map((k,i)=>cell(k,i,l.length)).join('')+(G0.room&&p.slot==='body'?fitTag(c.partId,G0.room.course,6,65,98,15):G0.room&&p.slot==='tire'?fitTag(c.partId,G0.room.course,6,65,98,15):'')
+ +R(8,8,qw,17,8.5,'#0B0D0F',`fill-opacity=".7" ${st('#8C9AC4',1)}`)+T(8+qw/2,20.2,q,10,'#D3D6DA','middle')+T(55,98,nm,13.5,WH,'middle',{e:sq(nm,13.5,98)})+l.map((k,i)=>cell(k,i,l.length)).join('')
  +'<g class="glow">'+R(-3,-3,116,166,20,'none',st(OR,4))+R(25,152,60,22,0,OR)+T(55,167.5,'選択中',11.5,INK,'middle')+'</g></g>'}
 // 回しフェーズのカードは、仕様座標の「このままでOK」ボタン(y=634)に重ならないよう 0.84 倍で置く
 const cardPos=i=>G0.room.step==='pick'?[16+122*i+(i-1)*EX*.5,492,1]:LS?[[77,199][i],492,1]:[[74,206][i]+8.8+(i*2-1)*EX*.3,492,.84];
 // はじめの2レースだけ、いま何をする場面かを車の上に出す
-const DTIP={p1:['4つのパーツを順番に選んで、1台を作ります','車ごとに得意な地形があります。◎ ならぴったりです'],s1:['となりの人が選ばなかったパーツです','今より良ければ交換、そのままでも進めます'],p2:['タイヤは、地面に合う物をえらぶのがコツです','◎ はぴったり、△ は苦手のしるしです'],s2:['カードを押すと、交換したときの変わり方が','左の表に出ます'],p3:['ゴール予想タイムが短いほど、速い車です','選ぶたびに変わるので、くらべてみましょう'],p4:['これが最後の1つです','決めると、すぐにレースが始まります']};
+const DTIP={p1:['4つのパーツを順番に選んで、1台を作ります','数字が大きいほど、その走りが得意です'],s1:['となりの人が選ばなかったパーツです','今より良ければ交換、そのままでも進めます'],p2:['上の帯はコースの形。赤い所がカーブです','カーブが多いコースでは「曲がり」が効きます'],s2:['カードを押すと、交換したときの変わり方が','左の表に出ます'],p3:['ゴール予想タイムが短いほど、速い車です','選ぶたびに変わるので、くらべてみましょう'],p4:['これが最後の1つです','決めると、すぐにレースが始まります']};
 function drawTip(){const r=G0.room,t=LS&&P.stat.races<2&&DTIP[(r.step==='pick'?'p':'s')+r.round],e=$('#dTip');if(!e)return;if(!t){e.innerHTML='';return}const w=Math.min(268,RX-358*dq()-(dT()?14:180)-LX);e.innerHTML=G(LX+4,72,1,glass(0,0,w,48)+t.map((s,i)=>T(13,20+18*i,s,12,i?'#D3D6DA':WH,'start',{w:800,e:sq(s,12,w-22)})).join(''));e.animate([{opacity:0},{opacity:1}],240)}
 function draftHand(m){if(cur!=='draft')return;Object.assign(D,{hand:m.hand,machine:m.machine,sel:null,busy:false,sent:G0.room.seats.find(s=>s.seat===G0.you).status==='done',lastSec:null});const pick=G0.room.step==='pick',box=$('#dCards');
  if(pick)D.prev=Logic.predict(D.machine,G0.room.course);drawPanel();drawSlots();drawTip();$('#dFly').innerHTML='';
@@ -1423,11 +1413,9 @@ function tips(me,tv,pn){if(Rc.watch||P.stat.races>3||me.fin!==null){if(Rc.tip)se
 const Feel={new:()=>({p:[0,0,0,0],v:[0,0,0,0]}),K:[420,520,130,300],D:[13,14,13,12],M:[.7,.75,2.4,.10],
  hit(x,y,z,r=0){const f=Rc.feel||(Rc.feel=this.new());[x,y,z,r].forEach((q,i)=>f.v[i]+=q)},
  step(dt){const f=Rc.feel||(Rc.feel=this.new());for(let n=Math.max(1,Math.ceil(dt/.008)),e=dt/n,i=0;i<n;i++)for(let k=0;k<4;k++){f.v[k]+=(-this.K[k]*f.p[k]-this.D[k]*f.v[k])*e;f.p[k]=cl(f.p[k]+f.v[k]*e,-this.M[k],this.M[k])}return f.p}};
-// 地面が変わった手ごたえと、特技がはたらき始めた合図
-const abKey=c=>c.tq&&c.tk?c.tq[c.tk-1]:'';
+// 地面が変わった手ごたえ。車の地形の特技は隠しアビリティなので、画面にも音にも出さない
 function terrFeel(me,r,L,now){const g=me.cut?'rough':me.air>0?L.gr:Logic.surf(me.dist,r.course),q=cl(me.v/45,.2,1);
- if(g!==L.gr){if(L.gr&&now-(L.gt0||-99)>12&&me.v>10){const hard=g==='stone'||L.gr==='stone';Snd.play(g==='wet'?'sheet':'step',{g:(hard?.8:.6)*q,r:{stone:1.25,snow:.8,sand:.75}[g]||1});Feel.hit(0,(hard?-2.6:-1.7)*q,g==='road'||g==='wet'?.6:-1.4*q);if(g==='wet'&&me.v>24)Rc.lens=Math.max(Rc.lens||0,.30);L.gt0=now}L.gr=g}
- const a=me.ab>.3?1:me.ab<-.3?-1:0;if(a!==L.ab){if(a>0&&now-(L.abT||-99)>75){Snd.play('bite',{g:.55+.3*q});Feel.hit(0,-.5,3.2);L.abT=now}L.ab=a}}
+ if(g!==L.gr){if(L.gr&&now-(L.gt0||-99)>12&&me.v>10){const hard=g==='stone'||L.gr==='stone';Snd.play(g==='wet'?'sheet':'step',{g:(hard?.8:.6)*q,r:{stone:1.25,snow:.8,sand:.75}[g]||1});Feel.hit(0,(hard?-2.6:-1.7)*q,g==='road'||g==='wet'?.6:-1.4*q);if(g==='wet'&&me.v>24)Rc.lens=Math.max(Rc.lens||0,.30);L.gt0=now}L.gr=g}}
 // 自分の車に起きたことを見つけて、音と文字を出す
 function watch(me,tv,pn){const r=Rc.race,L=Rc.seen||(Rc.seen={}),now=r.tick,hit=k=>{const t=me.e[k];if(t>0&&now-t<9&&L[k]!==t){L[k]=t;return true}return false};
  const cb=me.combo>1?me.combo+' コンボ':'';

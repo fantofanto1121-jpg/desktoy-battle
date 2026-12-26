@@ -210,7 +210,7 @@ void gpat(inout vec3 c,float u,float a,vec3 w,vec3 g0,vec3 g1,vec3 g2){int m=int
  else if(m==4){float r=sin(q.x*1.9+sin(q.y*.31+g1.r*6.)*1.4+g2.r*7.);r*=clamp(1.-e*1.1,0.,1.);float b=smoothstep(.35,.65,g2.g*.7+g1.r*.3);c=mix(c,mix(uGa,uGb,b)*(.86+.24*g0.g)*(1.+.06*r),k);}   // 風の筋のついた砂
  else if(m==5){float n=smoothstep(.40,.60,g2.g*.6+g1.g*.5);c=mix(c,mix(uGa,uGb,n)*(.6+.8*g0.g),k*.85);}   // 二色のまだら
 }
-void main(){float u=ud.x,d=ud.y,hw=ud.z,a=abs(u)-hw+8.,zt=0.,zk=0.;if(abs(u)<3.)a=abs(u);float eu=fwidth(u)*.75+.004,ed=min(2.,fwidth(d)*.75+.004);vec3 N=normalize(vn);float glow=0.;vec4 rd=vec4(.5,.5,.5,0.);vec2 bp=vec2(0.);
+void main(){float u=ud.x,d=ud.y,hw=ud.z,a=abs(u)-hw+8.,zt=0.,zk=0.;if(abs(u)<3.&&hw>5.)a=abs(u);float eu=fwidth(u)*.75+.004,ed=min(2.,fwidth(d)*.75+.004);vec3 N=normalize(vn);float glow=0.;vec4 rd=vec4(.5,.5,.5,0.);vec2 bp=vec2(0.);
  vec3 g0=texture(tGr,w.xz*.13).rgb,g1=texture(tGr,w.zx*.021+.3).rgb,g2=texture(tGr,w.xz*.0047+.6).rgb;vec3 c=g0*mix(vec3(1.),g1*2.,.55)*mix(vec3(1.),g2*2.,.35);
  float dcam=distance(w,uCam),far=smoothstep(40.,160.,dcam);vec3 pn=vec3(0.);float pao=1.;GX=dFdx(w.xz);GY=dFdy(w.xz);
  if(uPa.w>.5){float ff=smoothstep(12.,90.,dcam);if(uLand<.5||uCut.w>.5)PD=ph2(0.,w.xz,uPd.w,g1.g,ff);
@@ -282,12 +282,12 @@ void main(){float u=ud.x,d=ud.y,hw=ud.z,a=abs(u)-hw+8.,zt=0.,zk=0.;if(abs(u)<3.)
   else if(zt>6.5)z=natural(u,d,a,hw,lf,t,t2,g0,g1);
   tar=mix(tar,z,zk);if(nk>0.)ln0=0.;}
  ln0=mix(1.,ln0,smoothstep(0.,.6,zk));vec3 wh=vec3(.93,.93,.91)*(.86+.22*t.r);
- float dash=box(abs(u)-hw*.333,-.09,.09,eu)*box(fract(d/9.)*9.,1.,5.,ed);tar=mix(tar,wh,dash*.85*ln0);
+ float dash=box(hw<5.?abs(u):abs(u)-hw*.333,-.09,.09,eu)*box(fract(d/9.)*9.,1.,5.,ed);tar=mix(tar,wh,dash*.85*ln0);
  tar=mix(tar,wh,box(a,7.35,7.58,eu)*max(ln0,nk>0.?0.:.35));
  if(uC==8){float z=0.;for(int i=0;i<5;i++){float q=float[5](214.,318.,462.,720.,848.)[i];z+=box(lf,q,q+3.4,ed);}tar=mix(tar,wh,z*box(fract(u/1.5)*1.5,.4,1.1,eu)*(1.-smoothstep(7.1,7.3,a))*.9);}
  float ck=step(.5,fract(u*.5))==step(.5,fract(lf*.5))?1.:0.;tar=mix(tar,mix(vec3(.07),vec3(.95),ck),box(lf,.0,3.,ed)*(1.-smoothstep(7.2,7.4,a))*(1.-.45*nk));
  // 道のはし。縁石はカーブだけ。ほかは、コースごとの側溝や、くずれた舗装のふちと砂利
- float sd_=u<0.?li.r:li.g,kk=smoothstep(.45,.55,sd_)*(1.-smoothstep(.0,.35,nk))*(1.-smoothstep(1150.,1160.,0.)),kb=box(a,8.,9.15,eu)*kk;
+ float sd_=u<0.?li.r:li.g,kk=step(5.,hw)*smoothstep(.45,.55,sd_)*(1.-smoothstep(.0,.35,nk))*(1.-smoothstep(1150.,1160.,0.)),kb=box(a,8.,9.15,eu)*kk;
  float ks=smoothstep(-ed*.7,ed*.7,abs(fract(d/3.)-.5)*3.-.75);ks=mix(ks,.5,smoothstep(.8,2.,ed));vec3 kc=mix(uK0,uK1,ks)*(.80+.30*rd.r+.12*t.g);kc=mix(kc,vec3(.40,.385,.36),smoothstep(.50,.78,t2.g+.35*rd.a)*.55);kc*=1.-.55*exp(-pow(abs(abs(fract(d/3.)-.5)*3.-.75)*22.,2.))*clamp(1.-ed*4.,0.,1.);
  {float r_=smoothstep(12.9,12.2,a)*smoothstep(9.1,9.4,a);  // 縁石のうしろの砂利
  float gv=smoothstep(.30,.52,rd.r*.7+g0.r*.35);vec3 gc=mix(uSide*.62,vec3(.50,.47,.42),uC==2||uC==1||uC==9?.25:.75)*(.62+.75*rd.r);
@@ -749,6 +749,9 @@ function atlas(dry){const c=dry?0:document.createElement('canvas');if(c){c.width
  slot('puff',100,100,(x,w)=>{const r=Logic.rng(5);for(let i=0;i<34;i++){const a=r()*W2,d=r()*24,z=16+r()*12,X=50+d*Math.cos(a),Y=50+d*Math.sin(a),g=x.createRadialGradient(X,Y,0,X,Y,z);g.addColorStop(0,'rgba(255,255,255,.22)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,w)}},520);
  slot('dot',100,100,(x,w)=>{const g=x.createRadialGradient(50,50,0,50,50,48);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,w,w)},624);
  slot('one',20,20,(x,w)=>{x.fillStyle='#fff';x.fillRect(0,0,w,w)},730);
+ // 通行止めの標識と板
+ slot('ntc',100,100,(x,w)=>{x.fillStyle='#F4F3EE';x.beginPath();x.arc(50,50,49,0,W2);x.fill();x.strokeStyle='#C2262A';x.lineWidth=11;x.beginPath();x.arc(50,50,41,0,W2);x.moveTo(21,21);x.lineTo(79,79);x.moveTo(79,21);x.lineTo(21,79);x.stroke()},752);
+ [['#F2C22A','#1A1A1C','通行止め',''],['#F4F3EE','#B8242A','冬期通行止め','積雪のため'],['#F4F3EE','#B8242A','ROAD CLOSED',''],['#F2C22A','#1A1A1C','通行止め','落石のため'],['#F4F3EE','#1F3F78','工事中','この先 通行止め'],['#F4F3EE','#B8242A','この先','通り抜けできません']].forEach((q,i)=>slot('nt'+i,300,100,(x,w,h)=>{x.fillStyle=q[0];x.fillRect(0,0,w,h);x.strokeStyle=q[1];x.lineWidth=5;x.strokeRect(6,6,w-12,h-12);x.fillStyle=q[1];const f=(s,z,y)=>{x.font='900 '+z+"px 'M PLUS Rounded 1c','Hiragino Sans','Yu Gothic',sans-serif";x.fillText(s,w/2,y,w-30)};if(q[3]){f(q[2],i===5?32:42,i===5?32:38);f(q[3],i===5?32:26,i===5?69:76)}else f(q[2],58,h/2+3)},860+i*304));
  // 道路の案内標識と、ビルの看板。地名と店の名前は、どれも作り物
  y+=102;y+=y&1;const JF="'M PLUS Rounded 1c','Hiragino Sans','Yu Gothic',sans-serif",tx=(x,t,X,Y,z,c,w,al='center')=>{x.font='800 '+z+'px '+JF;x.fillStyle=c;x.textAlign=al;x.fillText(t,X,Y,w)};
  [['港 町','Minatomachi','中 央','Chuo','都心環状',1],['出口','EXIT','青 葉 通','Aoba-dori','600m',0]].forEach((q,i)=>slot('gs'+i,520,262,(x,w,h)=>{x.fillStyle='#F2F5F1';x.fillRect(0,0,w,h);x.fillStyle='#12694A';x.beginPath();x.roundRect?x.roundRect(8,8,w-16,h-16,14):x.rect(8,8,w-16,h-16);x.fill();const W='#F6FAF5';

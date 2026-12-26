@@ -28,7 +28,7 @@ module.exports=({Logic,members})=>{
   const r=new Logic.Race([{seat:1,bot:false,parts}],c,1);r.inputs=inputs.sort((a,b)=>a.tick-b.tick);const end=Logic.TPS*150;while(!r.done()&&r.tick<end)r.step();return r.cars[0].fin}
  const ok=c=>Number.isInteger(c)&&c>=0&&c<N,place=(uid,c)=>{const l=sorted(c),i=l.findIndex(([k])=>k===uid);return i<0?null:{rank:i+1,n:l.length,t:l[i][1].t}};
  return{
-  post(uid,name,avatar,c,p,list){if(!ok(c))return null;gone.delete(uid);const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar,p:ids(p),r:{p:p.map(q=>[q[0],q[1]]),i:list.map(q=>q[1]?[q[0],q[1],q[2]]:[q[0],0])}}))mark(c);return place(uid,c)},
+  post(uid,name,avatar,c,p,list,pc){if(!ok(c))return null;gone.delete(uid);const t=run(c,p,list);if(t===null)return null;if(put(c,uid,{t,name,avatar,p:ids(p),r:{p:p.map(q=>[q[0],q[1]]),i:list.map(q=>q[1]?[q[0],q[1],q[2]]:[q[0],0]),...(k=>k?{c:k}:{})(Logic.painted({[p[0][0]]:pc})[p[0][0]])}}))mark(c);return place(uid,c)},
   top(uid,c){return{list:sorted(c).slice(0,50).map(([k,v])=>({t:v.t,name:v.name,avatar:v.avatar,me:k===uid,p:v.p,r:v.r?1:0})),mine:place(uid,c),my:B.map((b,i)=>lack(uid,i)?null:b.get(uid)?.t??null)}},
   // 走りを1つ。t(一覧に出したタイム)と name がなければ1位。まだ残っていなければ no:1、記録がなければ no:2
   best(c,t,name){if(!ok(c))return{no:2};const l=sorted(c),k=t===undefined?0:l.findIndex(([,e])=>e.t===t&&e.name===name),e=l[k]&&l[k][1];return!e?{no:2}:e.r?{rank:k+1,t:e.t,name:e.name,avatar:e.avatar,...e.r}:{no:1}},

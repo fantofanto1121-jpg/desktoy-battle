@@ -8,16 +8,19 @@ const Room=(()=>{
  let yaw=YAW,vy=0,hold=null,last=0,raf=0,list=[],view=null,y0=0,car=0,opening=false;
  // 画面ごとの、車を置く場所(390x844 の座標)とカメラまでの距離
  const spot=()=>{if(LS){   // 横向き: 高さ400 の座標
-   if(cur==='home')return drawHome.tall?{x:drawHome.cc,y:VH*.37,dist:11.4+OY*.05,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring}:{x:drawHome.cc,y:232+OY,dist:11.6+OY*.085,h:2.8,c:HC,cfg:LOOKS[P.car],ring:P.ring};
-   if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200+OY,dist:12.2+OY*.085,h:2.6,c:HC,cfg:LOOKS[car],ring:P.ring}}
-  if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:LOOKS[P.car],ring:P.ring};
-  if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:LOOKS[car],ring:P.ring};
-  if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232+OY:318,dist:LS?16+OY*.085:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0}:null,ring:P.ring}}
+   if(cur==='home')return drawHome.tall?{x:drawHome.cc,y:VH*.37,dist:11.4+OY*.05,h:2.8,c:HC,cfg:Paint.look(LOOKS[P.car]),ring:P.ring}:{x:drawHome.cc,y:232+OY,dist:11.6+OY*.085,h:2.8,c:HC,cfg:Paint.look(LOOKS[P.car]),ring:P.ring};
+   if(cur==='garage'&&gTab===0&&Paint.on)return{x:Paint.cc,y:214+OY,dist:11.6+OY*.085,h:2.6,c:HC,cfg:Paint.look(LOOKS[car]),ring:P.ring};
+   if(cur==='garage'&&gTab===0)return{x:drawGarage.cc,y:200+OY,dist:12.2+OY*.085,h:2.6,c:HC,cfg:Paint.look(LOOKS[car]),ring:P.ring}}
+  if(cur==='home')return{x:195,y:356,dist:11.9,h:2.75,c:HC,cfg:Paint.look(LOOKS[P.car]),ring:P.ring};
+  if(cur==='garage'&&gTab===0)return{x:195,y:318,dist:11.4,h:2.35,c:HC,cfg:Paint.look(LOOKS[car]),ring:P.ring};
+  if(cur==='draft'&&G0.room){const m=withSel(),b=m.body,me=G0.room.seats.find(s=>s.seat===G0.you)||{};return{x:LS?LX+104:117-EX*.5,y:LS?232+OY:318,dist:LS?16+OY*.085:18.6,h:LS?3.7:4.2,c:G0.room.course,cfg:b?{body:b.partId,tire:m.tire?m.tire.partId:'tire_normal',wing:m.wing?m.wing.partId:null,color:me.color||0,pc:Paint.pc(P.paint[b.partId])}:null,ring:P.ring}}
   return null};
  const R0={bump:0,LOOKS,
   show(i){car=i;if(R3.ok)R3.needCar(LOOKS[i].body).then(()=>{for(const j of[i+1,i-1])if(car===i&&LOOKS[j]&&!Logic.BY[LOOKS[j].body]?.hid)R3.needCar(LOOKS[j].body).catch(()=>{})}).catch(()=>{})},
   // 立体が使えないときに見せる、写真と絵
   back(i=P.car){return R3.ok?'':img('course'+HC,-800,-75,1990,995,'preserveAspectRatio="none"')+(cur==='draft'?'':stageArt(195,396,168,0,P.ring)+carArt(i,37,262,.99))},
+  // 絵を撮ったあとに、すぐ描きなおす(画面が一瞬きえないように)
+  now(){last=0;R0.frame()},
   open(){if(R3.boot($('#gl'))){R3.useCourse(HC);if(DRAW[cur]||cur==='home')refresh();if(cur)caps(cur)}},
   frame(){if(!R3.ok)return;const now=performance.now(),s=spot();
    // 重い端末では、描く細かさを下げる

@@ -64,7 +64,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
  let origin=null;try{origin=req.headers.origin&&new URL(req.headers.origin).host}catch{origin='?'}
  if(online>=500||rooms.size>=300||origin&&origin!==req.headers.host)return sock.destroy();online++;sock.once('close',()=>online--);
  const conn=accept(req,sock,text=>{const t=Date.now();quota=Math.min(60,quota+(t-qt)*.06);qt=t;if(--quota<0)return;let m;try{m=JSON.parse(text)}catch{return}try{handle(m)}catch(e){console.error(e)}},()=>{if(me&&me.conn===conn){me.conn=null;friends.off(me);if(me.room)me.room.offline(pid,Date.now());else clients.delete(pid)}});
- const own=m=>{if(Array.isArray(m.cars))me.cars=Logic.garage(m.cars)};
+ const own=m=>{if(Array.isArray(m.cars))me.cars=Logic.garage(m.cars);if(m.paint)me.paint=Logic.painted(m.paint)};
  const look=m=>{me.avatar=Math.max(0,Math.min(4,m.avatar|0));me.flame=Math.max(0,Math.min(19,m.flame|0));own(m)};
  const handle=m=>{if(!m||typeof m!=='object')return;const now=Date.now();
   if(m.type==='t'){conn.send({type:'t',c:+m.c||0,now});return}
@@ -77,7 +77,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   if(m.type==='profile'){me.name=clean(m.name);look(m);return}
   if(m.type==='board'){me.uid=/^\w{8,40}$/.test(m.uid)?m.uid:null;const k=Math.max(0,Math.min(Logic.COURSES.length-1,m.course|0));if(me.uid)ranks.rename(me.uid,me.name,me.avatar);conn.send({type:'board',course:k,...ranks.top(me.uid,k),now});return}
   if(m.type==='boardTop'){if(now-(me.tt||0)<300)return;me.tt=now;const one=typeof m.t==='number'&&typeof m.name==='string';conn.send({type:'boardTop',course:m.course,...(one?{q:m.t+m.name.slice(0,40)}:{}),...(one?ranks.best(m.course,m.t,m.name):ranks.best(m.course)),now});return}
-  if(m.type==='taPost'){if(!/^\w{8,40}$/.test(m.uid)||now-(me.ta||0)<1200)return;me.ta=now;const r=ranks.post(m.uid,me.name,me.avatar,m.course,m.p,m.i);if(r)conn.send({type:'boardMe',course:m.course,quiet:m.quiet?1:0,...r,now});return}
+  if(m.type==='taPost'){if(!/^\w{8,40}$/.test(m.uid)||now-(me.ta||0)<1200)return;me.ta=now;const r=ranks.post(m.uid,me.name,me.avatar,m.course,m.p,m.i,m.pc);if(r)conn.send({type:'boardMe',course:m.course,quiet:m.quiet?1:0,...r,now});return}
   // 1人が持てる席は1つ。同じ人が別の画面(別のタブ、LINE の中とブラウザなど)で席を持っていれば、その席を引きつぐ
   const same=r=>{if(!me.acc)return null;for(const[id,c]of clients)if(id!==pid&&c.acc===me.acc&&c.room===r&&r.of(id)&&!r.of(id).left)return id;return null};
   const out=(id,go)=>{const c=clients.get(id),r=c.room;c.room=null;if(go)r.leave(id,now);if(c.conn)c.conn.send({type:'moved',now});else clients.delete(id)};
@@ -85,7 +85,7 @@ server.on('upgrade',(req,sock)=>{let pid=null,me=null,quota=60,qt=Date.now();soc
   const enter=r=>{if(r&&!r.closed){if(r===me.room&&r.of(pid)&&!r.of(pid).left)return r.state(now);if(same(r)&&take(r))return}
    if(!r||r.closed||r.phase!=='lobby'||r.seats.length>=r.maxPlayers)return conn.send({type:'error',text:'そのルームには入れません',now});   // 入れないときは、今いる部屋から出さない
    if(me.room)me.room.leave(pid,now);me.room=null;if(me.acc)for(const[id,c]of clients)if(id!==pid&&c.acc===me.acc&&c.room&&c.room.phase==='lobby')out(id,1);
-   if(r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars},now))me.room=r;else conn.send({type:'error',text:'そのルームには入れません',now})};
+   if(r.join({playerId:pid,name:me.name,avatar:me.avatar,flame:me.flame,cars:me.cars,paint:me.paint},now))me.room=r;else conn.send({type:'error',text:'そのルームには入れません',now})};
   const seated=()=>me.room&&me.room.of(pid)&&!me.room.of(pid).left;
   if(m.type==='sync'){if(!seated())conn.send({type:'welcome',room:0,now});else if(!me.room.cup)me.room.state(now,me.room.of(pid));return}
   if(m.type==='leave'&&m.code!==undefined&&me.room&&me.room.code!==m.code)return;   // 前の部屋を出る知らせが、おくれて届いた

@@ -317,6 +317,8 @@ function totalRarity(machine){const c={};let best=null;for(const s of SLOTS)if(m
  for(const r of RO)if(c[r]&&(!best||c[r]>=c[best]))best=r;return best}
 // ボディの手札は、その人が持っている車だけから配る。はじめの3台は、だれでも持っている
 const BODY0=['body_wedge','body_sprinter','body_box'];
+// 車の色。形の正しいものだけを通す。中身の説明は assets/paint.js
+const painted=o=>{const r={};if(o&&typeof o==='object')for(const p of PARTS){const s=p.slot==='body'&&Object.hasOwn(o,p.id)&&o[p.id];if(typeof s==='string'&&/^[0-9a-f]{6}[0-2][0-9a-f]{6}$/.test(s))r[p.id]=s}return r};
 const garage=a=>PARTS.filter(p=>p.slot==='body'&&(BODY0.includes(p.id)||Array.isArray(a)&&a.includes(p.id))).map(p=>p.id);
 // まわってきた手札に持っていない車があったら、くせはそのままで、持っている車に替える
 function ownHand(hand,cars,mine,seed){const r=rng(seed),used=[mine];for(const c of hand)if(cars.includes(c.partId))used.push(c.partId);
@@ -786,7 +788,7 @@ class Room{
  constructor(o){Object.assign(this,{code:o.code,key:o.key||'',seed:o.seed>>>0,maxPlayers:o.maxPlayers||4,mode:o.mode||'private',lazy:o.lazy?18:0,sendTo:o.send,botJoin:o.botJoin||0,wait:o.wait||15000});this.lv=level(o.lv);this.par=o.par||null;this.kind=0;this.cup=null;this.eyes=[];this.pickC=o.course??-1;this.course=o.course??mix(this.seed,5)%COURSES.length;
   this.seats=[];this.phase='lobby';this.round=0;this.step=null;this.deadline=0;this.next=null;this.born=o.now;this.R=rng(mix(this.seed,77));this.closed=false;this.lastSnap=0}
  color(av){const used=this.seats.map(s=>s.color);return used.includes(av)||av>3?[1,2,0,3].find(c=>!used.includes(c))??av&3:av}
- addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),cars0:p.cars,color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,back:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
+ addSeat(p){const s={seat:0,playerId:p.playerId,name:p.name,avatar:p.avatar,flame:p.flame|0,cars:p.bot?null:garage(p.cars),cars0:p.cars,paint:p.paint||{},color:this.color(p.avatar),bot:!!p.bot,skill:p.skill,online:true,back:true,ready:!!p.bot,status:'picking',machine:{},hand:[],offAt:0};
   this.seats.push(s);this.renum();return s}
  renum(){this.seats.forEach((s,i)=>s.seat=i+1)}
  addBot(){const b=BOTS.find(b=>!this.seats.some(s=>s.name===b.name&&s.bot))||BOTS[0];this.addSeat({playerId:'bot_'+b.avatar,name:b.name,avatar:b.avatar,bot:true,skill:b.skill})}
@@ -828,7 +830,7 @@ class Room{
  cupHeats(now){const q=this.cup;q.at=0;q.on=1;q.heats=q.g[q.r].map((ids,j)=>{const P=ids.map(k=>q.ent[k]),man=e=>e.pid&&this.of(e.pid)&&!this.of(e.pid).left;
    if(!P.some(man)){q.log[q.r][j]=ids.map(k=>[k,(q.ent[k].sk??.5)+this.R()*.6]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return null}
    const h=new Room({code:this.code,seed:mix(this.seed,q.r,j,17),now,mode:'heat',lazy:this.lazy,send:this.sendTo,course:q.c[q.r],lv:this.lv,par:this});
-   for(const[i,e]of P.entries()){const s=man(e)?this.of(e.pid):null;if(s){const t=h.addSeat({playerId:e.pid,name:s.name,avatar:s.avatar,flame:s.flame,cars:s.cars0});if(!s.online){t.online=false;t.offAt=s.offAt}}else h.addSeat({playerId:'bot_h'+ids[i],name:e.name,avatar:e.av,flame:ids[i]%5,bot:true,skill:e.sk??.6})}
+   for(const[i,e]of P.entries()){const s=man(e)?this.of(e.pid):null;if(s){const t=h.addSeat({playerId:e.pid,name:s.name,avatar:s.avatar,flame:s.flame,cars:s.cars0,paint:s.paint});if(!s.online){t.online=false;t.offAt=s.offAt}}else h.addSeat({playerId:'bot_h'+ids[i],name:e.name,avatar:e.av,flame:ids[i]%5,bot:true,skill:e.sk??.6})}
    h.ids=ids;h.startRound(1,now);return h});for(const s of this.seats)s.nx=0;this.state(now)}
  cupStep(now){const q=this.cup;if(q.at){if(this.seats.filter(s=>s.online&&!s.left).every(s=>s.nx))q.at=Math.min(q.at,now+700);if(now>=q.at)this.cupHeats(now);return}
   if(!q.on)return;let ch=false;q.heats.forEach((h,j)=>{if(!h||h.done1)return;h.update(now);if(h.closed&&h.phase!=='result'){h.done1=1;ch=true;q.log[q.r][j]=h.ids.map(k=>[k,(q.ent[k].sk??0)+this.R()*.6]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);return}if(h.phase==='result'){h.done1=1;ch=true;q.log[q.r][j]=h.race.order().map(c=>h.ids[c.seat-1])}});
@@ -863,7 +865,7 @@ class Room{
  startRace(now){this.phase='race';this.step=null;
   // 全員の端末で、コースと車の絵がそろうまで待つ(長くて14秒)。そろったら startAt を決めて、もう一度 raceStart を送る
   this.gate=now+14000;this.startAt=now+1e7;for(const s of this.seats)s.ld=0;
-  this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.bot?LEVELS[this.lv].sk(s.skill??.6):s.skill,lv:this.lv,parts:s.machine}));
+  this.machines=this.seats.map(s=>({seat:s.seat,name:s.name,avatar:s.avatar,flame:s.flame,color:s.color,bot:s.bot,skill:s.bot?LEVELS[this.lv].sk(s.skill??.6):s.skill,lv:this.lv,parts:s.machine,...(s.machine.body&&s.paint[s.machine.body.partId]?{pc:s.paint[s.machine.body.partId]}:{})}));
   this.race=new Race(this.machines,this.course,LAPS,this.seed);this.state(now);this.all(this.startMsg(),now)}
  update(now){if(this.closed)return;if(this.cup&&this.phase==='cup'){this.cupStep(now);return}
   for(const s of this.seats)if(this.phase!=='lobby'&&!s.online&&!s.bot&&now-s.offAt>30000)this.toBot(s,now);
@@ -897,7 +899,7 @@ class Room{
    if(this.doneTick&&t>this.doneTick+15){this.phase='result';this.all({type:'result',ranks:this.race.order().map((c,i)=>({rank:i+1,seat:c.seat,time:c.fin,...REWARD[i]}))},now);this.state(now);this.resAt=now;if(this.mode!=='private')this.closed=true}}}
  after(now,ms,f){this.next={at:now+ms,f}}
 }
-return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,TERR,TKEY,TRAIT,trait,TSHARE,fitN,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,deal,autoPick,bestCard,segAt,Race,predict,Room,CPUN,LEVELS,level,BOTS,PICK,PASS};
+return{PARTS,REAL,BY,SLOTS,STATS,STAT_NAME,RB,RO,WING_CD,COURSES,VEH,LAP,LAPS,DT,HW,WALL,ROADW,half,wall,GIM,gimAt,swg,SURF,surf,SURFS,TERR,TKEY,TRAIT,trait,TSHARE,fitN,CUT,VER,CX,cutS,cutG,cutY,cutK,cutJ,unS,toCut,toRoad,posT,nearT,lerpT,CR,elev,ground,RAMP,shore,ICE,onIce,GRAV,TRICK,CART_GAP,CART_V,cartX,cartU,cartAt,curv,smooth,QUIRK,TPS,REWARD,need,rng,mix,effect,stats,weigh,heavy,mainValue,totalRarity,garage,painted,deal,autoPick,bestCard,segAt,Race,predict,Room,CPUN,LEVELS,level,BOTS,PICK,PASS};
 })();
 </script>
 
@@ -1013,7 +1015,7 @@ const FILES={bgmHome:'',bgmRace:'',tap:'',decide:'',card:'',count:'',go:'',boost
 
 /* ---------- 画面の切り替え・共通 ---------- */
 let cur=null;const OUT='cubic-bezier(.2,.8,.2,1)',BACK='cubic-bezier(.34,1.56,.64,1)';
-function show(id,dir=0){const a=cur&&$('#'+cur),b=$('#'+id);if(cur===id)return;cur=id;b.classList.add('on');b.style.zIndex=dir<0?1:2;
+function show(id,dir=0){if(id!=='garage')Paint.close();const a=cur&&$('#'+cur),b=$('#'+id);if(cur===id)return;cur=id;b.classList.add('on');b.style.zIndex=dir<0?1:2;
  if(a){a.style.zIndex=dir<0?2:1;if(dir){const o={duration:dir>0?280:240,easing:OUT},end=()=>{if(cur!==a.id)a.classList.remove('on')};
    if(dir>0){b.animate([{transform:`translateX(${390+2*OX}px)`},{transform:'none'}],o);a.animate([{transform:'none',opacity:1},{transform:'translateX(-120px)',opacity:.6}],o).onfinish=end}
    else{b.animate([{transform:'translateX(-120px)',opacity:.6},{transform:'none',opacity:1}],o);a.animate([{transform:'none'},{transform:`translateX(${390+2*OX}px)`}],o).onfinish=end}
@@ -1091,7 +1093,7 @@ const Net={ws:null,room:null,off:0,seen:false,
  connect(ms=1500){if(!/^http/.test(location.protocol))return Promise.resolve(false);if(this.ws&&this.ws.readyState===1)return Promise.resolve(true);if(this.cn)return this.cn.then(k=>k||this.connect(ms));
   const p=this.cn=this.open(ms);p.then(()=>this.cn=null);return p},
  open(ms){return new Promise(ok=>{let w;const to=setTimeout(()=>{ok(false);try{w.close()}catch{}},ms);try{w=new WebSocket(location.origin.replace(/^http/,'ws')+'/ws')}catch{clearTimeout(to);return ok(false)}
-   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;this.tk=[];setTimeout(()=>this.tick(6,160),0);w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
+   w.onopen=()=>{clearTimeout(to);this.ws=w;this.seen=false;this.tk=[];setTimeout(()=>this.tick(6,160),0);w.send(JSON.stringify({type:'hello',pid:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies(),paint:P.paint}));Fr.hello();ok(true)};w.onerror=()=>{clearTimeout(to);ok(false)};
    w.onmessage=e=>{if(this.ws!==w)return;this.at=performance.now();const m=JSON.parse(e.data);if(m.type==='t'){this.clock(m);return}if(m.now&&!this.tk.length){const o=m.now-Date.now();this.off=this.seen?Math.max(this.off,o):o;this.seen=true}if(/^fr|^board/.test(m.type))Fr.msg(m);else if(!this.room)onMsg(m)};
    w.onclose=()=>{if(this.ws!==w)return;this.ws=null;if(!this.room&&(G0.room&&G0.room.phase!=='result'||CR.live()))this.retry(0)}})},
  // サーバーとの時計合わせ。行って帰る時間がいちばん短かった回を使う(回線が混んだときの返事で、時計がずれないように)
@@ -1105,7 +1107,7 @@ const Net={ws:null,room:null,off:0,seen:false,
  // ルームを出る。出たあとに届いた、前のルームの知らせは使わない
  left:null,leave(){const c=!this.room&&G0.room?G0.room.code:undefined;if(c)this.left=c;G0.want=null;this.send({type:'leave',code:c})},
  local(o){this.stop();this.hs=this.hd=0;const now=Date.now(),seed=crypto.getRandomValues(new Uint32Array(1))[0];const r=this.room=new Logic.Room({code:String(1000+seed%9000),seed,now,send:(p,m)=>queueMicrotask(()=>{if(this.room===r)onMsg(m)}),...o});
-  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies()},now);this.iv=setInterval(()=>{r.update(this.lt());if(r.closed)clearInterval(this.iv)},33)},
+  r.join({playerId:this.pid,name:P.name,avatar:P.avatar,flame:P.flame,cars:myBodies(),paint:P.paint},now);this.iv=setInterval(()=>{r.update(this.lt());if(r.closed)clearInterval(this.iv)},33)},
  stop(){clearInterval(this.iv);this.room=null},
  raw(m){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))},
  send(m){if(this.room)this.room.on(this.pid,m,this.lt());else if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(m))}};
@@ -1315,7 +1317,7 @@ function raceStart(m){const on=Rc||Rp;if(on&&on.wait&&on.race.seed===m.seed>>>0&
  const race=new Logic.Race(m.machines,m.course,m.laps,m.seed);race.inputs=m.inputs.map(i=>({...i})).sort((a,b)=>a.tick-b.tick);easeRedo(race);const you=race.wy=m.watch?(m.machines.find(x=>!x.bot)||m.machines[0]).seat:G0.you;Rc=null;if(!Net.room)Net.tick(6,220);const me0=Rp={race,startAt:m.startAt,wait:m.wait|0,you,watch:!!m.watch};   // 絵を読み込む間に届いた操作も、ここで受け取る
  mapPts=mapRoad(race.course,race.total);
  const order=[...m.machines.filter(x=>x.seat===you),...m.machines.filter(x=>x.seat!==you)],view={};
- order.forEach((x,i)=>view[x.seat]={...x,label:x.seat===you&&!m.watch?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
+ order.forEach((x,i)=>view[x.seat]={...x,pc:Paint.pc(x.pc),label:x.seat===you&&!m.watch?'あなた':x.name,ph:i*1.7,fl:0,yaw:0,roll:0,pitch:0,spin:0,steer:0,d:null,u:0,last:{},trail:[]});
  // 1人の試走と観戦は、読み込みが終わってからカウントを始める。読み込みの間に走りだけが先へ進まないように
  const solo=G0.last==='ta';if(solo)setTimeout(()=>{if(Rp===me0)toast('コースを読み込んでいます')},700);
  const go=async()=>{try{await Promise.all([R3.load(),R3.ready(m.course),...[...m.machines.map(x=>x.parts.body.partId),...TRAF[m.course]].map(x=>R3.needCar(x).catch(()=>{}))])}catch{toast('画面の絵を読み込めませんでした。通信を確かめてください');goHome();return}if(!R3.boot($('#gl'))){toast(R3.err);goHome();return}if(Rp!==me0)return;Rp=null;R3.useCourse(race.course);if(solo)me0.startAt=Net.now()+(m.watch?3100:3600);
@@ -1488,7 +1490,7 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
   // 車体のよごれ。土や雪の上で少しずつつき、ぬれた道で洗われる
   if(dt>0&&!v.ghost){const M=v.mu||(v.mu=[...LK.dust.map(q=>q*.62),0]),g=dt*run,to=(q,a,x)=>{for(let i=0;i<3;i++)M[i]+=(q[i]-M[i])*Math.min(1,a*g*3);M[3]=cl(M[3]+a*g*(x>M[3]?1:0),0,x>M[3]?x:1)};
    if(fly);else if(c.wet)M[3]=Math.max(0,M[3]-g*.5);else if(gr==='wet')M[3]=Math.max(0,M[3]-g*.10);else if(c.mud)to(LK.mudc,.55,1);else if(gr==='snow'||CN===3&&c.cut)to([.84,.88,.94],.08,.8);else if(gr==='dirt'||gr==='sand'||c.off&&gr!=='stone'||gr==='rough'&&!Logic.CUT[CN].v)to(LK.dust.map(q=>q*.62),c.dr?.14:.075,.95);else M[3]=Math.max(0,M[3]-g*.004)}
-  const k={d,u:v.u,bh,h:t0>0&&!c.stop?h:Math.max(Math.min(0,bh),h),yaw,sus:v.sus,bp:v.dive+v.pitch,bl:v.lean-(c.dr?c.dr*.045:0),pitch:v.tilt+pt,roll:rl+v.roll+Math.sin(time*.031+v.ph*3)*jit*.5,body:v.parts.body.partId,tire:v.parts.tire.partId,wing:v.parts.wing.partId,color:v.color,spin:v.spin,steer:v.steer,al,br:c.off||c.spin>0||c.dr?1:0,c,v,mu:v.mu,dm:v.dm};cars.push(k);
+  const k={d,u:v.u,bh,h:t0>0&&!c.stop?h:Math.max(Math.min(0,bh),h),yaw,sus:v.sus,bp:v.dive+v.pitch,bl:v.lean-(c.dr?c.dr*.045:0),pitch:v.tilt+pt,roll:rl+v.roll+Math.sin(time*.031+v.ph*3)*jit*.5,body:v.parts.body.partId,tire:v.parts.tire.partId,wing:v.parts.wing.partId,color:v.color,pc:v.pc,spin:v.spin,steer:v.steer,al,br:c.off||c.spin>0||c.dr?1:0,c,v,mu:v.mu,dm:v.dm};cars.push(k);
   // すべった跡。煙、火花、炎は fx.js
   if(d>myD-14&&d<myD+90&&!v.ghost){const cy=Math.cos(yaw),sy=Math.sin(yaw);for(const s of[-1,1]){const du=s*.84*cy-1.25*sy,dd=-s*.84*sy-1.25*cy;const soft=c.cut||c.dr||c.spin>0?0:{dirt:.15,sand:.2,snow:.17,wet:.10}[gr]||0;if(c.air<=0&&c.v>=4&&(c.dr||c.spin>0||soft&&R3.lv>0)){const tr=v.trail[s+1]||(v.trail[s+1]=[d+dd,v.u+du]);if(Math.hypot(d+dd-tr[0],v.u+du-tr[1])>(soft?1.7:.9)){if(!c.cut&&Math.abs(d+dd-tr[0])<9)Rc.skids.push([[tr[0],tr[1]],[d+dd,v.u+du]].map(q=>[q[0],q[1],soft||.42]));if(Rc.skids.length>(R3.lv>0?320:150))Rc.skids.shift();v.trail[s+1]=[d+dd,v.u+du]}}else v.trail[s+1]=null}}
   Fx.car(k,dt,r,myD,LK,c.seat===Rc.you,gr)}
@@ -1581,9 +1583,9 @@ addEventListener('pointerdown',e=>{Snd.init();if(!e.target.closest)return;const 
  const b=near(e.clientX,e.clientY);if(!b||/^none/.test(b.dataset.act))return;b.classList.add('down');
  if(b.dataset.act==='boost'){boost();const up=u=>{if(u.pointerId!==e.pointerId)return;b.classList.remove('down');removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};addEventListener('pointerup',up);addEventListener('pointercancel',up);return}press=b});
 addEventListener('pointermove',e=>{if(drag)slide(e);else if(press)press.classList.toggle('down',still(press,e))});
-addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');drag=null;save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');const a=b.dataset.act;if(!still(b,e)){const n=b.isConnected?null:near(e.clientX,e.clientY);if(!n||n.dataset.act!==a)return}if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|rank$|cupGo|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
+addEventListener('pointerup',e=>{if(drag){drag.classList.remove('drag');const K=drag.dataset.slider;drag=null;if(K[0]==='@')Paint.slid();else save();Snd.play('tap');return}const b=press;press=null;if(!b)return;b.classList.remove('down');const a=b.dataset.act;if(!still(b,e)){const n=b.isConnected?null:near(e.clientX,e.clientY);if(!n||n.dataset.act!==a)return}if(!/^(card|decide)/.test(a))Snd.play(/^(create|match|rank$|cupGo|ready|again)/.test(a)?'decide':'tap');vib(10);act(a)});
 addEventListener('pointercancel',()=>{if(press)press.classList.remove('down');press=null;if(drag)drag.classList.remove('drag');drag=null});
-function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*(w+28)-14)/w));S[drag.dataset.slider]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y})`);Snd.vol()}
+function slide(e){const r=$('rect',drag).getBoundingClientRect(),x=+drag.dataset.x,w=+drag.dataset.w,v=Math.max(0,Math.min(1,((e.clientX-r.left)/r.width*(w+28)-14)/w));const K=drag.dataset.slider;if(K[0]==='@')Paint.slide(+K[1],v);else S[K]=Math.round(v*100)/100;$('.sf',drag).setAttribute('width',w*v);$('.sp',drag).setAttribute('transform',`translate(${x+w*v} ${drag.dataset.y})`);Snd.vol()}
 addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='ArrowUp')&&cur==='race'&&!e.repeat){Snd.init();boost()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 // 2回タップと2本指での拡大を止める(iPhone は viewport の指定だけでは止まらない)
@@ -1627,6 +1629,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/race3d.js"></script>
 <script src="assets/room3d.js"></script>
 <script src="assets/screens.js"></script>
+<script src="assets/paint.js"></script>
 <script src="assets/movie.js"></script>
 <script src="assets/gacha.js"></script>
 <script src="assets/hud.js"></script>
@@ -1640,7 +1643,7 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 R3.warm($('#gl'));
 drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
-{let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0;return R3.needCourse(0)})]).then(()=>{Room.open();no3()}).catch(()=>{}).finally(go);setTimeout(go,8000)}
+{let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0;return R3.needCourse(0)})]).then(()=>{Room.open();no3();setTimeout(Paint.pics,2500)}).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
 // 残りの車は、ホームの立体が出てから、手のあいたときに1台ずつ読んでおく。持っている車が先
 {const t0=Date.now(),idle=()=>new Promise(y=>window.requestIdleCallback?requestIdleCallback(y,{timeout:1500}):setTimeout(y,120)),w=setInterval(async()=>{if(!(R3.ok&&R3.course>=0)&&Date.now()-t0<15e3)return;clearInterval(w);/* スマホとタブレットでは、持っている車だけ。ほかは、見る画面とレースの前に読む */for(const k of[...myBodies(),...TOUCH?[]:Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)]){while(cur==='race')await new Promise(y=>setTimeout(y,1000));await idle();await R3.needCar(k).catch(()=>{})}},1200)}

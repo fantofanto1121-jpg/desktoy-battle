@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#101214">
 <link rel="preload" as="image" href="assets/icon/logo.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/pic/lineup.webp" fetchpriority="high">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=6">
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=6">
-<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=6">')</script>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=7">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=7">
+<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=7">')</script>
 <script>// 開くときに部品の1つが読めなかったら、2回まで開きなおす。それでもだめなら、画面で知らせる
 addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='SCRIPT'||!t.src||t.rt||window.badScript||!document.getElementById('load')&&document.readyState!=='loading')return;window.badScript=1;let n=0;try{n=+sessionStorage.getItem('mr_re')||0;sessionStorage.setItem('mr_re',n+1)}catch(x){n=9}
  const say=()=>{const m=document.getElementById('ldMsg');if(m)m.textContent='読み込めませんでした。通信を確かめて、開きなおしてください'};if(n<2&&navigator.onLine!==false)setTimeout(()=>location.reload(),900*(n+1));else{say();addEventListener('load',say);try{sessionStorage.removeItem('mr_re')}catch(x){}}},true);
@@ -197,37 +197,37 @@ const Load=(()=>{const el=document.getElementById('load'),t0=performance.now();l
 // ゲームのルール。画面に依存しない。server.js もこの script をそのまま読み込んで使う。
 const Logic=(()=>{
 'use strict';
-// 実在の車をモデルにした車。名前を変えるときは、この表だけを直せばよい。 [記号, 短い名前, 長い名前, [最高速, 加速, グリップ, 安定], レア度]
+// このゲームのために形を作った車。実在の車とは関係がない。記号は保存と通信で使うので変えない。名前を変えるときは、この表だけを直せばよい。 [記号, 短い名前, 長い名前, [最高速, 加速, グリップ, 安定], レア度]
 // 保存データが並び順を使うので、新しい車はいちばん後ろに足す。レア度が高いほど、1周が少しずつ速い
 const REAL=[
- ['ae86','AE86','トヨタ スプリンタートレノ AE86',[5,7,8,4],'R'],
- ['r34','スカイラインGT-R','日産 スカイラインGT-R R34',[6,7,6,5],'SR'],
- ['fd3s','RX-7','マツダ RX-7 FD3S',[6,7,7,3],'SR'],
- ['nsx','NSX','ホンダ NSX',[7,5,6,4],'SR'],
- ['p911','911ターボ','ポルシェ 911ターボ',[6,8,4,4],'SR'],
- ['f40','F40','フェラーリ F40',[7,7,4,4],'SSR'],
- ['countach','カウンタック','ランボルギーニ カウンタック',[8,5,4,4],'SSR'],
- ['mustang','マスタング','フォード マスタング',[6,7,4,5],'SR'],
- ['mini','ミニ','ミニ クーパー',[5,6,7,5],'N'],
- ['beetle','ビートル','フォルクスワーゲン ビートル',[5,6,6,6],'N'],
- ['jimny','ジムニー','スズキ ジムニー',[5,7,5,8],'R'],
- ['bus','ワーゲンバス','フォルクスワーゲン タイプ2',[5,7,4,8],'R'],
- ['s360','スバル360','スバル 360',[5,6,5,4],'N'],
- ['fiat500','フィアット500','フィアット 500',[5,6,6,4],'N'],
- ['carry','キャリイ','スズキ キャリイ',[5,6,4,6],'N'],
- ['wagonr','ワゴンR','スズキ ワゴンR',[5,6,5,6],'N'],
- ['prius','プリウス','トヨタ プリウス',[5,5,6,7],'N'],
- ['roadster','ロードスター','ユーノス ロードスター',[5,7,7,5],'R'],
- ['s15','シルビア','日産 シルビア S15',[6,6,7,3],'R'],
- ['ek9','シビック','ホンダ シビック タイプR EK9',[6,6,6,4],'R'],
- ['supra','スープラ','トヨタ スープラ A80',[7,5,5,4],'SR'],
- ['gc8','インプレッサ','スバル インプレッサ 22B',[6,7,6,6],'SR'],
- ['gt40','GT40','フォード GT40',[7,7,5,5],'SSR'],
- ['t2000gt','2000GT','トヨタ 2000GT',[7,6,7,5],'SSR'],
+ ['ae86','カゼキリ','カゼキリ 1600',[5,7,8,4],'R'],
+ ['r34','ライゴウ','ライゴウ GT',[6,7,6,5],'SR'],
+ ['fd3s','ツバクロ','ツバクロ RS',[6,7,7,3],'SR'],
+ ['nsx','ミズチ','ミズチ V6',[7,5,6,4],'SR'],
+ ['p911','オニカブト','オニカブト ターボ',[6,8,4,4],'SR'],
+ ['f40','アオカゲ','アオカゲ 400',[7,7,4,4],'SSR'],
+ ['countach','オリガミ','オリガミ V12',[8,5,4,4],'SSR'],
+ ['mustang','ゴウライ','ゴウライ V8',[6,7,4,5],'SR'],
+ ['mini','コマメ','コマメ 1000',[5,6,7,5],'N'],
+ ['beetle','マルモチ','マルモチ 1200',[5,6,6,6],'N'],
+ ['jimny','イワノボリ','イワノボリ 4WD',[5,7,5,8],'R'],
+ ['bus','ヒナタ号','ヒナタ号 ワゴン',[5,7,4,8],'R'],
+ ['s360','ポッケ','ポッケ 360cc',[5,6,5,4],'N'],
+ ['fiat500','ドングリ','ドングリ 500cc',[5,6,6,4],'N'],
+ ['carry','ヨイショ','ヨイショ トラック',[5,6,4,6],'N'],
+ ['wagonr','マイニチ','マイニチ ワゴン',[5,6,5,6],'N'],
+ ['prius','シズク','シズク ハイブリッド',[5,5,6,7],'N'],
+ ['roadster','ソヨカゼ','ソヨカゼ 1800',[5,7,7,5],'R'],
+ ['s15','ナガレ','ナガレ 2000',[6,6,7,3],'R'],
+ ['ek9','ハヤアシ','ハヤアシ スポーツ',[6,6,6,4],'R'],
+ ['supra','オオワシ','オオワシ 3000',[7,5,5,4],'SR'],
+ ['gc8','ユキケムリ','ユキケムリ ラリー',[6,7,6,6],'SR'],
+ ['gt40','アケボノ','アケボノ 耐久レース仕様',[7,7,5,5],'SSR'],
+ ['t2000gt','シラサギ','シラサギ グランドツアラー',[7,6,7,5],'SSR'],
  // 隠しカー(最後の 1)。くじだけで出て、引いた人にしか見えない
- ['mcf1','マクラーレンF1','マクラーレン F1',[8,6,6,4],'SSR',1],
- ['m787b','787B','マツダ 787B',[7,7,6,4],'SSR',1],
- ['veyron','ヴェイロン','ブガッティ ヴェイロン',[8,7,4,5],'SSR',1]];
+ ['mcf1','ギンガ','ギンガ V12',[8,6,6,4],'SSR',1],
+ ['m787b','ライチョウ','ライチョウ 耐久レース仕様',[7,7,6,4],'SSR',1],
+ ['veyron','ミカド','ミカド W16',[8,7,4,5],'SSR',1]];
 const PARTS=[
  {id:'body_wedge',slot:'body',r:'R',name:'ウェッジ',base:{top:7,accel:4,grip:4,stab:5}},
  {id:'body_sprinter',slot:'body',r:'N',name:'スプリンター',base:{top:5,accel:6,grip:6,stab:5}},

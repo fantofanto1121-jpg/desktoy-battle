@@ -26,7 +26,7 @@ const Movie=(()=>{
  /* ---------- 1本ずつの組み立て ----------
     場面 {n 長さ, sp 時間の速さ, go(t 場面の中の時間)}。go が返す物: hd hu hv 影の車、lead v 群れ、cam look fov roll blur、od 強い炎。
     さいごの場面は、T が pop 秒になると影がはがれる */
- // マクラーレン F1: 切れ目のない1つの映像
+ // mcf1: 切れ目のない1つの映像
  const F1={T:6.4,vh:t=>t<6.4?46+mix(72,25,sm((t-.8)/.9))+46*sm((t-4.9)/.8):117*(1-sm((t-6.4)/2.6)),vl:t=>46*(1-sm((t-6.4)/2.2))};
  function one(t){const lead=M.A+sumV(F1.vl,t),hd=M.A-178+sumV(F1.vh,t),hx=hd-lead,hu=t<6?lane(hx):0,hv=F1.vh(t);
   // カメラの通り道: 空の上 → 影のうしろ → 道のはし(間を、ほかの車が横切る) → 前へ回りこむ

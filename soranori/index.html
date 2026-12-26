@@ -84,19 +84,29 @@ const TAU=Math.PI*2;
 // ---------- 画面とキャンバス ----------
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 let W=390,H=844,DY=0,SC=1,DPR=1,SAFE_T=0,SAFE_B=0,OX=0;const AHEAD=390+260;
+// iPhoneは向きを変えた直後などに innerWidth / innerHeight が前の向きの値のまま残ることがある。
+// 実際のページの大きさ(html要素)と大きく違うときは、そちらを使う。
+let viewKey='';
+function viewSize(){
+  const d=document.documentElement,pick=(a,b)=>b>0&&Math.abs(a-b)>b*.2?b:a;
+  return [pick(innerWidth,d.clientWidth),pick(innerHeight,d.clientHeight)];
+}
+function watchSize(){const s=getComputedStyle(document.getElementById('safe'));if(viewSize()+'|'+s.paddingTop+'|'+s.paddingBottom+'|'+devicePixelRatio!==viewKey)resize();}
 function resize(){
-  const vw=innerWidth,vh=innerHeight;let cw,ch;
+  const [vw,vh]=viewSize();let cw,ch;
   // 横に広い画面: 高さを合わせ、左右にも空を広げる(UIは中央の390幅)
   if(vw/vh>390/844){ch=vh;H=844;SC=vh/844;cw=Math.min(vw,(390+400)*SC);OX=(cw/SC-390)/2;}else{cw=vw;ch=vh;H=Math.max(844,390*vh/vw);SC=cw/390;OX=0;}
   DY=H-844;DPR=Math.min(3,window.devicePixelRatio||1);
   cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=((vw-cw)/2)+'px';cv.style.top=((vh-ch)/2)+'px';
   cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);
   const s=getComputedStyle(document.getElementById('safe'));
-  SAFE_T=Math.max(0,parseFloat(s.paddingTop)/SC-40);SAFE_B=Math.max(0,parseFloat(s.paddingBottom)/SC-16);
+  SAFE_T=Math.max(0,parseFloat(s.paddingTop)/SC-40);SAFE_B=clamp(parseFloat(s.paddingBottom)/SC-16,0,20);
+  viewKey=[vw,vh]+'|'+s.paddingTop+'|'+s.paddingBottom+'|'+devicePixelRatio;
   if(scratch){scratch.width=Math.ceil(320*SC*DPR);scratch.height=Math.ceil(470*SC*DPR);}
 }
 let scratch=document.createElement('canvas'),sctx=scratch.getContext('2d');
-addEventListener('resize',resize);
+addEventListener('resize',resize);addEventListener('orientationchange',resize);addEventListener('pageshow',resize);
+let sizeT=0;
 
 // ---------- 保存 ----------
 const SAVE_KEY='soranori_v1';
@@ -2014,6 +2024,7 @@ function pageBg(){const top=rgb(skyCol(0)),bot=rgb(landBottom());const k=top+bot
 function frame(now){
   let dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;dtNow=dt;
   BTN=[];
+  sizeT-=dt;if(sizeT<=0){sizeT=.2;watchSize();}
   ctx.setTransform(SC*DPR,0,0,SC*DPR,OX*SC*DPR,0);
   if(screen!=='game')skyUpdate(dt);
   if(screen!=='game')moveClouds(dt*14);

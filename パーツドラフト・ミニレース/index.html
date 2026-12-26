@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#101214">
 <link rel="preload" as="image" href="assets/icon/logo.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/pic/lineup.webp" fetchpriority="high">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=7">
-<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=7">
-<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=7">')</script>
+<link rel="icon" type="image/png" sizes="64x64" href="assets/icon/icon-64.png?v=8">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png?v=8">
+<script>if(location.protocol!=='file:')document.head.insertAdjacentHTML('beforeend','<link rel="manifest" href="/assets/icon/manifest.webmanifest?v=8">')</script>
 <script>// 開くときに部品の1つが読めなかったら、2回まで開きなおす。それでもだめなら、画面で知らせる
 addEventListener('error',e=>{const t=e.target;if(!t||t.tagName!=='SCRIPT'||!t.src||t.rt||window.badScript||!document.getElementById('load')&&document.readyState!=='loading')return;window.badScript=1;let n=0;try{n=+sessionStorage.getItem('mr_re')||0;sessionStorage.setItem('mr_re',n+1)}catch(x){n=9}
  const say=()=>{const m=document.getElementById('ldMsg');if(m)m.textContent='読み込めませんでした。通信を確かめて、開きなおしてください'};if(n<2&&navigator.onLine!==false)setTimeout(()=>location.reload(),900*(n+1));else{say();addEventListener('load',say);try{sessionStorage.removeItem('mr_re')}catch(x){}}},true);

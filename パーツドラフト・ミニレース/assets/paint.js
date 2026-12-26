@@ -17,7 +17,7 @@ const Paint=(()=>{
  // 描くための形にする。c 車体、me ツヤ、l ライン
  const pc=s=>{if(!s)return;let q=memo.get(s);if(!q){if(memo.size>200)memo.clear();memo.set(s,q={c:lin(s),me:FME[+s[6]],l:lin(s.slice(7))})}return q};
  // その車の、はじめの色
- const base=i=>{const l=Room.LOOKS[i],x=R3.XCAR[l.body.slice(5)]||{},c=x.c||R3.PAINT[l.color];return hex(c.map(v=>(v/KA)**(1/GA)))+(x.m>=.3?1:0)+'ffffff'};
+ const base=i=>{const l=Room.LOOKS[i],x=R3.XCAR[l.body.slice(5)]||{},c=x.c||R3.PAINT[l.color];return hex(c.map(v=>(v/KA)**(1/GA)))+(x.m>=.3?1:x.m<0?2:0)+(x.l?hex(x.l.map(v=>(v/KA)**(1/GA))):'ffffff')};
  const name=b=>b.slice(5);
  let ed=null;   // 選んでいるところ {i,b,k:0 車体 1 ライン,f:ツヤ,c:[[色あい,あざやかさ,明るさ],[..]]}
  const str=()=>toHex(ed.c[0])+ed.f+toHex(ed.c[1]);

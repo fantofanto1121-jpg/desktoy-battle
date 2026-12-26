@@ -763,7 +763,7 @@ function sign(){const k=LV?LV<2&&SMALL?.75:1:.5,fo=!document.fonts||document.fon
  else if(A0.c!==crs){const c=document.createElement('canvas');c.width=1024*k;c.height=112*k;const x=c.getContext('2d');x.scale(k,k);gate(x,1024,112);gl.bindTexture(gl.TEXTURE_2D,A0.t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,1024*k,Math.round(data.free*k),gl.RGBA,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);A0.c=crs;c.width=c.height=0}
  uv=A0.uv;return A0.t}
 // 看板の文字は、その場で書いて1枚の絵に足す
-function atlas(dry){const c=dry?0:document.createElement('canvas');if(c){c.width=data.size[0];c.height=data.size[1]}const x=c?c.getContext('2d'):{};if(c){x.drawImage(big(IM.atlas),0,0);used(IM.atlas)}const F="'Dela Gothic One','M PLUS Rounded 1c',sans-serif";uv={...data.uv};let y=data.free;
+function atlas(dry){const c=dry?0:document.createElement('canvas');if(c){c.width=data.size[0];c.height=data.size[1]}const x=c?c.getContext('2d'):{};if(c){x.imageSmoothingQuality='high';{const m=big(IM.atlas);x.drawImage(m,0,0,data.size[0],Math.round(m.height*data.size[0]/m.width))}used(IM.atlas)}const F="'Dela Gothic One','M PLUS Rounded 1c',sans-serif";uv={...data.uv};let y=data.free;
  const slot=(n,w,h,f,X=0)=>{if(c){x.save();x.beginPath();x.rect(X,y,w,h);x.clip();x.translate(X,y);f(x,w,h);x.restore()}uv[n]=[X+1,y+1,w-2,h-2]};x.textAlign='center';x.textBaseline='middle';
  slot('gate0',1024,112,(x,w,h)=>{x.fillStyle='#1B2142';x.fillRect(0,0,w,h);for(let i=0;i<10;i++)for(let k=0;k<4;k++){x.fillStyle=(i+k)%2?'#F6F4EE':'#14182C';x.fillRect(i*28,k*28,28,28);x.fillRect(w-280+i*28,k*28,28,28)}const m=IM.word;if(m){x.imageSmoothingQuality='high';const k=Math.min(108/m.height,456/m.width);x.drawImage(m,w/2-m.width*k/2,h/2-m.height*k/2,m.width*k,m.height*k)}else{x.fillStyle='#FFFFFF';x.font='58px '+F;x.fillText('ギアドラフト',w/2,h/2+3,440)}});
  slot('gate1',1024,112,gate,1024);y+=114;
@@ -786,8 +786,8 @@ function atlas(dry){const c=dry?0:document.createElement('canvas');if(c){c.width
 // 絵と形のデータ。load は、計算式と雲の準備まで待つ
 let dl=null;const load=()=>loading||(loading=loadData().then(async()=>{await Promise.all([compiled(),NZW]);return true}).catch(e=>{loading=null;throw e}));
 async function loadData(){if(dl)return dl;return dl=(async()=>{
- if(!window.R3DATA)await jsOf(av('assets/race3d_data.js'),'絵の読み込みに失敗');
- data=window.R3DATA;IM={};await needCar('sprinter');await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));data.bin=meshes(data);return true})().catch(e=>{dl=null;err=e.message;throw e})}
+ await Promise.all([window.R3DATA||jsOf(av('assets/race3d_data.js'),'絵の読み込みに失敗'),window.R3ATL||jsOf(av('assets/atlas'+(SMALL?'_s':'')+'.js'),'絵の読み込みに失敗')]);
+ data=window.R3DATA;data.img.atlas=window.R3ATL;IM={};await needCar('sprinter');await Promise.all(Object.entries(data.img).map(async([k,s])=>IM[k]=await img(s)));data.bin=meshes(data);return true})().catch(e=>{dl=null;err=e.message;throw e})}
 // SMALL: スマホとタブレット。メモリが少ないので、とっておく物をへらす
 const SMALL=matchMedia('(pointer:coarse)').matches,CARMAX=SMALL?10:16;let lostT=0,onLost=null;
 // 起動してすぐ呼ぶ。絵を読み込んでいる間に、計算式の準備を進めておく

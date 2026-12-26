@@ -907,7 +907,10 @@ function pipe(b){if(PIPE[b])return PIPE[b];const m=XC[b];if(!m)return[.42,.30,-1
  for(let i=0;i<vn;i++){const X=Math.abs(p[i*8]*k),Y=p[i*8+1]*k,Z=p[i*8+2]*k;if(X>.25&&X<.6&&Y>.2&&Y<.5)zb=Math.min(zb,Z);if(t[i*16+6]===3&&Y>.12&&Y<.40&&Z<z0+.16){n++;x+=X;y+=Y;z=Math.min(z,Z)}}
  return PIPE[b]=n>12&&n<4000?[x/n,y/n,z]:[.42,.31,(zb<0?zb:z0)]}
 /* 車の姿勢から、車の上の点を世界の点にする。炎と粒は、これで車とぴったりいっしょに動く。車体を描く car() と同じ式 */
-function pose(k){const o=at(k.d,k.u,k.h),yw=o[3],y=yw+k.yaw,X=o[0],Y=o[1],Z=o[2],M0=MM.slice(),aw=mat(X,Y,Z,y,k.pitch,k.roll),s=k.sus||0,p=[X+aw.u[0]*s,Y+aw.u[1]*s,Z+aw.u[2]*s],ax=mat(p[0],p[1],p[2],y,k.pitch+(k.bp||0),k.roll+(k.bl||0));MM.set(M0);
+// 車体のしずみとかたむきを、タイヤとフェンダーのすき間(約 5cm)の中におさめる。[上下, 前後, 横]
+const TGAP=.04,tanh=Math.tanh;
+function sit(k,t){let s=k.sus||0,p=k.bp||0,r=k.bl||0;const z=Math.max(Math.abs(t[0][1]),Math.abs(t[1][1])),x=t[0][0],a=z*Math.abs(p)+x*Math.abs(r);if(a>1e-6){const q=.055*tanh(a/.055)/a;p*=q;r*=q}const d=z*Math.abs(p)+x*Math.abs(r)-s;if(d>0)s+=d-TGAP*tanh(d/TGAP);return[s+(k.tire==='tire_offroad'?.035:0),p,r]}
+function pose(k){const[S_,B_,L_]=sit(k,XCAR[bodyOf(k.body)].t);const o=at(k.d,k.u,k.h),yw=o[3],y=yw+k.yaw,X=o[0],Y=o[1],Z=o[2],M0=MM.slice(),aw=mat(X,Y,Z,y,k.pitch,k.roll),s=S_,p=[X+aw.u[0]*s,Y+aw.u[1]*s,Z+aw.u[2]*s],ax=mat(p[0],p[1],p[2],y,k.pitch+B_,k.roll+L_);MM.set(M0);
  const w=(x,yy,z)=>[0,1,2].map(i=>p[i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z),sn=Math.sin(yw),cs=Math.cos(yw);
  // road: 車の上の点を、道のり d、横 u、地面からの高さ h に直す
  const road=(x,yy,z)=>{const q=w(x,yy,z),a=q[0]-X,b=q[2]-Z,d=k.d+a*sn+b*cs,u=k.u+a*cs-b*sn;return[d,u,Math.max(.02,q[1]-at(d,u,0)[1])]};return{w,road,...ax,yw,pipe:pipe(bodyOf(k.body))}}
@@ -934,9 +937,9 @@ const WH_=[1,1,1];
 const U_=new Map(),dropM=n=>{const m=M[n];if(!m)return;gl.deleteVertexArray(m.vao);for(const b of m.b)gl.deleteBuffer(b);delete M[n]};
 function bodyOf(id){const b=id.replace('body_','');if(U_.has(b)){U_.delete(b);U_.set(b,1);return b}if(M[b])return b;if(XC[b]){putMesh(b,...XC[b]);if(XC['rim_'+b])putMesh('rim_'+b,...XC['rim_'+b]);U_.set(b,1);if(U_.size>CARMAX){const o=U_.keys().next().value;U_.delete(o);dropM(o);dropM('rim_'+o)}return b}needCar(b).catch(()=>{});return'sprinter'}
 // z は大きさの倍率(一般車だけ 1 より大きい)
-function car(k,ps=0){const z_=k.z||1;const o=at(k.d,k.u,k.h),y=o[3]+k.yaw,b=bodyOf(k.body),xc=XCAR[b],q={paint:k.paint||xc.c||PAINT[k.color],me:xc.m||0,al:k.al??1,br:k.br,lo:k.lo,dk:k.dk,mu:k.mu};const X=o[0],Y=o[1],Z=o[2];const aw=mat(X,Y,Z,y,k.pitch,k.roll),dY=k.sus||0,X1=X+aw.u[0]*dY,Y1=Y+aw.u[1]*dY,Z1=Z+aw.u[2]*dY,P1=k.pitch+(k.bp||0),R1_=k.roll+(k.bl||0),ax=mat(X1,Y1,Z1,y,P1,R1_,z_);if(ps){if(M[b]?.g){q.gl=1;mesh(b,q)}return}mesh(b,q);const loc=(x,yy,z)=>[0,1,2].map(i=>[X1,Y1,Z1][i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z),locW=(x,yy,z)=>[0,1,2].map(i=>[X,Y,Z][i]+aw.r[i]*x+aw.u[i]*yy+aw.f[i]*z);
+function car(k,ps=0){const z_=k.z||1;const o=at(k.d,k.u,k.h),y=o[3]+k.yaw,b=bodyOf(k.body),xc=XCAR[b],q={paint:k.paint||xc.c||PAINT[k.color],me:xc.m||0,al:k.al??1,br:k.br,lo:k.lo,dk:k.dk,mu:k.mu};const X=o[0],Y=o[1],Z=o[2];const aw=mat(X,Y,Z,y,k.pitch,k.roll),[dY,B_,L_]=sit(k,xc.t),X1=X+aw.u[0]*dY,Y1=Y+aw.u[1]*dY,Z1=Z+aw.u[2]*dY,P1=k.pitch+B_,R1_=k.roll+L_,ax=mat(X1,Y1,Z1,y,P1,R1_,z_);if(ps){if(M[b]?.g){q.gl=1;mesh(b,q)}return}mesh(b,q);const loc=(x,yy,z)=>[0,1,2].map(i=>[X1,Y1,Z1][i]+ax.r[i]*x+ax.u[i]*yy+ax.f[i]*z),locW=(x,yy,z)=>[0,1,2].map(i=>[X,Y,Z][i]+aw.r[i]*x+aw.u[i]*yy+aw.f[i]*z);
  const w=xc.w;if(w&&k.wing){const p=loc(0,w[0],w[1]);mat(p[0],p[1],p[2],y,P1,R1_,w[2]);mesh(k.wing,q)}
- const tr=k.tire.replace('tire','rub'),off=k.tire==='tire_offroad';for(const[i,[x,z,S=1,wd=1,rq=.63]]of xc.t.entries())for(const s of[1,-1]){const c=locW(x*s*z_,(off?.40:.38)*S*z_,z*z_),st=i===0?k.steer*.42:0;mat(0,0,0,y,k.pitch,k.roll);const r=[MM[0],MM[1],MM[2]],u=[MM[4],MM[5],MM[6]],f=[MM[8],MM[9],MM[10]],cs=Math.cos(st),sn=Math.sin(st),f1=f.map((v,j)=>v*cs+r[j]*sn),r1=r.map((v,j)=>v*cs-f[j]*sn),ca=Math.cos(k.spin*s),sa=Math.sin(k.spin*s);
+ const tr=k.tire.replace('tire','rub'),off=k.tire==='tire_offroad';for(const[i,[x,z,S=1,wd=1,rq=.63]]of xc.t.entries())for(const s of[1,-1]){const c=locW(x*s*z_,(off?.40:.38)*S*z_,z*z_),st=i===0?k.steer*.32:0;mat(0,0,0,y,k.pitch,k.roll);const r=[MM[0],MM[1],MM[2]],u=[MM[4],MM[5],MM[6]],f=[MM[8],MM[9],MM[10]],cs=Math.cos(st),sn=Math.sin(st),f1=f.map((v,j)=>v*cs+r[j]*sn),r1=r.map((v,j)=>v*cs-f[j]*sn),ca=Math.cos(k.spin*s),sa=Math.sin(k.spin*s);
    // 左側は半回転させて、ホイールの表を外に向ける
    const R1=r1.map(v=>v*s),F1=f1.map(v=>v*s),u2=u.map((v,j)=>v*ca+F1[j]*sa),f2=F1.map((v,j)=>v*ca-u[j]*sa);for(let j=0;j<3;j++){MM[j]=R1[j]*S*z_;MM[4+j]=u2[j]*S*z_;MM[8+j]=f2[j]*S*z_;MM[12+j]=c[j]}if(k.lo>1)continue;mesh(tr,{...q,lo:k.lo||LV<2,k:[(1-rq)/.37,wd,1]});mesh('rim_'+b,k.d-D_>4&&LV<2?{...q,lo:1}:q)}
  return ax}

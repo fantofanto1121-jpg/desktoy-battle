@@ -508,7 +508,7 @@ const CUT=[
  for(let i=0;i<=80;i++){K.J.push(A[i])}
  return K});
 // 走りの版。コースの形や車の動きを変えたら上げる。試走の記録とランキングは、版が同じ物だけをくらべる
-const VER=c=>[7,8,16,21,25,29].includes(+c)?13:14;
+const VER=c=>[7,8,16,21,25,29].includes(+c)?13:15;
 const lapD=d=>((d%LAP)+LAP)%LAP;
 // 本道の道のりから、近道の道のりへ。入り口より前と、出口より先は、まっすぐのばす
 const cutS=(d,course)=>{const K=CUT[course|0],q=lapD(d)-K.r;return q<=0?q:q>=K.R.n?K.n+q-K.R.n:lerpT(K.S,q)};
@@ -719,7 +719,10 @@ class Race{
    const on=c.boost>0,od=c.od>0;let cap=(33+1.5*S.top)*(on?c.mul:1);
    if(c.slip>0&&!on)cap*=1.06;
    // 坂と路面。上りは重く、下りは速い
-   const slope=lim((elev(c.dist+2,CI)-elev(c.dist-2,CI)+(c.cut&&!fly?cutY(c.dist+2,CI)-cutY(c.dist-2,CI):0))/4*(c.cut?cutG(c.dist,CI):1),-.25,.25);cap*=(1-slope*(.5+.1*c.m))*GR[1];c.wet=!fly&&(c.cut?!!CUT[CI].wet&&sc>CUT[CI].wet[0]&&sc<CUT[CI].wet[1]:c.x>shore(dl,t,CI));if(c.wet&&!od)cap*=c.cut?.94:INWET[c.tr];
+   let slope=lim((elev(c.dist+2,CI)-elev(c.dist-2,CI)+(c.cut&&!fly?cutY(c.dist+2,CI)-cutY(c.dist-2,CI):0))/4*(c.cut?cutG(c.dist,CI):1),-.25,.25);
+   // 大きな坂を足したコースでは、ブースト中は上りで失速しない
+   if(on&&!c.cut&&slope>0&&VER(CI)===15)slope*=.15;
+   cap*=(1-slope*(.5+.1*c.m))*GR[1];c.wet=!fly&&(c.cut?!!CUT[CI].wet&&sc>CUT[CI].wet[0]&&sc<CUT[CI].wet[1]:c.x>shore(dl,t,CI));if(c.wet&&!od)cap*=c.cut?.94:INWET[c.tr];
    if(c.mud&&!od)cap*=.5+.035*S.stab;if(c.off&&!od)cap*=.5+.025*S.stab;
    if(sharp&&!c.cut)cap=Math.min(cap,(31+2.3*S.grip+(c.down?4:0)+(c.dr?5:0))*(on?1.14:1)*lim(.0115/Math.abs(k),.9,1.5)*(.55+.45*GR[0]));
    cap*=1+.068*AB;
@@ -1486,7 +1489,7 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
  // 本道のカメラと近道のカメラを、どれだけまぜるか。入り口の広がりにそって少しずつ入れかえ、出口でも同じように戻す
  {const Q=Logic.CUT[CN],S1=Logic.smooth,l=((myD%LAP)+LAP)%LAP,c=!!me.cut,s=c?Logic.cutS(myD,CN):0;let to;if(C0.kc===undefined)C0.kc=c;if(C0.kc!==c){C0.kc=c;C0.k0=C0.k||0;C0.kd=c?s:myD}
   if(c)to=mix2(C0.k0||0,1,S1((s-(C0.kd??0))/46))*(1-.5*S1((s-Q.sk+34)/60));else{const j=Logic.cutJ(l,CN),a=j===null||l<Q.r?0:.5*S1((l-Q.r)/50)*S1(1.6-Math.abs(V.u-j)/(Q.w+2.5)),x=C0.kd>0&&myD-C0.kd<60&&C0.k0?C0.k0*(1-S1((myD-C0.kd)/56)):0;to=Math.max(a,x)}glide(C0,'k',to,.20,dt)}
- const air=glide(C0,'ai',Math.max(0,K.h-C0.b),.11,dt),FP=Feel.step(dt).map(x=>x*Q_.sh),AX=C0.ax=ease(C0.ax||0,dt>0?cl((me.v-(C0.v0??me.v))/Math.max(dt,.008),-45,26):0,5,dt),IN=C0.in=ease(C0.in||0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1:0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1.5:2.4,dt),bk=(top?11.2:8.6)+(Rc.spd*.35+Rc.bst*.7+AX*(AX>0?.022:.030))*Q_.mv+FP[2],hy=(top?6.2:3.95)+air*.55-Rc.bst*.25*Q_.mv;
+ const air=glide(C0,'ai',Math.max(0,K.h-C0.b),.11,dt),FP=Feel.step(dt).map(x=>x*Q_.sh),AX=C0.ax=ease(C0.ax||0,dt>0?cl((me.v-(C0.v0??me.v))/Math.max(dt,.008),-45,26):0,5,dt),IN=C0.in=ease(C0.in||0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1:0,(me.cut?World.roof(myD)<50:World.inTun(myD))?1.5:2.4,dt),bk=(top?11.2:8.6)+(Rc.spd*.35+Rc.bst*.95+AX*(AX>0?.022:.030))*Q_.mv+FP[2],hy=(top?6.2:3.95)+air*.55-Rc.bst*.25*Q_.mv;
  C0.v0=me.v;C0.lg=ease(C0.lg||0,cl(me.lx,-14,14),5,dt);const gr=me.cut?'rough':Logic.surf(myD,CN),sk=Q_.sh*(me.air>0?Rc.shake*.2:me.cut?Rc.shake*.13+Rc.bst*.018+.012*sp:Rc.shake*.26+Rc.bst*.026+(me.off||me.mud?.065*sp:gr==='rough'||gr==='stone'?.030*sp:gr==='road'?0:.014*sp)+.016*Rc.spd**3),n1=Math.sin(time*.071)*Math.cos(time*.043+1),n2=Math.sin(time*.089+2)*Math.cos(time*.037);
  let p,l;if(intro<1||ft>0){const a=(intro<1?(1-intro)*2.55:ft*-2.3)*Q_.or,q=R3.at(myD,V.u).slice(),yw=q[3]+Math.PI+a,dd=intro<1?mix2(5.6,bk,intro):mix2(bk,7.4,Math.min(1,ft*2)),hh=intro<1?mix2(1.25,hy,intro):mix2(hy,1.5,Math.min(1,ft*1.6));p=[q[0]+Math.sin(yw)*dd,q[1]+hh,q[2]+Math.cos(yw)*dd];const w=intro<1?intro**3:1-Math.min(1,ft*2),a2=R3.at(myD+13,me.cut?C0.u:C0.u*.86,1.0);l=[mix2(q[0],a2[0],w),mix2(q[1]+.7,a2[1],w),mix2(q[2],a2[2],w)]}
  else{const LF=top?11:14;let ch=hy+C0.b;if(me.cut||C0.rd>.001){let rf=99;if(me.cut)for(let i=0;i<7;i++)rf=Math.min(rf,World.roof(myD-bk+i*4)-1.1+i*.4);const q=Math.max(0,ch-rf);if(q>(C0.rd||0)){C0.rd=q;C0.rd_=0}else glide(C0,'rd',q,.5,dt);ch-=C0.rd}
@@ -1498,11 +1501,11 @@ function drawRace(pos,me,dt,tv,f){const r=Rc.race,time=performance.now(),ts=time
   if(me.fz&&!me.bot){const q=R3.at(myD,V.u).slice(),H=q[3]+V.hd;let e=H-(C0.hy??H);e=Math.atan2(Math.sin(e),Math.cos(e));C0.hy=H-e*Math.exp(-7.5*dt);const a=C0.hy,s=Math.sin(a),c=Math.cos(a),o=me.cut?CX:0,uc=V.u-o-Math.sin(a-q[3])*bk,lm=(me.cut?Logic.CUT[CN].w+1.4:Logic.wall(myD,CN)+2),ov=glide(C0,'ov',uc>lm?uc-lm:uc<-lm?uc+lm:0,.16,dt);
    C0.fr=ease(C0.fr??0,1,4,dt);const P2=[q[0]-s*bk-Math.cos(q[3])*ov,R3.at(myD-bk,o)[1]+ch,q[2]-c*bk+Math.sin(q[3])*ov],L2=[q[0]+s*LF,R3.at(myD+LF,o)[1]+1.15+air*.35+C0.b,q[2]+c*LF];for(const j of[0,1,2]){p[j]=mix2(p[j],P2[j],C0.fr);l[j]=mix2(l[j],L2[j],C0.fr)}}else{C0.fr=0;C0.hy=undefined}}
  p[1]+=n1*sk+FP[1];l[1]+=n2*sk*.6+FP[1]*.45;{const dx=l[0]-p[0],dz=l[2]-p[2],q=1/Math.max(1,Math.hypot(dx,dz)),ox=n2*sk+FP[0];p[0]+=dz*q*ox;p[2]-=dx*q*ox}
- const fov=63+(Rc.spd*Rc.spd*15+Rc.bst*12+Rc.kick*5)*Q_.fv,roll=(C0.dy*.022+C0.c*.030+C0.lg*.0022)*Q_.ro+n2*sk*.05+FP[3];Rc.cv=[fov,roll,...p,...l];Rc.lens=Math.max(RAIN[CN]&&IN<.5?.16:0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
+ const fov=63+(Rc.spd*Rc.spd*15+Rc.bst*17+Rc.kick*6)*Q_.fv,roll=(C0.dy*.022+C0.c*.030+C0.lg*.0022)*Q_.ro+n2*sk*.05+FP[3];Rc.cv=[fov,roll,...p,...l];Rc.lens=Math.max(RAIN[CN]&&IN<.5?.16:0,(Rc.lens||0)-dt*.55);Rc.carts=carts.map(q=>[q.k,q.d,q.u]);
  while(Rc.skids.length&&Rc.skids[0][0][0]<myD-16)Rc.skids.shift();
  R3.size(390+2*OX,VH+ST,Rq);
  const G=GIM.list(CN,t,myD,r);
- R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.45)*.14+Rc.bst*.09+Rc.kick*.04,0,.21)*Q_.bl*(intro<1||ft?0:1),flash:0,ex:1+.62*IN+Rc.flash*.7*Q_.fl,wet:Rc.lens,car:Rc.car,center:[195,VH*.37],
+ R3.frame({t:ts,camD:myD,gim:G.o,dec:Fx.dec(cars,myD,time,G.dec),cam:{pos:p,look:l,roll,fov},laps:r.laps,tick:t,cars:[...cars,...carts],got:near,skids:Rc.skids,blur:cl((Rc.spd-.45)*.14+Rc.bst*.13+Rc.kick*.05,0,.26)*Q_.bl*(intro<1||ft?0:1),flash:0,ex:1+.62*IN+Rc.flash*.7*Q_.fl,wet:Rc.lens,car:Rc.car,center:[195,VH*.37],
   parts:(bill,quad,at,puff)=>{const F=cl(me.v,0,70);
    // 雨。車が速いほど、ななめに長く見える
    if(RAIN[CN]&&IN<.5){const n=R3.lv<1?46:120;for(let i=0;i<n;i++){const L=34,b=(i*37.31)%L,d=myD-7+(((b-myD)%L)+L)%L,cyc=Math.floor((myD-b)/L),u=V.u*.7+((i*7.77+cyc*5.3)%26)-13,h0=((i*3.13+cyc*1.7-ts*13)%8+8)%8,l=.34+F*.004,a=at(d,u,h0).slice(),e=at(d+F*.011,u,h0+l),z=.008+.0015*Math.max(0,d-myD),x=Math.cos(a[3])*z,zz=-Math.sin(a[3])*z;quad([a[0]-x,a[1],a[2]-zz,a[0]+x,a[1],a[2]+zz,e[0]-x,e[1],e[2]-zz,e[0]+x,e[1],e[2]+zz],'dot',[.78,.84,.92],.52*(1-IN))}}

@@ -81,6 +81,10 @@ function forks(){FK=null;const T=FORK[ci];if(!T)return;const m=new Map(),all=[];
   const e={d0,s,v,w,b,P,Y,k:all.length};all.push(e);P.forEach((p,i)=>{for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++){const k=(Math.floor(p[0]/16)+a)*8192+Math.floor(p[1]/16)+c;let l=m.get(k);if(!l)m.set(k,l=[]);l.push([e,i])}})}});if(all.length)FK={m,all}}
 // 近くの別れ道。[横の距離, 高さ, 道, 番号]
 function fkN(x,z){if(!FK)return null;const l=FK.m.get(Math.floor(x/16)*8192+Math.floor(z/16));if(!l)return null;let b=1e9,q=null;for(const[e,i]of l){const p=e.P[i],r=(x-p[0])**2+(z-p[1])**2;if(r<b){b=r;q=[e,i]}}if(!q)return null;const[e,i]=q,p=e.P[i],dx=x-p[0],dz=z-p[1],f=(dx*Math.sin(p[2])+dz*Math.cos(p[2]))/FKS,o=dx*Math.cos(p[2])-dz*Math.sin(p[2]),j=clamp(i+f,0,FKN-.001),k=j|0;return[Math.abs(i+f-j)>.6?Math.sqrt(b):Math.abs(o),mixn(e.Y[k],e.Y[k+1],j-k),e,j,o]}
+// 目のあらい地面を、別れ道の細かい面の下へさげる。さげないと、坂のとちゅうで草地が路面の上に出る
+const fkLow=(x,z,D)=>{if(!FK||D<13)return 0;const q=fkN(x,z);return q?2.4*(1-sm((q[0]-q[2].w-3.5)/5))*sm((q[3]-1)/3)*sm((FKN-.5-q[3])/2)*sm((D-13)/1.5):0};
+// 本道のきわでは本道の高さ、はなれるにつれて別れ道の高さ。急に変えると、つなぎ目に段ができる
+const fkY=(Y,D,d)=>mixn(elev(d),Y,sm((D-13)/8));
 const fkClr=(x,z,r)=>{const q=fkN(x,z);return !!q&&q[0]<q[2].w+2.4+r};
 const fkGap=(d,s)=>!!FK&&FK.all.some(e=>e.s===s&&d>e.g0&&d<e.g1);
 /* ---------- 地面のます目。どこがどの道に近いかも、ここで覚えておく ---------- */
@@ -122,7 +126,7 @@ function cutH(y,x,z,D){if(D<12.7)return y;const q=cutN(x,z);if(!q)return y;const
 // 目のあらい地面は、細かい面(cutStrip)の下へさげる
 // D は符号つき(右が正)。本道をはさんだ反対側には細かい面が無いので、下げると穴になる
 const cutLow=(x,z,D)=>{const K=Logic.CUT[ci];if(D*K.sd<0)return 0;D=Math.abs(D);const q=cutN(x,z);if(!q)return 0;const o=q[1]*K.sd,W=cutW(o);return 5.5*(1-sm((Math.abs(o)-W+15)/7))*sm((q[0]-15)/5)*sm((K.n-15-q[0])/5)*sm((D-13)/1.5)};
-const hgt=(x,z,D,U,d,bw)=>{D=nom(d,D);U=U<0?-D:D;let y=cutH(hgt0(x,z,D,U,d,bw),x,z,D);if(FK&&D>12.7){const q=fkN(x,z);if(q){const W=q[2].w+2;y=mixn(q[1]-.04,y,sm((q[0]-W-6)/15))}}return y},TUN=[[],[],[[283,334],[1018,1057]],[[204,255],[887,935]],[],[],[],[],[],[[1062,1134]],[],[]],hgt0=(x,z,D,U,d,bw)=>{let y=th.hill(x,z,D,U,mixn(elev(d),bw,sm((D-13)/25)),((d%LAP)+LAP)%LAP);const l=((d%LAP)+LAP)%LAP;
+const hgt=(x,z,D,U,d,bw)=>{D=nom(d,D);U=U<0?-D:D;let y=cutH(hgt0(x,z,D,U,d,bw),x,z,D);if(FK&&D>12.7){const q=fkN(x,z);if(q){const W=q[2].w+2;y=mixn(fkY(q[1],D,d)-.04,y,sm((q[0]-W-6)/15))}}return y},TUN=[[],[],[[283,334],[1018,1057]],[[204,255],[887,935]],[],[],[],[],[],[[1062,1134]],[],[]],hgt0=(x,z,D,U,d,bw)=>{let y=th.hill(x,z,D,U,mixn(elev(d),bw,sm((D-13)/25)),((d%LAP)+LAP)%LAP);const l=((d%LAP)+LAP)%LAP;
  // トンネルの所は、まわりの地面を山にして、うめこむ
  for(const[a,b]of TUN[ci])if(l>a-12&&l<b+12&&D>13&&D<60)y=Math.max(y,mixn(y,elev(d)+11+3*n2(x/14,z/14),sm((D-13.4)/6)*sm((60-D)/24)*sm((l-a+6)/12)*sm((b+6-l)/12)));
  return y};
@@ -151,14 +155,14 @@ function railGap(d){const rl=Logic.wall(d,ci)+.98,lp=((d%LAP)+LAP)%LAP;return[Lo
 // ガードレールのはし。外へ開いて丸く巻いた鉄の板と、太い柱
 function railEnds(){const rows=Math.floor((TN-2)/ROW);let a=null;for(let r=0;r<rows;r++){const d=T0+r*ROW,[g,c]=railGap(d),b=[!g&&!c[0],!g&&!c[1]];if(a&&r>1)for(const k of[0,1])if(a[k]!==b[k]){const e=d-ROW,s=k?1:-1,p=at(e,s*(Logic.wall(e,ci)+.98));list.push({d:e,x:0,y:0,z:0,a:0,k:1,n:'rend',o:{s,d0:e,q:b[k]?-1:1},r0:1,u:0,rad:0,ns:1,cx:p[0],cz:p[2]})}a=b}}
 function roads(){const R=new Buf(28,40000),L=new Buf(20,12000),n=COLS.length,rows=Math.floor((TN-2)/ROW);const P=new Float32Array(rows*n*3);
- for(let r=0;r<rows;r++){const d=T0+r*ROW;for(let c=0;c<n;c++){const u=sh(d,COLS[c]),o=at(d,u),x=o[0],z=o[2];let y=lift(d,u);if(Math.abs(COLS[c])>13.1&&dist(x,z)<Math.abs(u)-5)y-=5;if(Math.abs(COLS[c])>13)y-=cutLow(x,z,COLS[c]);const k=(r*n+c)*3;P[k]=x;P[k+1]=y;P[k+2]=z}}
+ for(let r=0;r<rows;r++){const d=T0+r*ROW;for(let c=0;c<n;c++){const u=sh(d,COLS[c]),o=at(d,u),x=o[0],z=o[2];let y=lift(d,u);if(Math.abs(COLS[c])>13.1&&dist(x,z)<Math.abs(u)-5)y-=5;if(Math.abs(COLS[c])>13)y-=cutLow(x,z,COLS[c])+fkLow(x,z,Math.abs(COLS[c]));const k=(r*n+c)*3;P[k]=x;P[k+1]=y;P[k+2]=z}}
  for(let r=0;r<rows;r++){const d=T0+r*ROW;for(let c=0;c<n;c++){const k=(r*n+c)*3,a=(Math.max(0,r-1)*n+c)*3,b=(Math.min(rows-1,r+1)*n+c)*3,e=(r*n+Math.max(0,c-1))*3,f=(r*n+Math.min(n-1,c+1))*3,ax=P[b]-P[a],ay=P[b+1]-P[a+1],az=P[b+2]-P[a+2],bx=P[f]-P[e],by=P[f+1]-P[e+1],bz=P[f+2]-P[e+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=127/Math.hypot(x,y,z),o=R.v(),w=o/4;R.f[w]=P[k];R.f[w+1]=P[k+1];R.f[w+2]=P[k+2];R.f[w+3]=sh(d,COLS[c]);R.f[w+4]=d;R.f[w+5]=c===9?8+dH(d):8+Math.abs(sh(d,COLS[c]))-Math.abs(COLS[c]);R.s[o+24]=x*l;R.s[o+25]=y*l;R.s[o+26]=z*l}
   const rl=Logic.wall(d,ci)+.98,[gap,cg]=railGap(d);
   for(const[u,h]of[[-rl,0],[-rl,.82],[rl,0],[rl,.82]]){const o=at(d,u,h),w=L.v()/4;L.f[w]=o[0];L.f[w+1]=o[1];L.f[w+2]=o[2];L.f[w+3]=h/.82;L.f[w+4]=d}
   if(r){for(let c=0;c<n-1;c++){const a=(r-1)*n+c;R.t(a,a+1,a+n);R.t(a+n,a+1,a+n+1)}const a=(r-1)*4;if(!gap)for(const k of[0,2]){if(cg[k>>1])continue;L.t(a+k,a+k+1,a+k+4);L.t(a+k+4,a+k+1,a+k+5)}if(r%40===0){R.cut();L.cut()}}}
 
  // 別れ道の路面。本道と同じ描き方で、はばだけがせまい
- const FC=[-18,-15,-12,-9.2,-8,-7.65,-7.25,-4.5,0,4.5,7.25,7.65,8,9.2,12,15,18],fn=FC.length;if(FK)for(const e of FK.all){const Q=[],w=e.w;for(let i=0;i<e.P.length;i++){const p=e.P[i],c=Math.cos(p[2]),s=Math.sin(p[2]);Q.push(FC.map((v,j)=>{const a=Math.abs(v),u=Math.sign(v)*(a<=8?a/8*w:w+a-8);let x=p[0]+c*u,z=p[1]-s*u;const[k,D,U]=rdN(x,z),d=T0+k,H=Logic.half(d,ci)+(a>8?.32:.25);let y;if(U*e.s<H){const o=at(d,e.s*H);x=o[0];z=o[2];y=o[1]+.012}else y=nom(d,D)<13?tab[k*4+3]+(a>8?.012:.03):a>9.3?hAt(x,z,d)+.05-(a>16?.9:0):mixn(e.Y[i],hAt(x,z,d)+.05,.0)+.05;return[x,y,z,u]}))}
+ const FC=[-18,-15,-12,-9.2,-8,-7.65,-7.25,-4.5,0,4.5,7.25,7.65,8,9.2,12,15,18],fn=FC.length;if(FK)for(const e of FK.all){const Q=[],w=e.w;for(let i=0;i<e.P.length;i++){const p=e.P[i],c=Math.cos(p[2]),s=Math.sin(p[2]);Q.push(FC.map((v,j)=>{const a=Math.abs(v),u=Math.sign(v)*(a<=8?a/8*w:w+a-8);let x=p[0]+c*u,z=p[1]-s*u;const[k,D,U]=rdN(x,z),d=T0+k,H=Logic.half(d,ci)+(a>8?.32:.25);let y;if(U*e.s<H){const o=at(d,e.s*H);x=o[0];z=o[2];y=o[1]+.012}else y=nom(d,D)<13?tab[k*4+3]+(a>8?.012:.03):a>9.3?hAt(x,z,d)+.05-(a>16?2.4:0):fkY(e.Y[i],nom(d,D),d)+.05;return[x,y,z,u]}))}
   const i0=R.n;for(let i=0;i<Q.length;i++)for(let j=0;j<fn;j++){const a=Q[Math.max(0,i-1)][j],b=Q[Math.min(Q.length-1,i+1)][j],c=Q[i][Math.max(0,j-1)],f=Q[i][Math.min(fn-1,j+1)],ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=f[0]-c[0],by=f[1]-c[1],bz=f[2]-c[2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,m=Math.hypot(x,y,z);if(m<.05||j===0||j===fn-1){x=0;y=m=1;z=0}const l=127/m*(y<0?-1:1),o=R.v(),q=o/4;for(let k=0;k<4;k++)R.f[q+k]=Q[i][j][k];R.f[q+4]=e.d0+e.b+i*FKS;R.f[q+5]=w;R.s[o+24]=x*l;R.s[o+25]=y*l;R.s[o+26]=z*l}
   for(let i=0;i<Q.length-1;i++)for(let j=0;j<fn-1;j++){const a=i0+i*fn+j,A=Q[i][j],B=Q[i][j+1],C=Q[i+1][j],D=Q[i+1][j+1],ar=(p,q,r)=>Math.abs((q[0]-p[0])*(r[2]-p[2])-(q[2]-p[2])*(r[0]-p[0]))>.02;if(ar(A,B,C))R.t(a,a+1,a+fn);if(ar(C,B,D))R.t(a+fn,a+1,a+fn+1)}R.cut()}
  return[R.end(),L.end()]}
@@ -180,7 +184,7 @@ function creek(W){const K=Logic.CUT[ci],sd=K.sd,st=K.st;
   else if(st==='ruin')pool(b,64,186,122*hf,-9,9,14,(s,b)=>{const k=sm((s-119.4)/2.8);return(E(b,118,-.42)*(1-k)+E(b,124,-.42)*k)*(s>118&&s<124?1:0)+(s>118&&s<124?0:E(b,s,-.42))},s=>s>117.5&&s<125?.27:.46);
   else if(st==='brick')for(const s of[-1,1])pool(b,58,K.n-58,46*hf,s*4.2,s*29,12,(s,b)=>E(b,s,-.5))})}
 function land(){const{x0,z0,nx,nz,D,U,K,Y}=g,G=new Buf(28,60000),W=new Buf(16,20000),id=new Int32Array(nx*nz).fill(-1),iw=new Int32Array(nx*nz).fill(-1),wy=th.wy,S=14;
- const vert=o=>{if(id[o]>=0)return id[o];const i=o%nx,j=o/nx|0,p=G.v(),w=p/4,l=i?o-1:o,r=i<nx-1?o+1:o,b=j?o-nx:o,t=j<nz-1?o+nx:o;id[o]=G.n-1;G.f[w]=x0+i*CELL;G.f[w+1]=Y[o]-(D[o]<24?3.5:cutLow(x0+i*CELL,z0+j*CELL,U[o]<0?-D[o]:D[o]));G.f[w+5]=8;G.f[w+2]=z0+j*CELL;G.f[w+3]=U[o]>1e8?U[o]:Math.sign(U[o])*nom(T0+K[o],D[o]);G.f[w+4]=T0+K[o];
+ const vert=o=>{if(id[o]>=0)return id[o];const i=o%nx,j=o/nx|0,p=G.v(),w=p/4,l=i?o-1:o,r=i<nx-1?o+1:o,b=j?o-nx:o,t=j<nz-1?o+nx:o;id[o]=G.n-1;G.f[w]=x0+i*CELL;G.f[w+1]=Y[o]-(D[o]<24?3.5:cutLow(x0+i*CELL,z0+j*CELL,U[o]<0?-D[o]:D[o])+fkLow(x0+i*CELL,z0+j*CELL,D[o]));G.f[w+5]=8;G.f[w+2]=z0+j*CELL;G.f[w+3]=U[o]>1e8?U[o]:Math.sign(U[o])*nom(T0+K[o],D[o]);G.f[w+4]=T0+K[o];
   const gx=U[l]<1e8&&U[r]<1e8?(Y[r]-Y[l])/((r-l)*CELL):0,gz=U[b]<1e8&&U[t]<1e8?(Y[t]-Y[b])/((t-b)/nx*CELL):0,q=127/Math.hypot(gx,1,gz);G.s[p+24]=-gx*q;G.s[p+25]=q;G.s[p+26]=-gz*q;return id[o]};
  const wv=o=>{if(iw[o]>=0)return iw[o];const w=W.v()/4;iw[o]=W.n-1;W.f[w]=x0+(o%nx)*CELL;W.f[w+1]=wy;W.f[w+2]=z0+(o/nx|0)*CELL;W.f[w+3]=wy-Y[o];return iw[o]};
  for(let J=0;J<nz-1;J+=S)for(let I=0;I<nx-1;I+=S){for(let j=J;j<Math.min(nz-1,J+S);j++)for(let i=I;i<Math.min(nx-1,I+S);i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if(U[a]>1e8||U[b]>1e8||U[c]>1e8||U[d]>1e8)continue;

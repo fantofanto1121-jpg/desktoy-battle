@@ -1114,6 +1114,8 @@ const Net={ws:null,room:null,off:0,seen:false,
 
 /* 招待リンク。/?room=番号4けた+合い言葉6文字 で開くと、読み込みと会員登録がすんだあと、その部屋に入る。
    登録やログインで画面を開きなおしても忘れないように、入るまで sessionStorage に置く。合い言葉は、終わった部屋の番号が使い回されても、ちがう部屋に入らないため */
+// 開いている画面が、サーバーより古いとき。走りの計算がずれないように、ホームで手があいたら1回だけ開きなおす
+const Stale={iv:0,go(){if(this.iv)return;let n='';try{n=sessionStorage.getItem('mr_bld')||''}catch{}if(n===BLD)return;this.iv=setInterval(()=>{if(cur!=='home'||G0.room||CR.live()||Inv.now||document.hidden||document.getElementById('load')||document.getElementById('mem')||$('#modal').classList.contains('on'))return;clearInterval(this.iv);try{sessionStorage.setItem('mr_bld',BLD)}catch{return}save();location.reload()},700)}};
 const Inv={now:null,iv:0,wait:false,
  init(){let v='';try{const q=new URLSearchParams(location.search);v=q.get('room')||'';if(q.has('room'))history.replaceState(null,'',location.pathname);if(v)sessionStorage.setItem('mr_inv',v);else v=sessionStorage.getItem('mr_inv')||''}catch{}const m=/^(\d{4})([a-z0-9]{6})$/.exec(v);if(m)this.now={code:m[1],key:m[2]};else this.end()},
  end(){this.now=null;this.wait=false;clearTimeout(this.iv);try{sessionStorage.removeItem('mr_inv')}catch{}},
@@ -1121,7 +1123,7 @@ const Inv={now:null,iv:0,wait:false,
  free(){let f=false;try{f=localStorage.getItem('mr_first')==='1'}catch{}return!document.getElementById('load')&&!document.getElementById('mem')&&!(f&&!Acct.me&&(!Acct.ready||Acct.on))},
  go(){if(!this.now)return;if(!this.free()){this.iv=setTimeout(()=>this.go(),200);return}this.join()},
  async join(n=0){clearTimeout(this.iv);const o=this.now;if(!o)return;G0.last='join';if(await Net.connect(4000)){if(this.now===o){Net.stop();if(Net.left===o.code)Net.left=null;Net.send({type:'joinRoom',code:o.code,key:o.key,cars:myBodies()})}}else if(n<4)this.iv=setTimeout(()=>this.join(n+1),1500);else this.fail('net')},
- fail(k){const W={gone:['この招待は終わっています','部屋がとじられたか、時間がたちました。新しいリンクを送ってもらってください。'],full:['ルームは満員です','席があくと入れます。人数をふやしてもらうか、少し待ってから押してください。'],busy:['いま、レース中です','終わってルームにもどると、自動で入ります。このまま待ってください。'],net:['つながりませんでした','通信を確かめて、もう一度押してください。']}[k],one=k==='gone';if(one)this.end();clearTimeout(this.iv);this.wait=!one;
+ fail(k){const W={gone:['この招待は終わっています','部屋がとじられたか、時間がたちました。新しいリンクを送ってもらってください。'],full:['ルームは満員です','席があくと入れます。人数をふやしてもらうか、少し待ってから押してください。'],busy:['いま、レース中です','終わってルームにもどると、自動で入ります。このまま待ってください。'],blk:['ブロックした相手がいます','このルームには、ブロックした相手がいるので入れません。入るときは、フレンドの画面で解除してください。'],net:['つながりませんでした','通信を確かめて、もう一度押してください。']}[k],one=k==='gone'||k==='blk';if(one)this.end();clearTimeout(this.iv);this.wait=!one;
   modal(286,240,T(195,332,W[0],19,WH,'middle',{D:1})+para(195,366,W[1],13,290,NL,21,'middle')+(one?btn('invX',44,446,302,52,'ホームへ','primary'):btn('invX',44,446,145,52,'やめる','navy')+btn('invGo',201,446,145,52,'もう一度','primary'))+closeX(286,'invX'));
   if(k==='busy')this.iv=setTimeout(()=>this.join(),4000)},
  url(){const r=G0.room;return location.origin+'/?room='+r.code+r.key+'&openExternalBrowser=1'},   // openExternalBrowser: LINE の中の画面ではなく、いつものブラウザで開く
@@ -1146,7 +1148,7 @@ async function start(mode,o={}){if(no3())return;if(Inv.now)Inv.end();G0.want=nul
 function onMsg(m){if(!Net.room){if((m.type==='roomState'?m.room.code:m.type==='cup'?m.code:0)===Net.left&&Net.left){Net.raw({type:'leave',code:Net.left});return}if(/^(deal|pass|raceStart|result)$/.test(m.type)&&!G0.room&&!CR.live())return}switch(m.type){
  // 同じ人が、別の画面でルームに入った。dup は、同じタブを複製したとき
  case'moved':if(m.dup)Net.renew();if(G0.room||CR.live()){goHome();Net.left=null;toast('別の画面でルームに入ったので、こちらは出ました')}break;
- case'welcome':if(!m.room&&!Net.room&&(CR.on||G0.room&&/^(lobby|draft)$/.test(G0.room.phase))){goHome();toast('ルームはとじられました')}break;
+ case'welcome':if(m.b&&window.BLD&&m.b!==BLD)Stale.go();if(!m.room&&!Net.room&&(CR.on||G0.room&&/^(lobby|draft)$/.test(G0.room.phase))){goHome();toast('ルームはとじられました')}break;
  case'cup':CR.msg(m);break;
  case'roomState':{const old=G0.room;if(m.sy&&old&&G0.you===m.you&&JSON.stringify(old)===JSON.stringify(m.room))break;
   // 準備完了を押したのに届いていなければ、もう一度送る
@@ -1177,10 +1179,10 @@ function lobby(){const r=G0.room,me=r.seats.find(s=>s.seat===G0.you)||{},match=r
    +(match?'':T(X,220,'あそびかた',13)+pick(198,['1レース','勝ち上がり戦'],cup?1:0,'kind')+(cup?T(X,257,'16人で走り、2位までが次へ進みます。空席はCPU',12,NL,'start',{w:800}):T(X,257,'人数',13)+pick(235,['2人','3人','4人'],r.maxPlayers-2,'max'))+T(X,294,'CPU',13)+pick(272,Logic.LEVELS.map(l=>l.n),r.lv??1,'cpu'))
    +(li?lineBtn(-109,322,145,52,'LINEで招待',18)+btn('invCopy',48,322,145,52,'リンクをコピー','navy',16):'')
    +(match?btn('leave',X,322,302,52,'やめる','navy',18):btn('ready',X,322,302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',20))
-   +(Rep.can()?`<g data-act="rep">`+R(390,70,76,34,0,WH,'opacity="0"')+T(462,95,'通報する',11,NL,'end',{w:800})+'</g>':'')+G(165,0,1,closeX(60,'leave')),true,660);return}
+   +(Rep.can()?`<g data-act="rep">`+R(366,70,100,34,0,WH,'opacity="0"')+T(462,95,'通報・ブロック',11,NL,'end',{w:800})+'</g>':'')+G(165,0,1,closeX(60,'leave')),true,660);return}
  modal(match?206:190,match?326:446,(match?'':'<g transform="translate(0 -16)">')+T(44,244,G0.last==='gp'?'グランプリ '+GPN[gpState().g.race]:G0.last==='cup'?CUPS[tn().cur.k].n+' '+CUPR[tn().cur.log.length]:G0.last==='rank'?'ランクマッチ':match?'ランダムマッチ':'ルーム '+r.code,20,WH,'start',{D:1})+T(44,266,match?lobbyT():Inv.can()?'リンクか番号で入れます':Net.room?'サーバーにつながっていません。CPUと走れます':'番号をフレンドに伝えてください',11,NL,'start',{w:800,e:match?sq(lobbyT(),11,Rep.can()?196:250):''})+(match?'':G0.you===1?sbtn('course',182,212,122,36,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,'teal',12):T(312,243,r.pickC<0?'コース おまかせ':Logic.COURSES[r.pickC].name,12,TE,'end'))+(match?'':'</g>')
   +(match?'':T(44,281,'あそびかた',13)+seg(346,260,['1レース','勝ち上がり戦'],cup?1:0,G0.you===1?'kind':'none')+(cup?T(44,317,'16人で走り、2位までが次へ進みます。空席はCPU',11.5,NL,'start',{w:800}):T(44,317,'人数',13)+seg(346,296,['2人','3人','4人'],r.maxPlayers-2,G0.you===1?'max':'none'))+T(44,539,'CPU',13)+seg(346,518,Logic.LEVELS.map(l=>l.n),r.lv??1,G0.you===1?'cpu':'none'))+b
-  +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(236,match?268:236,76,34,0,WH,'opacity="0"')+T(306,match?266:250,'通報する',11,NL,'end',{w:800})+'</g>':'')+closeX(match?206:190,'leave'))}
+  +(match?'':(li?lineBtn(44,562,145,52,'LINEで招待',18):'')+btn('ready',li?201:44,562,li?145:302,52,me.ready?'準備を取り消す':'準備完了',me.ready?'navy':'primary',li&&me.ready?15:20))+(Rep.can()?`<g data-act="rep">`+R(212,match?268:236,100,34,0,WH,'opacity="0"')+T(306,match?266:250,'通報・ブロック',11,NL,'end',{w:800})+'</g>':'')+closeX(match?206:190,'leave'))}
 // コースを写真から選ぶ。選ぶ間は、部屋の更新でこの画面を消さない
 // 12コースずつのページ。f は 'room' がルーム、'rank' がランキング
 const cmArr=(d,x,y,on)=>`<g class="btn${on?'':' off'}" data-act="${on?'cmP:'+d:'none'}"><g class="face"${on?'':' opacity=".3"'}>`+R(x,y,56,36,18,'#33373C',st(WH,1,.2))+L(`M${x+28-5*d} ${y+9}L${x+28+5*d} ${y+18}L${x+28-5*d} ${y+27}`,WH,4)+'</g></g>';
@@ -1553,7 +1555,7 @@ function resultModal(){if(Rep.on)return;const done=Rc.result,o=done?done.map(d=>
   +Rc.notes.filter(t=>!(Rc.rp&&/^ランク [-+]?\d/.test(t))).map((t,i)=>L(`M-108 ${312.5+20*i}l3.4 3.6 6.2 -7`,PL,2)+T(-93,317+20*i,t,12.5,'#E4E7EA','start',{e:sq(t,12.5,283)})).join(''))
   +G(7,0,1,T(204,118,rs,50,Rc.myRank===1?'#FFC629':WH,'start',{D:1,s:DK,sw:5})+(gap?T(204+rw+14,116,gap,14,Rc.myRank===1?PL:NL,'start',{w:800}):'')+((l=>l.length?T(204+rw+14,96,'1周ベスト '+ftime(Math.min(...l)),12,'#D3D6DA','start',{w:800}):'')((Rc.laps||[]).filter(t=>t!=null)))+G(160,144-y0,1,rv)
   +at('通貨/コイン',204,203,.42)+T(235,220,'+'+Rc.rw.coin,17,YE)+T(506,220,'EXP +'+Rc.rw.exp,14,WH,'end')+T(204,251,'Lv.'+P.level,14,YE,'start',{D:1})+gbar(252,240,254,Math.min(1,P.exp/nd),10)+T(506,268,`つぎのレベルまで ${fmt(Math.max(0,nd-P.exp))}`,11,NL,'end',{w:800})+(Rc.rp?rankLine(204,279,...Rc.rp):'')
-  +(CR.on?btn('crBack',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',412,74,94,32,'通報する','navy',12):'')),true,674);return}
+  +(CR.on?btn('crBack',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',204,316,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',204,316,302,52,'グランプリの成績へ','primary'):btn('toHome',204,316,145,52,'ホームへ','navy')+btn('again',361,316,145,52,'もう一度','primary'))+(Rep.can()?sbtn('rep',400,74,106,32,'通報・ブロック','navy',12):'')),true,674);return}
  modal(206,y-206+148,T(195,288,Rc.myRank+'位',54,'#FFC629','middle',{D:1,s:DK,sw:5})+b+rv
  +at('通貨/コイン',92,y-2,.5)+T(128,y+20,'+'+Rc.rw.coin,16)+T(212,y+20,'EXP',13,'#FFFFFF')+T(246,y+20,'+'+Rc.rw.exp,16)+(Rc.notes.length?T(195,y+46,Rc.notes.join(' ・ '),11.5,YE,'middle',{e:sq(Rc.notes.join(' ・ '),11.5,316)}):'')
  +(CR.on?btn('crBack',44,y+62,302,52,'勝ち上がり表へ','primary'):G0.last==='cup'?btn('cupNext',44,y+62,302,52,'勝ち上がり表へ','primary'):G0.last==='gp'?btn('gpNext',44,y+62,302,52,'グランプリの成績へ','primary'):btn('toHome',44,y+62,145,52,'ホームへ','navy')+btn('again',201,y+62,145,52,'もう一度','primary')))}
@@ -1568,7 +1570,7 @@ function act(a){const[k,v]=a.split(/:(.*)/);switch(k){
  case'quit':modal(320,190,T(195,366,'ドラフトをやめますか?',18,WH,'middle',{D:1})+T(195,392,'この対戦には戻れません',12,NL,'middle',{w:800})+btn('close',44,424,145,52,'つづける','primary')+btn('toHome',201,424,145,52,'やめる','navy'));break;
  case'card':selectCard(v);break;case'decide':decide();break;case'keep':keep();break;
  case'toHome':{const c0=Rc&&Rc.shown?Rc.c0:null;goHome();if(c0!=null){$('#hCoin text').textContent=fmtS(c0);setTimeout(()=>coinUp(c0),260)}break}
- case'again':if(!G0.room||G0.room.mode!=='private'){const pr=G0.last;goHome();setTimeout(()=>start(pr==='create'||pr==='rank'?pr:'match'),300)}else if(G0.room.phase==='race'){Rc.again=1;toast('みんながゴールしたら、ルームにもどります')}else again();break;
+ case'again':if(Rep.bl&&G0.room&&G0.room.code===Rep.bl){goHome();toast('ブロックした相手がいるので、ルームを出ました');break}if(!G0.room||G0.room.mode!=='private'){const pr=G0.last;goHome();setTimeout(()=>start(pr==='create'||pr==='rank'?pr:'match'),300)}else if(G0.room.phase==='race'){Rc.again=1;toast('みんながゴールしたら、ルームにもどります')}else again();break;
  case'tg':{S[v]=!S[v];save();const g=$(`[data-act="tg:${v}"]`);$('.tgOn',g).style.opacity=S[v]?1:0;$('.knob',g).style.transform=`translateX(${S[v]?30:0}px)`;break}
  case'seg':{const[key,i]=v.split(':'),row=ROWS.flatMap(r=>r[2]).find(r=>r[4]===key);S[key]=row[6][i];save();if(key==='gfx'){Rq=1;GD=0;tune.off=0;tune.was=0;R3.level(gfxLv());sizeCv()}const g=$(`[data-act="seg:${key}:${i}"]`),sg=g.parentNode,hi=$('.segHi',sg),rc=$('rect',g);hi.style.transform=`translateX(${rc.getAttribute('x')-hi.getAttribute('x')}px)`;hi.setAttribute('width',rc.getAttribute('width'));$$('text',sg).forEach(t=>t.setAttribute('fill',t.parentNode===g?WH:NL));break}}}
 let press=null,drag=null;
@@ -1640,13 +1642,15 @@ for(const ms of[100,400,1000,2500,5000])setTimeout(fitApp,ms);setInterval(fitApp
 <script src="assets/dev.js"></script>
 <script src="assets/admin.js"></script>
 <script>
-R3.warm($('#gl'));
+R3.warm($('#gl'),HC);
 drawHome();show('home');
 // ホームの車も立体なので、読み込みが終わるのを待つ(長くても8秒。間に合わなければ写真を見せておく)
 {let k=0;const go=()=>{if(!k++)Load.ready()};Promise.all([R3.load(),R3.needCar(Room.LOOKS[P.car].body).catch(()=>{}),R3.ready(HC).catch(()=>{HC=0;return R3.needCourse(0)})]).then(()=>{Room.open();no3();setTimeout(Paint.pics,2500)}).catch(()=>{}).finally(go);setTimeout(go,8000)}
 if(document.fonts){document.fonts.load("20px 'Barlow Condensed'",'0123456789GO!PERFCTINAL ').catch(()=>{});document.fonts.load("900 11px 'Noto Sans JP'",'あなたミナケンソラ').catch(()=>{})}
 // 残りの車は、ホームの立体が出てから、手のあいたときに1台ずつ読んでおく。持っている車が先
 {const t0=Date.now(),idle=()=>new Promise(y=>window.requestIdleCallback?requestIdleCallback(y,{timeout:1500}):setTimeout(y,120)),w=setInterval(async()=>{if(!(R3.ok&&R3.course>=0)&&Date.now()-t0<15e3)return;clearInterval(w);/* スマホとタブレットでは、持っている車だけ。ほかは、見る画面とレースの前に読む */for(const k of[...myBodies(),...TOUCH?[]:Object.keys(R3.XCAR).filter(k=>!Logic.BY['body_'+k]?.hid)]){while(cur==='race')await new Promise(y=>setTimeout(y,1000));await idle();await R3.needCar(k).catch(()=>{})}},1200)}
+// 2回目からは、サーバーが起きるのを待たずに開けるようにする(sw.js)
+if('serviceWorker'in navigator&&location.protocol==='https:'||/^localhost$/.test(location.hostname)&&window.ASV&&'serviceWorker'in navigator)addEventListener('load',()=>setTimeout(()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),3000));
 R3.onLost=Crash.lost;
 // 対戦中に再読み込みしたときは、同じ席に戻る
 Net.connect();

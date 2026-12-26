@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101214"><meta name="referrer" content="no-referrer">
+<title>アカウントとデータの削除 | ギアドラフト</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/assets/icon/icon-64.png?v=6">
+<style>
+*{box-sizing:border-box;margin:0}body{background:#101214;color:#fff;font:500 16px/1.8 'Noto Sans JP','Hiragino Sans','Yu Gothic UI',sans-serif;padding:max(24px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 56px max(18px,env(safe-area-inset-left))}
+main{max-width:640px;margin:0 auto}img{height:52px;width:auto;display:block;margin:0 0 20px}h1{font-size:25px;line-height:1.4;margin-bottom:8px}h2{font-size:18px;margin-bottom:6px}p,li{color:#C4C8CD;font-size:15px}ul{padding-left:1.3em;margin:6px 0 0}
+section{background:#1C1F23;border:1px solid #33383E;padding:20px;margin-top:20px}label{display:block;font-size:14px;margin:14px 0 4px}
+input{width:100%;height:50px;background:#0B0D0F;border:1px solid #4A5057;color:#fff;font:inherit;font-size:17px;padding:0 14px}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #FFC629;outline-offset:2px}
+button{font:inherit;font-weight:700;min-height:50px;width:100%;margin-top:16px;border:0;cursor:pointer;background:#C9322B;color:#fff;padding:0 16px}button.sub{background:none;color:#FFC629;text-decoration:underline;min-height:44px;margin-top:6px;font-size:14px}button:disabled{opacity:.5;cursor:default}
+.er{min-height:26px;margin-top:10px;font-size:15px;color:#FF8C80}.er.ok{color:#8FDBAA}a{color:#FFC629}.en{margin-top:28px;font-size:14px;color:#A9ADB3}
+</style></head><body><main>
+<img src="/assets/icon/logo.webp" alt="ギアドラフト GEAR DRAFT">
+<h1>アカウントとデータの削除</h1>
+<p>レースゲーム「ギアドラフト」(GEAR DRAFT)の登録と記録を、ゲームを開かずに消せるページです。押すとすぐに消え、元には戻せません。</p>
+
+<section><h2>会員登録をした方</h2><p>登録したメールアドレスとパスワードを入れてください。</p>
+<form id="f" novalidate><label for="e">メールアドレス</label><input id="e" type="email" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="p">パスワード</label><input id="p" type="password" autocomplete="current-password">
+<div class="er" id="r" role="alert"></div><button id="b">登録と記録を消す</button><button type="button" class="sub" id="z">パスワードを忘れたとき(決めなおすメールを送る)</button></form></section>
+
+<section><h2>ゲストで遊んでいた方</h2><p>遊んでいた端末の、同じブラウザでこのページを開いて押してください。この端末の記録と、「みんな」のランキングに載った記録を消します。</p>
+<div class="er" id="gr" role="alert"></div><button id="g">この端末の記録を消す</button></section>
+
+<section><h2>消えるもの</h2><ul><li>会員の登録(メールアドレスとパスワード)</li><li>サーバーにある記録(名前、フレンドID、アイコンの画像、レベル、持ちもの、設定、フレンドとブロックの一覧)</li><li>「みんな」のランキングに載った記録</li><li>同じ登録で「みんなのねこの庭」を遊んでいた場合は、その記録</li></ul>
+<h2 style="margin-top:18px">残るもの</h2><ul><li>通報の記録(通報した人とされた人の名前とフレンドID、理由、送られた画像)。いやがらせへの対応のために残します。</li><li>会員の削除では、遊んでいた端末の中の記録は残ります。上の「この端末の記録を消す」で消せます。</li></ul></section>
+<p style="margin-top:20px"><a href="/privacy">プライバシー</a>　<a href="/terms">利用規約</a>　<a href="/">ゲームを開く</a></p>
+<div class="en" lang="en"><b>Delete your GEAR DRAFT account and data.</b> Registered players: enter your e-mail and password in the first form and press the red button. Guests: open this page in the same browser you played in and press the second red button. Your account, saved progress and ranking records are deleted immediately. Records of abuse reports are kept.</div>
+</main><script>
+const $=i=>document.getElementById(i),J=async(u,b)=>{const r=await fetch(u,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:undefined),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error&&j.error.message||j.why||'down');return j};
+let c=null;const conf=async()=>{if(!c||!c.on)c=await J('/api/account');if(!c.on)throw Error('off');return c},id=async(p,b)=>{const k=await conf();return J((k.base?k.base+'/identity':'https://identitytoolkit.googleapis.com')+'/v1/accounts:'+p+'?key='+encodeURIComponent(k.key),b)};
+const say=(e,t,ok)=>{e.textContent=t;e.classList.toggle('ok',!!ok)},why=e=>/INVALID_LOGIN|INVALID_PASSWORD|NOT_FOUND|INVALID_EMAIL/.test(e.message)?'メールアドレスかパスワードがちがいます':/TOO_MANY/.test(e.message)?'何度も試したため、しばらく使えません。時間をおいてください':/^off$/.test(e.message)?'ただいま会員の機能を止めています。時間をおいて試してください':'うまくつながりませんでした。もう一度お試しください';
+const mail=()=>{const v=$('e').value.trim();if(/^\S+@\S+\.\S+$/.test(v))return v;say($('r'),'メールアドレスを入れてください');$('e').focus()};
+// 押しまちがいを防ぐため、2回押すと消える
+const twice=(b,t)=>{if(b.dataset.on)return true;b.dataset.on=1;const o=b.textContent;b.textContent=t;b.undo=()=>{clearTimeout(b.to);delete b.dataset.on;b.textContent=o};b.to=setTimeout(b.undo,6000);return false};
+$('f').onsubmit=async e=>{e.preventDefault();const m=mail(),r=$('r'),b=$('b');if(!m||b.disabled)return;if(!$('p').value){say(r,'パスワードを入れてください');$('p').focus();return}if(!twice(b,'もう一度押すと、消えます'))return;b.disabled=true;say(r,'消しています',1);
+ try{const u=await id('signInWithPassword',{email:m,password:$('p').value,returnSecureToken:true});await J('/api/leave',{token:u.idToken});await id('delete',{idToken:u.idToken});try{localStorage.removeItem('acct_k');localStorage.removeItem('acct_k2')}catch{}$('p').value='';say(r,'登録と、サーバーの記録を消しました。',1)}catch(x){say(r,why(x))}b.disabled=false;b.undo()};
+$('z').onclick=async()=>{const m=mail(),r=$('r');if(!m)return;try{await id('sendOobCode',{requestType:'PASSWORD_RESET',email:m}).catch(e=>{if(!/NOT_FOUND/.test(e.message))throw e});say(r,'メールを送りました。新しいパスワードを決めてから、ここで消してください。',1)}catch(x){say(r,why(x))}};
+$('g').onclick=async()=>{const r=$('gr'),b=$('g');let raw=null;try{raw=['mr_player_k','mr_player_k2','mr_player'].map(k=>localStorage.getItem(k)).find(Boolean)}catch{}if(!raw){say(r,'このブラウザには、記録がありません。');return}if(!twice(b,'もう一度押すと、消えます'))return;b.disabled=true;
+ try{const s=typeof Keep!=='undefined'?Keep.read('mr_player'):null;if(s&&s.uid)await J('/api/forget',{uid:s.uid});for(const k of Object.keys(localStorage))if(/^(mr_|acct)/.test(k))localStorage.removeItem(k);sessionStorage.clear();say(r,'この端末の記録と、ランキングの記録を消しました。',1)}catch(x){say(r,why(x))}b.disabled=false;b.undo()};
+</script><script src="/common/save.js"></script></body></html>

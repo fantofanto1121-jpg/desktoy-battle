@@ -54,6 +54,12 @@ module.exports=({game,guard})=>{
  async function boards(v){const r=await api(`${root()}/ranking?pageSize=100`);if(!r.ok)throw err(503,'down');const o={};for(const x of(await r.json()).documents||[]){const m=/\/ranking\/([a-z]+)_(\d+)$/.exec(x.name);if(!m||m[1]!==game)continue;const w=+x.fields.v.integerValue,n=typeof v==='function'?v(+m[2]):v;if(w===n){o[+m[2]]=JSON.parse(x.fields.d.stringValue);delete oldB[+m[2]]}else if(w<n)oldB[+m[2]]={v:w,fields:x.fields}}return o}
  async function board(i,name,v,l){const q=oldB[i];try{const r=await commit([...(q?[{update:{name:`${root()}/rankingold/${game}_${i}_v${q.v}`,fields:q.fields}}]:[]),{update:{name:`${root()}/ranking/${game}_${i}`,fields:{'コース':str(name),'一覧':str(l.slice(0,50).map((e,k)=>`${k+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、')),v:{integerValue:String(v)},t:{integerValue:String(Date.now())},d:str(JSON.stringify(l))}}}]);if(r.ok&&q)delete oldB[i];return r.ok}catch{return false}}
 
+ // 前の版の一覧(rankingold)からも、やめた人の記録を消す
+ async function forget(uid){if(!on)return;let pg='';do{const r=await api(`${root()}/rankingold?pageSize=5${pg&&'&pageToken='+encodeURIComponent(pg)}`);if(!r.ok)throw err(503,'down');const j=await r.json();pg=j.nextPageToken||'';
+   for(const x of j.documents||[]){if(!x.name.split('/rankingold/')[1].startsWith(game+'_')||!x.fields.d.stringValue.includes(uid))continue;const l=JSON.parse(x.fields.d.stringValue),k=l.filter(e=>e.uid!==uid);if(k.length===l.length)continue;
+    const w=await commit([{update:{name:x.name,fields:{...x.fields,d:str(JSON.stringify(k)),'一覧':str(k.slice(0,50).map((e,i)=>`${i+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、'))}},currentDocument:{updateTime:x.updateTime}}]);if(!w.ok)throw err(503,'down')}}while(pg)
+  for(const i in oldB){const f=oldB[i].fields,l=JSON.parse(f.d.stringValue),k=l.filter(e=>e.uid!==uid);if(k.length!==l.length)oldB[i].fields={...f,d:str(JSON.stringify(k)),'一覧':str(k.slice(0,50).map((e,n)=>`${n+1}位 ${e.name} ${e.t.toFixed(2)}秒`).join('、'))}}}
+
  // 看板の画像。signs/ゲーム_番号。なければ元の絵
  async function signs(n){return Promise.all(Array.from({length:n},async(_,i)=>{const r=await api(`${root()}/signs/${game}_${i}`);if(r.status===404)return null;if(!r.ok)throw err(503,'down');return Buffer.from((await r.json()).fields.img.bytesValue,'base64')}))}
  async function sign(i,b,u){const name=`${root()}/signs/${game}_${i}`,r=await commit([b?{update:{name,fields:{img:{bytesValue:b.toString('base64')},'変えた会員':str(u),'日時':{timestampValue:new Date().toISOString()}}}}:{delete:name}]);if(!r.ok)throw err(503,'down')}
@@ -80,4 +86,4 @@ module.exports=({game,guard})=>{
   if(!on){out(503,{why:'off'});return true}let o=null;try{o=q.headers.origin&&new URL(q.headers.origin).host}catch{o='?'}if(o&&o!==q.headers.host){out(403,{why:'origin'});return true}
   const ip=String(q.headers['x-forwarded-for']||q.socket.remoteAddress).split(',')[0],n=(hits.get(ip)||0)+1;hits.set(ip,n);if(n>120){out(429,{why:'wait'});return true}
   const a=[];let len=0;q.on('data',c=>{len+=c.length;if(len>600000){out(413,{why:'big'});q.destroy()}else a.push(c)});q.on('error',()=>{});q.on('end',async()=>{try{let m;try{m=JSON.parse(Buffer.concat(a).toString('utf8'))}catch{throw err(400,'bad')}out(200,await act(p,m))}catch(e){if(!e.code||typeof e.code!=='number'){console.error(e);out(500,{why:'down'})}else out(e.code,{why:e.why})}});return true};
- return Object.assign(handle,{report,boards,board,signs,sign,admin,posts,on})};
+ return Object.assign(handle,{report,boards,board,forget,signs,sign,admin,posts,on})};

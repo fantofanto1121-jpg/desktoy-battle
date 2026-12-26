@@ -4,7 +4,7 @@
    走っている間は何も作り足さないので、景色があとから出てくることがない */
 const World=(()=>{
 const LAP=Logic.LAP,W2=Math.PI*2,sm=Logic.smooth,mixn=(a,b,t)=>a+(b-a)*t,clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const T0=-400,TN=400+LAP*3+900,CELL=10,FAR=400;
+const T0=-400,TN=400+LAP*3+700,/* ゴールの先の余り。900 にすると、2番でスタートの道と交わる */CELL=10,FAR=400;
 const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)/255),HX={},H=s=>HX[s]||(HX[s]=hex(s));
 /* ---------- コースごとの景色 ----------
    el:道の高低 wy:水面の高さ hill:地面の形 low/tree:沿道の草木 dn:[低い物,手前,中,奥]の多さ far:遠くの林の多さ */

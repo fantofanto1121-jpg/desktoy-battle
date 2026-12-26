@@ -945,7 +945,7 @@ ASSETS['ロゴ/タイトルロゴ'][2]=ASSETS['ロゴ/タイトルロゴ'][2].re
 const img=(n,x,y,w,h,e='')=>`<image href="${av(`assets/pic/${n}.webp`)}" x="${x}" y="${y}" width="${w}" height="${h}" ${e}/>`;
 // メニューの車とパーツは、レースと同じ立体から書き出した絵を使う
 ['オレンジ_ウェッジ','ティール_スプリンター','イエロー_ボックス','ブルー_アロー','レッド_コメット'].forEach((n,i)=>ASSETS['マシン_横から/'+n]=[320,160,img('car'+i,0,0,320,160)]);
-{const a={'エンジン/ハイパーモーター':'eng_hyper','エンジン/ターボ':'eng_turbo','エンジン/V8':'eng_v8','タイヤ/ノーマル':'tire_normal','タイヤ/オフロード':'tire_offroad','タイヤ/スリック':'tire_slick','ウイング/ローウイング':'wing_low','ウイング/ハイウイング':'wing_high','ウイング/ダブルウイング':'wing_double'};for(const k in a)ASSETS['パーツ '+k]=[160,150,img(a[k],0,0,160,150)];['ウェッジ','スプリンター','ボックス'].forEach((n,i)=>ASSETS['パーツ ボディ/'+n]=[160,150,img('car'+i,-8,35,176,88)])}
+{const a={'エンジン/ハイパーモーター':'eng_hyper','エンジン/ターボ':'eng_turbo','エンジン/V8':'eng_v8','タイヤ/ノーマル':'tire_normal','タイヤ/オフロード':'tire_offroad','タイヤ/スリック':'tire_slick','ウイング/ローウイング':'wing_low','ウイング/ハイウイング':'wing_high','ウイング/ダブルウイング':'wing_double'};for(const k in a)ASSETS['パーツ '+k]=[160,150,img(a[k],0,0,160,150)];}
 const ICON={'目':'<path d="M6 32 Q32 4 58 32 Q32 60 6 32 Z" fill="none" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/><circle cx="32" cy="32" r="9" fill="#FFFFFF"/>','閉じる':`<path d="M16 16 L48 48 M48 16 L16 48" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`};
 const icon=(n,x,y,s,c1=WH,c2=OR)=>{const b=ICON[n]||(ICON[n]=ASSETS['UIアイコン/'+n][2].replace(/^<rect[^>]*\/>/,''));return G(x,y,s,b.replace(/#FF7A1A/g,'@').replace(/#FFFFFF/g,c1).replace(/@/g,c2))};
 const AV=i=>'プレイヤーアバター/レーサー'+(i+1);
@@ -1195,7 +1195,8 @@ function joinModal(){let code='';const draw=a=>modal(196,412,T(195,236,'ルー�
   +`<g class="round" data-act="joinGo">`+R(244,496,86,48,14,code.length===4?'url(#k-primary)':'url(#k-ghost)',st(WH,1,.15))+T(287,526,'入る',15,WH,'middle')+'</g>'+T(195,578,'フレンドから聞いた4桁の番号',11,NL,'middle',{w:800})+closeX(196),a);
  draw(true);joinModal.key=k=>{if(k==='消す')code=code.slice(0,-1);else if(code.length<4)code+=k;draw(false)};joinModal.go=()=>{if(code.length===4)start('join',{code})}}
 
-for(const[i,n]of[[3,'アロー'],[4,'コメット']])ASSETS['パーツ ボディ/'+n]=[160,150,img('car'+i,-8,35,176,88)];
+// 最初からある5台。名前を変えても絵が見つかるように、名前は PARTS から取る
+Logic.PARTS.slice(0,5).forEach((p,i)=>ASSETS['パーツ ボディ/'+p.name]=[160,150,img('car'+i,-8,35,176,88)]);
 for(const[k,n]of Logic.REAL){ASSETS['マシン_横から/'+k]=[320,160,img('c_'+k,0,0,320,160)];ASSETS['パーツ ボディ/'+n]=[160,150,img('c_'+k,-8,35,176,88)]}
 
 /* ---------- ドラフト ---------- */

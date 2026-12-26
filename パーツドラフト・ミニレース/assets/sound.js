@@ -10,7 +10,10 @@ const SR=32000,TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,buf={},A=(s)=>new Float32
 const RS={},SK={};for(const f in SX)for(const k in SX[f])SK[k]=f;
 const rec=f=>{if(!SX[f]||RS[f]||!X||typeof fetch!=='function')return;const st=RS[f]={t:Date.now(),d:0},u='assets/snd/'+f+'.mp3';
  fetch(typeof av==='function'?av(u):u).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((y,n)=>{const p=X.decodeAudioData(b,y,n);if(p&&p.catch)p.catch(n)})).then(B=>{const D=B.getChannelData(0),q=B.sampleRate;let m=0,at=0;for(let i=0,e=Math.min(D.length,q*.12|0);i<e;i++){const v=Math.abs(D[i]);if(v>m){m=v;at=i}}const o=m>.15?at/q-.02:0;
-  for(const k in SX[f]){const[s,l]=SX[f][k],i0=Math.max(0,Math.round((s+o)*q)),n=Math.min(D.length-i0,Math.round(l*q)),c=X.createBuffer(1,n,q);c.copyToChannel(D.subarray(i0,i0+n),0);(k.includes(':')?eng:buf)[k]=c}st.d=1}).catch(()=>{st.d=2;setTimeout(()=>{if(RS[f]===st)delete RS[f]},20000)})};
+  for(const k in SX[f]){const[s,l]=SX[f][k],i0=Math.max(0,Math.round((s+o)*q)),n=Math.min(D.length-i0,Math.round(l*q)),c=X.createBuffer(1,n,q);c.copyToChannel(k.includes(':')?crisp(D.slice(i0,i0+n),q):D.subarray(i0,i0+n),0);(k.includes(':')?eng:buf)[k]=c}st.d=1}).catch(()=>{st.d=2;setTimeout(()=>{if(RS[f]===st)delete RS[f]},20000)})};
+// エンジンの録音は、2.5kHz より上がほとんど無く、こもって聞こえる。爆発の波の形から、金属のびりつき(倍音)と排気のざらつきを作って足す。くり返しのつなぎ目が残らないように、2周まわす
+const crisp=(a,sr)=>{const n=a.length,o=new Float32Array(n),K=f=>1-Math.exp(-TAU*f/sr),h1=K(420),h2=K(2300),h3=K(2300),l1=K(9500),ev_=K(900);let e=0;for(const v of a)e+=v*v;e=Math.sqrt(e/n)||1;const g=1.5/e;let a1=0,b1=0,b2=0,c1=0,c2=0,z1=0,z2=0,en=0,s=7;const nz=new Float32Array(n);for(let i=0;i<n;i++){s=s*16807%2147483647;nz[i]=s/1073741823.5-1}
+ for(let r=0;r<2;r++)for(let i=0;i<n;i++){const x=a[i]*g;a1+=(x-a1)*h1;const y=x-a1,t=Math.tanh(y*2.6+.5)-.46+.35*Math.abs(y)/(1+Math.abs(y));b1+=(t-b1)*h2;let u=t-b1;b2+=(u-b2)*h2;u-=b2;en+=(Math.max(0,x)-en)*ev_;const w=nz[i]*en*en*.30;c1+=(w-c1)*h3;let q=w-c1;c2+=(q-c2)*h3;q-=c2;z1+=(u+q-z1)*l1;z2+=(z1-z2)*l1;if(r)o[i]=a[i]+z2*e*1.35}return o};
 // 使える状態か。待ちすぎたら、計算した音で始める
 const rdy=f=>!f||!SX[f]||RS[f]&&(RS[f].d>0||Date.now()-RS[f].t>5000);
 let X=null,out,sfx,mus,rev,revG,en=null,fy=null,cur=null,song=null,last=0;
@@ -165,7 +168,7 @@ async function render(k){const S=SONG[k],st=60/S.bpm/4,L=S.bars*16*st,TL=2,O=win
  const kick=t=>{const s=o.createOscillator(),v=o.createGain();s.frequency.setValueAtTime(155,t);s.frequency.exponentialRampToValueAtTime(46,t+.09);v.gain.setValueAtTime(.95,t);v.gain.exponentialRampToValueAtTime(.001,t+.30);s.connect(v).connect(drum);s.start(t);s.stop(t+.32);ns(t,.018,.35,'highpass',2500,drum);pump.gain.setValueAtTime(S.soft?.8:.55,t);pump.gain.linearRampToValueAtTime(1,t+st*2.6)};
  const snare=t=>{ns(t,.17,.55,'bandpass',2100,drum);ns(t,.11,.30,'highpass',4200,drum);osc('triangle',196,t,.10,.42,drum,.001)};
  // ギターの音: のこぎり波をひずませ、箱の鳴りを通す
- const cab=F('lowpass',3300,.8,pump),mid=o.createBiquadFilter();mid.type='peaking';mid.frequency.value=900;mid.gain.value=5;mid.connect(cab);const ws=o.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh((i/512-1)*7);ws.curve=cv;const wg=G(.20,mid);ws.connect(wg);const gt=G(.5,ws);
+ const cab=F('lowpass',4300,.8,pump),mid=o.createBiquadFilter();mid.type='peaking';mid.frequency.value=900;mid.gain.value=5;mid.connect(cab);const ws=o.createWaveShaper(),cv=new Float32Array(1024);for(let i=0;i<1024;i++)cv[i]=Math.tanh((i/512-1)*7);ws.curve=cv;const wg=G(.20,mid);ws.connect(wg);const gt=G(.5,ws);
  const bs=F('lowpass',S.soft?420:900,2,pump),ldF=F('lowpass',S.soft?2600:4200,.9,pump),ld=G(1,ldF);ld.connect(dl);
  for(let b=0;b<S.bars;b++){const c=S.ch[b%S.ch.length],n=CHD[c[1]],t0=b*16*st,full=S.soft||b>=(S.bars>8?2:0),fill=b%8===7;
   for(let i=0;i<16;i++){const t=t0+i*st+(S.soft&&i&1?st*.22:0);if(S.k[i]==='x'&&(full||i%8===0))kick(t);if(S.s[i]==='x'&&full||fill&&i>11)snare(t);if(S.h[i]==='x')ns(t,i%4===2?.09:.035,(i%4===2?.20:.12)*(S.soft?.7:1),'highpass',7600,drum)}
@@ -183,9 +186,9 @@ const need=k=>songs[k]||(songs[k]=render(k).catch(()=>null));
 const D={
 get ctx(){return X},
 init(){if(!X){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{X=new C({latencyHint:'interactive'})}catch(e){return}
-  const c=X.createDynamicsCompressor();c.threshold.value=-13;c.knee.value=10;c.ratio.value=5;c.attack.value=.004;c.release.value=.16;c.connect(X.destination);out=X.createGain();out.connect(c);sfx=X.createGain();mus=X.createGain();this.dk=X.createGain();sfx.connect(out);mus.connect(this.dk).connect(out);
+  const c=X.createDynamicsCompressor();c.threshold.value=-10;c.knee.value=8;c.ratio.value=4;c.attack.value=.010;c.release.value=.14;c.connect(X.destination);out=X.createGain();out.connect(c);sfx=X.createGain();mus=X.createGain();this.dk=X.createGain();{const h=X.createBiquadFilter();h.type='highshelf';h.frequency.value=3800;h.gain.value=3.5;sfx.connect(h).connect(out)}mus.connect(this.dk).connect(out);
   // トンネルや谷のひびき
-  const n=Math.round(X.sampleRate*1.1),ir=X.createBuffer(2,n,X.sampleRate);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let l=0;for(let i=0;i<n;i++){const t=i/X.sampleRate;l+=(rnd()-l)*(.55*Math.exp(-t*2.2)+.08);d[i]=l*Math.exp(-t/.26)*(t<.012?.2:1)}for(const[t,g]of[[.013,.8],[.021,-.6],[.034,.5],[.047,-.4]])d[Math.round((t+q*.0017)*X.sampleRate)]+=g}rev=X.createConvolver();rev.buffer=ir;revG=X.createGain();revG.gain.value=0;revG.connect(rev).connect(out);sfx.connect(revG);
+  const n=Math.round(X.sampleRate*1.1),ir=X.createBuffer(2,n,X.sampleRate);for(let q=0;q<2;q++){const d=ir.getChannelData(q);let l=0;for(let i=0;i<n;i++){const t=i/X.sampleRate;l+=(rnd()-l)*(.85*Math.exp(-t*2.0)+.12);d[i]=l*Math.exp(-t/.26)*(t<.012?.2:1)}for(const[t,g]of[[.013,.8],[.021,-.6],[.034,.5],[.047,-.4]])d[Math.round((t+q*.0017)*X.sampleRate)]+=g}rev=X.createConvolver();rev.buffer=ir;revG=X.createGain();revG.gain.value=0;revG.connect(rev).connect(out);sfx.connect(revG);
   this.vol();document.addEventListener('visibilitychange',()=>{if(document.hidden)X.suspend().catch(()=>{});else X.resume().catch(()=>{})});
   // 使う音を、すき間の時間に少しずつ作っておく
   for(const f of['one','loop'])rec(f);
@@ -205,7 +208,7 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
  if(t-last<.028)return;const dt=Math.min(.1,t-last||.03);last=t;const CI=Rc.race.course;if(en&&en.rc!==Rc){this.drive(null);last=0;return}
  const lp=(k,g0=0,to)=>{const s=X.createBufferSource(),g=X.createGain();s.buffer=typeof k==='string'?loopB(k):k;s.loop=true;g.gain.value=g0;s.connect(g).connect(to);s.start(t,Math.random()*s.buffer.duration);en.src.push(s);return{s,g}};
  if(!en){const P=Rc.view[Rc.you].parts,id=(P.body.partId||'').slice(5),eg=P.engine&&P.engine.partId;let y=CAR[id]||'i4';if(eg==='eng_v8'&&!['v12','f8','v8'].includes(y))y='v8';const T=EN[y];en={rc:Rc,src:[],T,tb:!NA[id]&&(T.tb||TURBO[id]||eg==='eng_turbo')?1:0,mo:T.mo||eg==='eng_hyper'?1:0,rpm:950,ld:0,g:0,sh:0,sp:0,v0:c.v,ax:0};
-  const m=en.m=X.createGain();m.connect(sfx);en.lp=X.createBiquadFilter();en.lp.type='lowpass';en.lp.frequency.value=2000;en.eg=X.createGain();en.eg.gain.value=0;en.lp.connect(en.eg).connect(m);
+  const m=en.m=X.createGain();m.connect(sfx);en.lp=X.createBiquadFilter();en.lp.type='lowpass';en.lp.frequency.value=5000;en.eg=X.createGain();en.eg.gain.value=0;en.lp.connect(en.eg).connect(m);
   for(const f of['one','loop','e_'+y,SK['~'+AM[CI]]])rec(f);
   const J=en.job=[],add=(f,g)=>{g.f=f;J.push(g)},late=(k,f,n)=>{en[k]=NO;add(SK['~'+(n||k)],()=>{en[k]=f()})};en.o=PT.map(p=>({r:p*T.max/8000,on:NO,off:NO}));for(const i of[1,0,2,3])for(const on of[true,false])add('e_'+y,()=>{en.o[i][on?'on':'off']=lp(engB(y,i,on),0,en.lp)});
   en.wf=X.createBiquadFilter();en.wf.type='lowpass';en.wf.frequency.value=900;en.wf.connect(m);for(const k of['road','wind','roar','squeal','shake','wet','crowd'])late(k,()=>lp(k,0,k==='wind'?en.wf:m));const sf=new Set(Logic.SURFS(CI));if(CI===3||CI===5)sf.add('ice');for(const k of['gravel','snow','stone','ice','sand'])if(k==='gravel'||sf.has(k))late(k,()=>lp(k,0,m));en.tr=P.tire&&P.tire.partId?P.tire.partId[5]:'n';if(en.tr==='o')late('knob',()=>lp('knob',0,m));late('am',()=>lp(AM[CI],0,m),AM[CI]);
@@ -222,7 +225,7 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
   tr=Math.max(.13,v/TOP[e.g])*(c.dr?1.035:1)+(fly?.10*Math.min(1,c.airT*3):0);if(e.g===1)tr=Math.max(tr,.42*(on?1:.4))}
  e.sh=Math.max(0,e.sh-dt);const cutg=e.sh>.04?0:1;e.ld+=((on&&cutg?1:0)-e.ld)*Math.min(1,dt*(cutg?14:34));const lim=tr>1.03?1.0+.03*Math.sin(t*95):tr,goal=Math.max(900,lim*T.max);e.rpm+=(goal-e.rpm)*Math.min(1,dt*(fly?7:e.g===1?10:17));const R=e.rpm;
  for(let i=0;i<4;i++){const a=e.o[i],lo=i?e.o[i-1].r:0,hi=i<3?e.o[i+1].r:1e9;let w=R<=a.r?(i?cl((R-lo)/(a.r-lo),0,1):1):(i<3?cl((hi-R)/(hi-a.r),0,1):1);w=Math.sin(w*Math.PI/2);const q=R/a.r;set(a.on.s.playbackRate,q,.018);set(a.off.s.playbackRate,q,.018);set(a.on.g.gain,w*Math.sqrt(e.ld),.02);set(a.off.g.gain,w*Math.sqrt(1-e.ld),.02)}
- const rf=R/T.max;set(e.lp.frequency,900+5200*rf*(.45+.55*e.ld)+(bo?1500:0)+(c.ab>0?1700*Math.min(1,c.ab):0),.05);if(fin&&!e.end){e.end=1;e.m.gain.setTargetAtTime(0,t,.75)}   // ゴールのあとは、2秒ほどで静かになる。結果の画面では鳴らさない
+ const rf=R/T.max;set(e.lp.frequency,2600+11500*rf*(.35+.65*e.ld)+(bo?2500:0)+(c.ab>0?1700*Math.min(1,c.ab):0),.05);if(fin&&!e.end){e.end=1;e.m.gain.setTargetAtTime(0,t,.75)}   // ゴールのあとは、2秒ほどで静かになる。結果の画面では鳴らさない
  set(e.eg.gain,(fin?.18:.46)*(.60+.40*rf)*(T.mo?.45:1)*(e.sh>.04?.6:1),.03);
  if(e.tw){e.sp+=((e.ld>.6&&rf>.35?rf:0)-e.sp)*Math.min(1,dt*(e.ld>.6?2.6:9));set(e.tw.s.frequency,3200+5200*e.sp,.05);set(e.tw.g.gain,.014*e.sp**2,.05)}if(e.mw){set(e.mw.s.frequency,240+v*31,.05);set(e.mw.g.gain,.030*Math.min(1,v/25)*(.4+.6*e.ld),.06)}
  /* 路面 */
@@ -233,13 +236,13 @@ drive(c,tv=0){if(!X)return;const t=X.currentTime;if(!c){if(en){const e=en;en=nul
  if(G&&v>18&&(sf==='dirt'||c.off&&nat)&&Math.random()<dt*vf*(c.dr?9:4))this.play('ping'+(Math.random()*3|0),{g:.25+.5*Math.random(),r:.8+Math.random()*.5,pan:Math.random()*1.4-.7});set(e.shake.g.gain,G*(c.off||c.mud?.5:c.cut&&nat?.28:0)*Math.min(1,vf*1.2),.05);set(e.shake.s.playbackRate,.6+.7*vf,.08);
  const sl=G*(c.dr?.32+.10*Math.min(2,c.dc||0):c.spin>0?.55:0)*Math.min(1,v/22);set(e.squeal.g.gain,nat||c.ice||sf==='snow'?0:sl,.035);set(e.squeal.s.playbackRate,.88+.10*(c.dc||0)*.6+.05*Math.sin(t*7.3)+.10*vf,.05);if(sl&&(nat||sf==='snow')){const q=e[sf==='snow'&&e.snow?'snow':'gravel'];set(q.g.gain,.75*vf+.15,.03);set(q.s.playbackRate,1.0+.35*vf,.05)}
  /* 風と、ブーストの燃える音 */
- set(e.wind.g.gain,(.03+.26*vf**2)*(fly?1.25:1)*(bo?1.2:1)*(c.slip>.2?.6:1),.08);set(e.wf.frequency,500+2600*vf,.1);set(e.wind.s.playbackRate,.7+.5*vf,.1);
+ set(e.wind.g.gain,(.03+.26*vf**2)*(fly?1.25:1)*(bo?1.2:1)*(c.slip>.2?.6:1),.08);set(e.wf.frequency,900+5200*vf,.1);set(e.wind.s.playbackRate,.7+.5*vf,.1);
  set(e.roar.g.gain,bo&&!fin?od?.38:.23:0,bo?.03:.12);set(e.roar.s.playbackRate,od?.86:1.05,.05);
  /* まわり。観客席の前では歓声が通りすぎる */
  set(e.am.g.gain,.9*(1-.65*vf),.2);let cr=0;for(const[a,b]of World.stands||[]){const x=L<a?a-L:L>b?L-b:0;cr=Math.max(cr,Math.exp(-x/26))}set(e.crowd.g.gain,(tv<0?.45:.5*cr)+(fin?.35:0),.12);
  const inn=c.cut?World.roof(c.dist)<50:World.inTun(c.dist);e.in=(e.in||0)+((inn?1:0)-(e.in||0))*Math.min(1,dt*8);set(revG.gain,([.05,.03,.16,.05,.04,.03,.05,.07,.12,.08,.07,.04][CI]??.05)*(R3.lv<1?0:1)+.55*e.in,.05);
  /* ほかの車。近いほど大きく、すれちがうと音の高さが変わる */
- const me=Rc.view[Rc.you],my=Rc.last?Rc.last[0]:null;for(const o of e.riv){const V=Rc.view[o.q.seat],Q=Rc.cl&&Rc.cl.find(x=>x.seat===o.q.seat)||o.q,dd=(V.d??Q.dist)-(me.d??c.dist),du=Math.abs(V.u-me.u)>500?14:V.u-me.u,r=Math.hypot(dd,du),g=r<90?.42/(1+(r/7)**1.5)*Math.min(1,(90-r)/30):0,cs=(c.v-Q.v)*Math.sign(dd),k=Q.v/62;set(o.l.g.gain,g,.06);if(g>.002){let j=1;while(j<7&&Q.v>TOP[j]*.96)j++;set(o.l.s.playbackRate,cl((Q.v/TOP[j])*1.85,.35,2)*cl(1+cs/170,.85,1.18),.05);set(o.f.frequency,dd<0?1100:2600,.08);if(o.p.pan)set(o.p.pan,cl(du/Math.max(5,r)*1.1,-1,1),.05)}
+ const me=Rc.view[Rc.you],my=Rc.last?Rc.last[0]:null;for(const o of e.riv){const V=Rc.view[o.q.seat],Q=Rc.cl&&Rc.cl.find(x=>x.seat===o.q.seat)||o.q,dd=(V.d??Q.dist)-(me.d??c.dist),du=Math.abs(V.u-me.u)>500?14:V.u-me.u,r=Math.hypot(dd,du),g=r<90?.42/(1+(r/7)**1.5)*Math.min(1,(90-r)/30):0,cs=(c.v-Q.v)*Math.sign(dd),k=Q.v/62;set(o.l.g.gain,g,.06);if(g>.002){let j=1;while(j<7&&Q.v>TOP[j]*.96)j++;set(o.l.s.playbackRate,cl((Q.v/TOP[j])*1.85,.35,2)*cl(1+cs/170,.85,1.18),.05);set(o.f.frequency,dd<0?2600:7000,.08);if(o.p.pan)set(o.p.pan,cl(du/Math.max(5,r)*1.1,-1,1),.05)}
   if(o.dd!==undefined&&o.dd*dd<0&&Math.abs(c.v-o.q.v)>5&&Math.abs(du)<8)this.play('near',{g:cl(Math.abs(c.v-o.q.v)/30,.2,.7),pan:Math.sign(du)});o.dd=dd}
  // 一般の車とすれちがう風
  for(const q of Rc.carts||[]){const dd=q[1]-(me.d??c.dist),k=q[0],p=(e.cp=e.cp||{})[k];if(p>0&&dd<=0&&Math.abs(q[2]-me.u)<9)this.play('near',{g:cl(1.05-Math.abs(q[2]-me.u)/11,.2,.9)*Math.min(1,v/45),pan:Math.sign(q[2]-me.u)*.9,r:.9+v/300});e.cp[k]=dd}},
